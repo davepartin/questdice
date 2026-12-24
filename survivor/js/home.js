@@ -1,3 +1,189 @@
-import { h } from './ui.js';
-export function mountHome(root, ctx) { root.append(h('div.screen', h('button.btn.main', { onclick: () => ctx.start(0, { name: 'Knight', look: 'knight-blue' }) }, 'New run'))); return { destroy() {} }; }
-export function mountOver(root, ctx, { end, place }) { root.append(h('div.screen', `You fell in round ${end.round}`, h('button.btn', { onclick: () => ctx.home() }, 'Home'))); return { destroy() {} }; }
+// The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
+import { h, icon, amount, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
+import { SLOTS, SIZES, SYMS, WEAPONS, HERO, ROLLS, BLANKS, WEAPON_SIZE, TEMPER_NAME, TEMPER_TEXT, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS } from './data.js';
+import { VERSION, endOf, facesOf } from './engine.js';
+import { dieEl, faceStrip } from './dice.js';
+import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
+
+// ------------------------------------------------------------------ small pieces
+const NAME_MAX = 14; const NAMELESS = 'Knight';
+const LOOK_NAME = { 'knight-blue': 'Blue', 'knight-crimson': 'Crimson', 'knight-green': 'Green', knight: 'Gold' };
+const GLYPH = {
+  cup: 'M6 2h12v2h4v4a5 5 0 0 1-4.600 5A6.500 6.500 0 0 1 13.500 16v2.500H17V22H7v-3.500h3.500V16a6.500 6.500 0 0 1-3.900-3A5 5 0 0 1 2 8V4h4zm0 4H4v2a3 3 0 0 0 2 2.800zm12 0v4.800A3 3 0 0 0 20 8V6z',
+  book: 'M2 4.500C5 3 8.500 3 11 4.700V21c-2.500-1.600-6-1.600-9-.3zm20 0C19 3 15.500 3 13 4.700V21c2.500-1.600 6-1.600 9-.3z',
+  loud: 'M3 9v6h4l6 5V4L7 9zm12.500-1.500v9a5 5 0 0 0 0-9zm0-4.500v2.200a7 7 0 0 1 0 13.600V21a9.200 9.200 0 0 0 0-18z',
+  hush: 'M3 9v6h4l6 5V4L7 9zm18.500.500L20 8l-2 2.300L16 8l-1.500 1.500 2.100 2.500-2.100 2.500L16 16l2-2.300 2 2.300 1.500-1.500-2.100-2.500z',
+  plus: 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z', send: 'M12 1.500 6.500 7l1.800 1.800L10.700 6.400V15h2.600V6.400l2.400 2.400L17.500 7zM4 11v11h16V11h-4v2.500h1.500v6h-11v-6H8V11z', heart: 'M12 22C5 16.500 1.500 12.900 1.500 8.300 1.500 5 4 2.500 7.200 2.500c1.900 0 3.700.9 4.800 2.400 1.100-1.500 2.900-2.400 4.800-2.400C20 2.500 22.500 5 22.500 8.300c0 4.600-3.500 8.200-10.500 13.700z',
+};
+const glyph = (k) => h('span.gl', { 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24"><path d="${GLYPH[k]}"/></svg>` });
+const n0 = (n) => Math.round(n || 0).toLocaleString('en-US');
+const pic = (src, cls, alt = '') => h(`img.${cls}`, { src, alt, draggable: 'false', onerror: (e) => { e.target.style.visibility = 'hidden'; } });
+const looks = (look) => (HERO_LOOKS.includes(look) ? look : HERO_LOOKS[0]);
+const tidy = (s) => Array.from(String(s || '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('') || NAMELESS;
+const callHim = (name) => (name === NAMELESS ? 'Your Knight' : name);
+// "the Hill Ogre", "The Wrath-Oak", "Big Muriel": names that are already a person's take no "the"
+const theFoe = (name, start = false) => (/^The /.test(name) ? (start ? name : `the ${name.slice(4)}`) : /^(Sir|Big) |,/.test(name) ? name : `${start ? 'The' : 'the'} ${name}`);
+const when = (at) => { if (!at) return ''; const d = new Date(at); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
+const tap = (fn, sound = 'click') => (e) => { play(sound); fn(e); };
+const fit = (name) => ({ '--len': Math.max(8, Array.from(name).length) });
+
+// The nine places with the dice that stood in them. A die from older rules that no longer exists is simply left out.
+function board(dice, px) { return h('div.hm-board', { style: { '--px': `${px}px` } }, SLOTS.map((k) => { let el = null; try { if (dice?.[k]) el = dieEl(dice[k], null, { px, slot: k }); } catch { /* an old die */ } return h('div', { class: `cell${el ? '' : ' none'}` }, el); })); }
+const fact = (n, label, cls = '') => h('div', { class: `fact ${cls}` }, h('b', n), h('span', label));
+
+// A whole-screen page over the title: a heading, a close button and whatever goes under them.
+function page(root, title, cls, make, onclose) {
+  const close = () => { if (!el.isConnected) return; el.remove(); onclose?.(); };
+  const el = h('section', { class: `hm-page ${cls}`, role: 'dialog', 'aria-label': title }, h('header', h('h2', title), h('button.hm-x', { 'aria-label': 'Close', onclick: tap(close, 'uiClose') }, icon('close')))); el.append(...[make(close)].flat());
+  root.append(el); return close;
+}
+
+// ------------------------------------------------------------------ sharing
+const pageUrl = () => location.origin + location.pathname;
+const shareText = (r) => `${r.name === NAMELESS ? 'My Knight' : r.name} reached round ${r.round} in QuestDice Survivor. ${n0(r.score)} points.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* the older way */ }
+  const t = h('textarea', { class: 'hm-copy', readonly: true }); t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } t.remove(); return ok;
+}
+function shareBtn(r) {
+  const label = h('span', 'Share'); let back;
+  return h('button.btn', { onclick: async () => {
+    play('click'); const text = `${shareText(r)}\n${pageUrl()}`; let said = '';
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    said = (await copy(text)) ? 'Copied' : 'Could not copy'; label.textContent = said; clearTimeout(back); back = setTimeout(() => { label.textContent = 'Share'; }, 2200);
+  } }, glyph('send'), label);
+}
+
+// ------------------------------------------------------------------ the title
+export function mountHome(root, ctx) {
+  const el = h('div.screen.hm'); root.append(el);
+  const firstTap = () => { if (!isMuted() && !music.playing) music.start('title'); };
+  el.addEventListener('click', firstTap, { capture: true, once: true }); if (music.playing) music.setMood('title');
+  draw(); return { destroy() { el.remove(); } };
+
+  function draw() {
+    const slots = loadSlots(); const best = loadRecords()[0]; const live = slots.filter(Boolean).length; const health = storeHealth();
+    el.className = `screen hm live${live}`;
+    el.replaceChildren(...[
+      scenery(),
+      h('h1.hm-title', { 'aria-label': 'QuestDice Survivor' }, h('span.a', 'QuestDice'), h('span.b', 'Survivor')),
+      health !== 'ok' && h('p.hm-warn', { role: 'status' }, h('b', 'This phone is not saving'), health === 'full' ? 'It is out of room. Keep this page open.' : 'Turn off Private Browsing, or keep this page open.'),
+      live ? h('div.hm-gap') : h('div.hm-band', { 'aria-hidden': 'true' }, HERO_LOOKS.slice(0, SLOTS_MAX).map((k) => pic(heroArt(k), 'stand'))),
+      best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', 'Best'), h('b', `Round ${best.round}`), h('i', best.name)),
+      h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
+        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', `Room for ${['no', 'one', 'two', 'three'][SLOTS_MAX] || SLOTS_MAX} heroes at once`)]),
+      h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
+    ].filter(Boolean));
+  }
+  function soundBtn() {
+    const b = h('button', { onclick: () => { setMuted(!isMuted()); if (!isMuted()) { play('click'); music.start('title'); } paint(); } });
+    const paint = () => { b.replaceChildren(glyph(isMuted() ? 'hush' : 'loud'), isMuted() ? 'Sound off' : 'Sound on'); b.setAttribute('aria-pressed', String(!isMuted())); }; paint(); return b;
+  }
+  function heroRow(r, i) {
+    const old = r.v !== VERSION; const name = tidy(r.name); const hurt = !old && r.hp / r.maxHp <= 0.35;
+    const ask = (e) => { e.stopPropagation(); askRetire(r, i, name, old); }; const main = old ? tap(ask, 'uiOpen') : tap(() => { if (!ctx.resume(i)) draw(); }, 'lockIn');
+    return h('article', { class: `hm-hero${old ? ' old' : ''}`, onclick: main }, // the whole card is the button
+      h('div.figure', pic(heroArt(looks(r.look)), 'stand')),
+      h('div.who', h('h3', { style: fit(name) }, name), h('strong', `Round ${r.round}`),
+        old ? h('small', 'From older rules') : h('div', { class: `hp${hurt ? ' low' : ''}`, 'aria-label': `Health ${r.hp} of ${r.maxHp}` }, h('i', { style: { width: `${Math.max(3, Math.min(100, (r.hp / r.maxHp) * 100))}%` } }), h('b', glyph('heart'), `${r.hp} / ${r.maxHp}`)),
+        !old && h('small', `${n0(r.score)} points`)),
+      h('button.retire', { 'aria-label': `Retire ${name}`, onclick: tap(ask, 'uiOpen') }, icon('close')),
+      old ? h('button.btn.go', 'Retire') : h('button.btn.main.go', { 'aria-label': `Continue ${name}` }, 'Continue'));
+  }
+  function emptyPlace(i) { return h('button.hm-new', { onclick: tap(() => openNew(i), 'uiOpen') }, pic(heroArt(HERO_LOOKS[i % HERO_LOOKS.length]), 'stand'), h('span', glyph('plus'), 'New Knight')); }
+
+  // Retiring asks once. How far they got still counts.
+  function askRetire(r, i, name, old) {
+    const counts = r.round > 1 || r.stats?.kills > 0;
+    const close = sheet(el, (shut) => h('div.hm-ask', pic(heroArt(looks(r.look)), 'stand'), h('h2', `Retire ${name}?`),
+      h('p', old ? 'The rules have changed, so this hero cannot fight on. ' : '', counts ? `Round ${r.round} goes into your records. ` : '', old ? '' : 'Then this hero is gone for good.'),
+      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: r.score }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
+    return close;
+  }
+
+  // A new Knight: a name, a look, and into the fight. While typing, the name moves up out of the keyboard's way.
+  function openNew(slot) {
+    const prefs = loadPrefs(); let look = looks(prefs.look); let going = false;
+    const figure = pic(heroArt(look), 'stand'); const name = h('input', { type: 'text', maxlength: NAME_MAX, value: tidy(prefs.name), 'aria-label': 'Name', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' });
+    name.addEventListener('focus', () => { name.closest('.hm-page').classList.add('typing'); const was = name.value; name.select(); setTimeout(() => { try { if (name.value === was) name.setSelectionRange(0, 99); } catch { /* fine */ } }, 30); }); name.addEventListener('blur', () => { name.value = tidy(name.value); scrollTo(0, 0); setTimeout(() => name.closest('.hm-page')?.classList.remove('typing'), 200); }); name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+    const row = h('div.looks', { role: 'radiogroup', 'aria-label': 'Look' }, HERO_LOOKS.map((k) => h('button', { role: 'radio', 'aria-label': LOOK_NAME[k] || k, 'data-look': k, onclick: tap(() => { look = k; figure.src = heroArt(k); figure.classList.remove('hop'); void figure.offsetWidth; figure.classList.add('hop'); mark(); }, 'select') }, pic(heroArt(k), 'stand'))));
+    const mark = () => { for (const b of row.children) b.setAttribute('aria-checked', String(b.dataset.look === look)); }; mark();
+    const begin = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs(who); ctx.start(slot, who); };
+    page(el, 'New Knight', 'hm-make', () => [h('div.stage', h('div.light'), figure), h('label.plaque', name, h('span', 'Tap to change the name')), row,
+      h('button.btn.main.big', { onclick: () => { play('lockIn'); if (firstTime()) offerHow(begin); else begin(); } }, 'Into the fight')]);
+  }
+  function firstTime() { return !loadPrefs().seen && !loadRecords().length && !loadSlots().some(Boolean); }
+  function offerHow(begin) {
+    savePrefs({ seen: true }); // offered once, whatever they choose
+    const shut = sheet(el, () => h('div.hm-ask', h('h2', 'First time?'), h('p', `${HOW.length} quick pictures, then you fight.`),
+      h('button.btn.main.big', { onclick: tap(() => { shut(); openHow(el, begin); }) }, 'Show me how'), h('button.btn.big', { onclick: tap(() => { shut(); begin(); }) }, 'Just play')));
+  }
+}
+
+// The camp at night: the picture, the fire's own light, and a few sparks going up.
+function scenery() {
+  const sparks = calm() ? null : h('div.sparks', Array.from({ length: 12 }, (_, i) => h('i', { style: { '--x': `${Math.round((Math.random() - 0.5) * 90)}px`, '--d': `${(i * 0.45 + Math.random() * 0.4).toFixed(2)}s`, '--t': `${(3.6 + Math.random() * 2.6).toFixed(2)}s`, '--s': `${(2 + Math.random() * 2.5).toFixed(1)}px` } })));
+  return h('div.hm-camp', { 'aria-hidden': 'true' }, pic(bgArt('practice-camp'), 'sky'), h('div.fire'), sparks);
+}
+
+// ------------------------------------------------------------------ how to play
+const demo = (size, weapon) => ({ size, ...(weapon ? { weapon, metal: 0 } : {}) });
+const topOf = (die) => [...facesOf(die)].reverse().find((f) => !f.blank).n;
+const byTemper = (t) => Object.keys(WEAPONS).find((k) => WEAPONS[k].temper === t && WEAPONS[k].job === 'atk');
+let U = 1; const px = (n) => Math.round(n * U); // tall phones get bigger dice
+const sum = (weapon, hand) => { const d = demo(WEAPON_SIZE, weapon); const v = topOf(d); return h('div.sum', dieEl(d, v, { px: px(58), slot: 'NW' }), h('b', '+'), dieEl(demo(SIZES[0]), hand, { px: px(58), slot: 'W' }), h('b', '='), amount(WEAPONS[weapon].job, v + hand)); };
+const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(44), slot })));
+const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armour', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Bigger upgrades', splash: 'Hurts all the others' };
+const HOW = [
+  () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `${ROLLS.free} time${ROLLS.free === 1 ? '' : 's'} free`), h('li', h('b', 'Strike'), 'before they hit back')),
+    h('div.sums', sum(HERO.weapon, 3), sum('shield', 2)), h('p.big', 'A weapon and the hand below it ', h('em', 'add up.'))],
+  () => { const adds = [...new Set(Object.values(BLANKS).map((l) => l.reduce((x, y) => x + y, 0)))];
+    return ['Blanks', h('p.big', 'Every weapon has numbers it ', h('em', 'never rolls.')), Object.keys(TEMPER_NAME).map((t) => { const id = byTemper(t); return h('div.temper', h('h4', WEAPONS[id].name, h('span', TEMPER_NAME[t])), faceStrip(demo(SIZES[2], id)), h('p', TEMPER_TEXT[t])); }),
+      adds.length === 1 && h('p.big', `What is missing always adds to ${adds[0]}. `, h('em', 'No weapon is better.'))]; },
+  () => ['Seven symbols', h('ul.syms', Object.keys(SYMS).map((k) => h('li', icon(k), h('b', { class: `s-${k}` }, SYMS[k].name), SYM_LINE[k])))],
+  () => { const steps = Object.keys(STRAIGHT).map(Number); const n = steps[0];
+    return ['Combos', h('div.combo', h('div.pair', h('div', three(4, 'across'), h('p', 'Three across'), h('strong', '+', amount('atk', TRIPLE))), h('div', three(4, 'down'), h('p', 'Three down'), h('strong', '+', amount('block', TRIPLE))))),
+      h('div.row5', Array.from({ length: n }, (_, i) => dieEl(demo(SIZES[1]), i + 1, { px: px(46), slot: 'C' }))), h('p.big', 'Numbers in a row, ', h('em', 'anywhere on the board')), h('div.ladder', steps.map((k) => h('div', h('span', String(k)), h('b', `+${STRAIGHT[k]}`)))), h('p.note', 'Blanks never match.')]; },
+  () => ['They keep coming', h('div.pack', ['goblin', 'wolf', 'ogre'].filter((k) => MONSTERS[k]).map((k) => pic(foeArt(k), 'stand'))), h('p.big', 'A new monster ', h('em', RUN.clock === 1 ? 'every turn' : `every ${RUN.clock} turns`), ', ready or not.'),
+    h('p.big', 'Clear the table: ', h('em', `+${RUN.clearGold} gold`), ', and the next comes at once.'), h('p.big', `The table holds ${RUN.cap}. Any more and they get `, h('em', 'angry'), '.')],
+  () => ['Grow', h('p.big', 'Beat a monster, ', h('em', `see ${OFFER} cards, keep one.`)), h('p.big', 'Gold makes it ', h('em', 'bigger.')),
+    h('div.sizes', STEP_NAME.map((name, i) => h('div', dieEl(demo(SIZES[i + 1]), null, { px: px(48 + i * 9), slot: 'W' }), h('b', name), PRICE[i] ? amount('gold', PRICE[i]) : h('span.amt.free', 'Free')))), h('p.big', 'You will fall in the end. ', h('em', 'How far can you get?'))],
+];
+function openHow(root, then) {
+  savePrefs({ seen: true }); let at = 0; U = Math.max(1, Math.min(1.3, root.clientHeight / 680));
+  page(root, 'How to play', 'hm-how', (close) => {
+    const panels = HOW.map((make) => { const [title, ...body] = make(); return h('article', h('div.panel', h('h3', title), body)); }); const track = h('div.track', { style: { '--u': U } }, panels);
+    const dots = h('div.dots', { 'aria-hidden': 'true' }, HOW.map(() => h('i'))); const next = h('button.btn.main.big', { onclick: () => { play('click'); if (at >= HOW.length - 1) close(); else go(at + 1); } });
+    const go = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
+    const mark = () => { at = Math.max(0, Math.min(HOW.length - 1, Math.round(track.scrollLeft / (track.clientWidth || 1)))); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at)); next.textContent = at < HOW.length - 1 ? 'Next' : then ? 'Into the fight' : 'Got it'; };
+    track.addEventListener('scroll', mark, { passive: true }); mark(); return [track, h('footer', dots, next)];
+  }, then);
+}
+
+// ------------------------------------------------------------------ records
+const fate = (r) => (r.killer ? `Fell to ${theFoe(r.killer)}` : r.retired ? 'Retired, still standing' : '');
+function openRecords(root) {
+  const all = loadRecords();
+  page(root, 'Records', 'hm-records', () => [all.length ? h('ol.list', all.map((r, i) => {
+    const more = h('div.more'); const name = tidy(r.name);
+    const head = h('button', { 'aria-expanded': 'false', onclick: () => { const open = head.getAttribute('aria-expanded') !== 'true'; play('click'); head.setAttribute('aria-expanded', String(open)); more.replaceChildren(...(open ? [h('div.last', board(r.dice, 44), h('div.facts', fact(n0(r.kills), 'Kills'), fact(n0(r.stats?.best), 'Best blow'), fact(n0(r.turns), 'Turns'), fact(n0(r.stats?.upgrades), 'Upgrades'))), shareBtn({ ...r, name })] : [])); if (open) li.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
+      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', `Round ${r.round}`), h('small', `${n0(r.score)} points`)));
+    const li = h('li', { class: i < 3 ? `top t${i + 1}` : '' }, head, more); return li;
+  })) : h('div.none', pic(heroArt(looks(loadPrefs().look)), 'stand'), h('h3', 'No records yet'), h('p', 'Your first Knight sets the mark to beat.')), h('p.kept', 'Kept on this phone only. A shared list for friends comes later.')]);
+}
+
+// ------------------------------------------------------------------ the ending
+export function mountOver(root, ctx, { slot, end, place }) {
+  const all = loadRecords(); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
+  const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? `Your best is round ${best.round}` : '';
+  const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
+  const el = h('div', { class: `screen ho${top ? ' top' : ''}` },
+    h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt('the-glass-fields'), 'sky')),
+    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} held out to`), h('h1', `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
+    h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
+    h('p.ho-fell', end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'),
+    h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.score), 'Points', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
+    h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, 'Try again'), h('div.pair', shareBtn({ ...end, name }), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
+  root.append(el); if (!isMuted()) music.start('camp'); const cheer = top && setTimeout(() => play('level'), 900);
+  return { destroy() { clearTimeout(cheer); el.remove(); } };
+}
