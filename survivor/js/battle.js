@@ -213,16 +213,18 @@ export function mountBattle(root, ctx) {
   }
 
   // ---------------------------------------------------------------- one plain sentence, and the buttons
-  function sentence() {
+  function sentence(brief) {
     if (run.phase === 'roll') { const n = run.foes.reduce((a, f) => a + E.hitOf(run, f), 0); return ['They will hit you for ', h('b.bad', String(n)), run.foes.length > 1 ? ' in all.' : '.'].map((x, i) => (i === 0 && run.foes.length === 1 ? `${cap(theName(run.foes[0]))} will hit you for ` : x)); }
     if (!plan) return ['']; const { pv, T, ev } = plan; const net = run.hp - pv.hp; const out = [];
     const fallen = run.foes.filter((f) => pv.falls.includes(f.uid)); const tgt = run.foes.find((f) => f.uid === run.target); const hurtTgt = tgt ? tgt.hp - pv.foes[tgt.uid] : 0; const hitAny = run.foes.some((f) => pv.foes[f.uid] < f.hp);
     if (pv.dies) return [h('b.bad', 'You fall. '), `You have ${run.hp} health and take ${pv.taken}.`];
-    if (fallen.length && fallen.length === run.foes.length) out.push('You ', h('b.good', 'clear the table')); else if (fallen.length === 1) out.push('You ', h('b.good', 'beat '), theName(fallen[0])); else if (fallen.length) out.push('You ', h('b.good', `beat ${fallen.length} monsters`)); else if (hurtTgt) out.push('You hit ', theName(tgt), ' for ', h('b', String(hurtTgt)));
+    if (fallen.length && fallen.length === run.foes.length) out.push('You ', h('b.good', 'clear the table')); else if (fallen.length === 1) out.push('You ', h('b.good', 'beat '), brief ? 'it' : theName(fallen[0])); else if (fallen.length) out.push('You ', h('b.good', `beat ${fallen.length} monsters`)); else if (hurtTgt) out.push('You hit ', brief ? 'it' : theName(tgt), ' for ', h('b', String(hurtTgt)));
     const did = out.length > 0; if (!did) out.push(ev.some((e) => e.t === 'stopped') ? (tgt.faded ? 'Attack passes through it now.' : 'Its armour stops your blow.') : hitAny ? 'Only your splash hits.' : 'You do no harm.');
     out.push(did ? ' and ' : ' You ', net < 0 ? 'gain ' : 'lose ', net ? h(net > 0 ? 'b.bad' : 'b.good', `${Math.abs(net)} health`) : 'nothing', '.'); return out;
   }
-  function paintSay() { say.replaceChildren(...sentence()); say.style.fontSize = ''; for (let s = 17; s > 14 && say.scrollWidth > say.clientWidth; s -= 0.5) say.style.fontSize = `${s - 0.5}px`; }
+  function paintSay() { // as big as it fits on one line; a long name gives way to "it" before the words get small
+    for (const brief of [false, true]) { say.replaceChildren(...sentence(brief)); for (const size of [17, 16, 15, 14.5]) { say.style.fontSize = `${size}px`; if (say.scrollWidth <= say.clientWidth) return; } }
+  }
   function paintActs() {
     const rolling = run.phase !== 'shape' && !(busy && V.phase === 'shape'); screen.classList.toggle('shape', !rolling); rollBtn.disabled = busy; const info = E.rerollInfo(run); const n = picks.size; const none = info.kind === 'none';
     if (n) { const pay = info.kind === 'paid'; const over = pay && n > run.magic; reBig.replaceChildren(icon('reroll'), ` Reroll ${n}`); reSmall.replaceChildren(...(over ? [`Costs ${n}`, icon('magic', 's-magic'), ` you have ${run.magic}`] : pay ? [`for ${n}`, icon('magic', 's-magic'), ` ${info.left} left`] : [`Free, ${info.left} left`])); reBtn.classList.toggle('over', over); }

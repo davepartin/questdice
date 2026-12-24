@@ -156,10 +156,10 @@ function clash(s, ev) {
   let shields = T.block; let taken = 0;
   const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
   s.magic = Math.min(s.maxMagic, s.magic + T.magic); s.gold += T.gold; s.stats.goldEarned += T.gold;
-  // the monsters whose blows shields can stop go first in line, hardest first; it changes nothing but which one the shields meet
-  let worst = null; const steal = [];
-  for (const f of s.foes) {
-    if (f.hp <= 0) continue; const n = hitOf(s, f); const stop = f.traits.pierce ? 0 : Math.min(shields, n); shields -= stop; const net = n - stop; taken += net; s.stats.blocked += stop;
+  // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
+  let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
+  for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
+    const n = hitOf(s, f); const stop = f.traits.pierce ? 0 : Math.min(shields, n); shields -= stop; const net = n - stop; taken += net; s.stats.blocked += stop;
     if (net > 0 && (!worst || net > worst.net)) worst = { net, uid: f.uid, id: f.id, name: f.name };
     if (net > 0) steal.push(f); ev.push({ t: 'foe', uid: f.uid, n, blocked: stop, hurt: net, slam: f.slamIn === 1 });
   }

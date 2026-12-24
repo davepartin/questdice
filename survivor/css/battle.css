@@ -100,7 +100,7 @@
 .bt-powers[data-n="4"] .what { align-items: center; padding: 6px 0 5px; } .bt-powers[data-n="4"] .what b { display: none; } .bt-powers[data-n="4"] .what span { gap: 5px; font-size: 16px; } .bt-powers[data-n="4"] .what .amt { font-size: 16px; } .bt-powers[data-n="4"] .art { opacity: .6; } .bt-powers[data-n="4"] .cost { left: 50%; right: auto; bottom: 4px; transform: translateX(-50%); height: 20px; }
 
 /* the sentence and the buttons */
-.bt-say { height: 24px; padding: 0 10px; text-align: center; font-size: 17px; font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; } .bt-say b { font-weight: 800; } .bt-say .bad { color: #ff8d86; } .bt-say .good { color: #8af0b0; }
+.bt-say { height: 24px; padding: 0 10px; text-align: center; font-size: 17px; font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; } .bt-say b { font-weight: 800; word-spacing: .05em; } .bt-say .bad { color: #ff8d86; } .bt-say .good { color: #8af0b0; }
 .bt-acts { display: grid; grid-template-columns: 1.22fr 1fr; gap: 10px; height: 58px; padding: 0 8px; margin-bottom: 8px; }
 .bt-acts .btn { min-width: 0; height: 58px; padding: 0 6px; border-radius: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1; } .bt-acts .btn b { font-size: 18px; white-space: nowrap; } .bt-acts .btn span { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 700; opacity: .9; white-space: nowrap; }
 .bt-roll { grid-column: 1 / -1; width: 100%; font: 700 23px/1 var(--title) !important; } .bt-roll:disabled { opacity: .7; }
@@ -112,6 +112,7 @@
 .bt-lock.main b { font-size: 21px; } .bt.playing .bt-acts { opacity: 0; } .bt.playing .bt-powers { opacity: .35; } .bt-acts, .bt-powers { transition: opacity .15s; } .bt-say .hush { color: var(--dim); font-size: 15px; font-weight: 600; } .bt.rolling .bt-acts .btn:disabled { opacity: .6; }
 
 /* a short phone, or Safari with its bars showing */
+.bt.short .bt-sum.L { left: -18px; } .bt.short .bt-sum.R { right: -13px; }
 .bt.short { gap: 4px; } .bt.short .bt-hero { height: 36px; margin-top: 8px; grid-template-columns: 38px 1.35fr 1fr; } .bt.short .bt-face { width: 38px; height: 38px; } .bt.short .bt-powers { height: 47px; } .bt.short .bt-say { height: 23px; line-height: 23px; } .bt.short .bt-acts, .bt.short .bt-acts .btn { height: 54px; } .bt.short .bt-acts { margin-bottom: 6px; }
 
 /* things that fly, and words that come and go */
