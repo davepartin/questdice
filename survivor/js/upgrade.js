@@ -19,7 +19,7 @@ const move = (el, frames, opts) => (calm() ? null : el.animate(frames, { easing:
 function powerDoes(id, lv) {
   const P = POWERS[id]; const pay = P.pay[lv]; const out = paySyms(pay);
   if (pay.all) out.push(h('span.amt.s-atk', String(pay.all), icon('atk'), h('small', 'to every monster')));
-  if (pay.reroll) out.push(h('span.amt.up-plain', `+${pay.reroll}`, icon('reroll'), h('small', 'free reroll')));
+  if (pay.reroll) out.push(h('span.amt.up-plain', `+${pay.reroll}`, icon('reroll'), h('small', pay.reroll > 1 ? 'free rerolls' : 'free reroll')));
   if (P.counter) out.push(h('small.up-note', 'Shields left over hit back'));
   return out;
 }
@@ -107,11 +107,13 @@ function gives(run, c, step, side) {
   const S = c.steps[step];
   if (c.kind === 'weapon') return vague(run, c, side) ? h('i.up-vague', ['Same metal', '1 metal up', '2 metals up'][step]) : METALS[diceOf(run, c, step, side).after.metal];
   if (S.size) return `d${S.size}`; if (S.metal != null) return METALS[S.metal];
-  if (S.lv != null) { const pay = POWERS[c.id].pay[S.lv]; const cost = POWERS[c.id].cost; return cost[0] !== cost[2] ? ['costs ', amount('magic', cost[S.lv])] : pay.all ? [String(pay.all), ' to all'] : paySyms(pay); }
+  if (S.lv != null) { const pay = POWERS[c.id].pay[S.lv]; return pay.all ? [String(pay.all), ' to all'] : pay.reroll ? [`+${pay.reroll} `, icon('reroll')] : paySyms(pay); }
   return c.id === 'rest' && S.n >= run.maxHp ? 'Full' : c.id === 'heart' || c.id === 'quick' ? '+1' : `+${S.n}`;
 }
 // A metal is only a word until you see it: how many of its numbers will carry the symbol
-const gain = (run, c, step, side) => { const d = (c.kind === 'weapon' || c.kind === 'metal') && !vague(run, c, side) ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d).filter((x) => !x.blank); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
+// A power whose cost changes with its size says so too (always, when the cost is the only thing that changes)
+const costLine = (c, step) => { const P = POWERS[c.id]; const lv = c.steps[step].lv; const at = c.steps.map((x) => x.lv); if (new Set(at.map((x) => P.cost[x])).size < 2) return null; const same = new Set(at.map((x) => JSON.stringify(P.pay[x]))).size < at.length; return h(same ? 'small.up-gain.up-stay' : 'small.up-gain', 'costs ', amount('magic', P.cost[lv])); };
+const gain = (run, c, step, side) => { if (c.steps[step].lv != null) return costLine(c, step); const d = (c.kind === 'weapon' || c.kind === 'metal') && !vague(run, c, side) ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d).filter((x) => !x.blank); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
 // The look of the frame: Basic is bronze, Better silver, Best gold. A weapon always wears its own metal.
 const frameOf = (run, c, step, side) => (c.kind === 'metal' ? c.steps[step].metal : c.kind === 'weapon' ? diceOf(run, c, step, side).after.metal : step);
 

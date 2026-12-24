@@ -1,0 +1,69 @@
+# Playtest notes
+
+Dave, here is what it is like to play, what I changed, and what I could not settle without you.
+
+Two kinds of playing went into this. I played three runs by hand, thinking about every turn. Then a computer Knight played thousands of runs to check the numbers. The computer can say whether a game is even. It cannot say whether it is fun, so the first part matters most.
+
+## The three runs I played
+
+**Run one, on the old dice.** I played to round 23 and let the computer finish; it fell a few rounds later. The start was tense: three monsters and 18 health left by turn 5. Beating Sir Reginald on my very last magic die was wonderful. Then it went flat. From round 4 to round 17 there was never a second monster on the table. I had one good turn, then one dull turn to finish it off, over and over. Bigger dice even felt like a step backwards.
+
+**Run two, on the new dice, before I changed any numbers.** I played to round 20 and let the computer finish. The new dice are much better. Growing feels good, because big dice make long runs of numbers. I got 1 to 9 on my last reroll and it was the best moment so far. But it was too easy. I was never in danger, monsters fell in one blow, and I reached round 20 with full health.
+
+**Run three, on the new numbers, played by hand to the end.** I fell in round 22, on turn 44. This was the best of the three by a long way.
+
+- There were usually two to four monsters, so *who do I hit?* was a real question nearly every turn.
+- The Wisp, which only some numbers can hurt on some turns, made me play those turns completely differently.
+- Once I left a monster on 1 health. Agony. Then Cleave's splash finished it the next turn.
+- Once I needed only a 5 to make a huge run. Five tries, and it never came. That was gripping too.
+- The last six turns were the best of all: block, or finish the small one, or hit the boss?
+- Nothing felt unfair. Only a handful of turns played themselves.
+
+Two honest notes. I made one slip near the end and rolled away a good set of threes, which may have cost me a turn. And I made a few small changes after this run (weapon symbols, and one monster made gentler), so nobody has played the very final numbers by hand.
+
+## What I changed
+
+- **Monsters have more health,** so they rarely fall in one turn, and there is usually company on the table.
+- **Tougher monsters come at rounds 7, 13 and 19,** and the bosses are much tougher.
+- **You start stronger,** with 50 health and 5 magic, so the first rounds teach you instead of beating you.
+- **Bigger numbers on your body dice pay better.** An 8 is now 10 gold, and it feels like a jackpot.
+- **Powers get cheaper as they improve,** so choosing powers first is now a fair way to play.
+- **Keen Edge and Thick Skin** give 2, 4 or 6. At 1 they felt like nothing.
+- **Rally Cry** gives a second reroll from Better up.
+- **Weapon symbols are worth more,** so better metal is worth wanting.
+- **Max Health can be taken five times.** Without a limit, one computer Knight reached 916 health and would not fall.
+
+## How it plays now
+
+| | Before | Now |
+|---|---|---|
+| Rounds in a middle run | 24 | 19 |
+| Turns in a middle run | 45 | 38 |
+| Monsters beaten from full health in one turn | 15 in 100 | 4 in 100 |
+| Monsters beaten with a single attack, even if already hurt | 22 in 100 | 16 in 100 |
+| Turns with only one monster on the table | 58 in 100 | 36 in 100 |
+| Average round: careless, ordinary, careful | 9, 23, 32 | 8, 19, 24 |
+| Average round: only Dice, only Power, only Hero cards | 19, 13, 14 | 16, 15, 14 |
+| Average round: starting with Sword, Dagger, Axe, Staff | 23, 22, 23, 23 | 19, 18, 18, 18 |
+
+Good play matters, a mix of cards beats any one kind, and no weapon is the right answer. Every run ended. The longest was 105 turns.
+
+## What needs you
+
+1. **Is it too hard or too easy for a real person?** This is my biggest doubt. The game is steep. If monsters had a fifth less health, the average run would be about 10 rounds longer; a fifth more, and it would be about 6 rounds shorter (200 runs each). A person who plays better or worse than my computer Knight will feel that. Please play three runs and tell me the rounds. All the monster health can be moved together.
+2. **Are rounds 6 to 14 tense enough?** With good shields I was comfortable for a long stretch.
+3. **Do the bosses arrive too suddenly?** Three turns after I first felt worried, I was gone.
+4. **What should gold do at the end?** I fell with over 100 gold and nothing to spend it on. Very long runs pile up hundreds.
+5. **Are the gold cards worth taking?** Showboat, Fortune and the Gold Die are the weakest cards for the computer. It may just be bad at spending.
+
+## Appendix: settings and sample sizes
+
+- "Now" figures: 1,000 ordinary runs, 500 careless, and 400 for each other kind, starting at seed 710000. None of these seeds were used for tuning.
+- "Before" figures: 400 runs each (200 careful), starting at seed 500000, with the same computer Knight and the earlier numbers.
+- An average here can be off by about half a round either way, so the four starting weapons cannot be told apart. The monster shares can be off by a point or so.
+- Careless: rerolls once and takes random cards. Ordinary: thinks a little and takes a mix of cards. Careful: thinks twice as long and plans its powers.
+- Two figures miss their goals. Careless Knights are gone by round 5 in 8 runs of 100 (the goal was under 5; for ordinary Knights it is fewer than 1 in 100). And 16 in 100 monsters fall to a single attack when you count ones already hurt (the goal was 15).
+- "With a single attack, even if already hurt" was the first way of counting. I added the full health count later, because the first one includes monsters already worn down by splash.
+- Which monsters beat the Knight: most are between half and double a fair share for their level. The Wolf and the Dirge Singer are lower because they make the *others* hit harder. The first monsters beat so few Knights (20 in 1,000 runs) that their shares mean little.
+- To repeat it: `node survivor/tools/sim.mjs 400 '{"play":"ordinary","seed":710000,"turns":3000}'`. To play by hand in the command line: `node survivor/tools/play.mjs`.
+- `survivor/test/balance.test.mjs` is a quick alarm for big drifts. It will not notice small ones, such as a starting weapon 2 rounds too strong.

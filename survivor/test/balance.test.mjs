@@ -1,0 +1,29 @@
+// A quick guard on the balance: a computer Knight plays a few fixed games and this fails if the game has drifted badly.
+// The limits are wide on purpose. For real figures run tools/sim.mjs with 200 runs or more; for what they should be, see docs/PLAYTEST.md.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as E from '../js/engine.js'; import { WEAPONS } from '../js/data.js'; import { count, table, playRun } from '../tools/bot.mjs'; import { measure, summary } from '../tools/sim.mjs';
+const between = (n, lo, hi, what) => assert.ok(n >= lo && n <= hi, `${what} is ${typeof n === 'number' ? +n.toFixed(2) : n}; it should be between ${lo} and ${hi}. See docs/PLAYTEST.md`);
+
+test('the computer Knight adds up a board exactly as the rules do', () => {
+  let boards = 0; let x = 7; const next = () => (x = (x * 48271) % 2147483647) / 2147483647;
+  playRun(3, { look: 1 }, ({ s }) => { if (s.phase === 'over') return; const t = table(s); for (let i = 0; i < 12; i++) { const b = Object.fromEntries(E.slotsOn(s).map((k) => [k, 1 + Math.floor(next() * s.dice[k].size)])); const a = E.tally(s, b, { mods: {}, trace: false }); const c = count(t, b); boards += 1; for (const k of ['atk', 'block', 'pierce', 'magic', 'heal', 'gold', 'splash']) assert.equal(c[k], a[k], `${k} on ${JSON.stringify(b)}`); } });
+  assert.ok(boards > 100);
+});
+
+test('an ordinary run is about the right length, the start is kind, and monsters rarely fall in one turn', async () => {
+  const S = summary(await measure(48, { play: 'ordinary', seed: 900 }));
+  between(S.round[1], 14, 23, 'the round a middle run reaches'); between(S.turns, 26, 46, 'the turns a middle run takes');
+  between(S.oneBlow, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
+});
+
+test('no starting weapon is far stronger than the others', async () => {
+  const mean = {}; for (const id of Object.keys(WEAPONS).filter((k) => WEAPONS[k].job === 'atk')) mean[id] = summary(await measure(48, { look: 1, seed: 1900 }, { HERO: { weapon: id } })).mean;
+  const all = Object.values(mean); const seen = JSON.stringify(mean); between(Math.max(...all) - Math.min(...all), 0, 3.5, `the gap in rounds between starting weapons (${seen})`);
+  // any Knight can find any weapon later on, so one that is far too strong lifts all four starts together: watch how far they get as well
+  for (const [id, n] of Object.entries(mean)) between(n, 8, 13.5, `the round a hasty Knight reaches starting with ${id} (${seen})`);
+});
+
+test('care pays, and every run ends', async () => {
+  const good = summary(await measure(12, { play: 'careful', look: 3, turns: 400, seed: 2900 })); const poor = summary(await measure(36, { play: 'careless', turns: 400, seed: 2900 }));
+  assert.equal(good.unfinished + poor.unfinished, 0, 'a run was still going after 400 turns'); assert.ok(good.mean > poor.mean + 5, `careful play reached round ${good.mean.toFixed(1)} and careless ${poor.mean.toFixed(1)}: too close`);
+});

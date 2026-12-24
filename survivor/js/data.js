@@ -27,12 +27,12 @@ export const SYMS = {
 // number it has, with the top one counting double (Gold). `per` is what one symbol pays.
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', temper: 'balanced', sym: 'gold', per: 3, art: 'sword', line: 'A bit of everything, and it pays.' },
-  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 2, art: 'dagger', line: 'Small and sure. Slips past armour.' },
-  axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 3, art: 'axe', line: 'Miss, or hit like a falling tree.' },
+  sword: { name: 'Sword', job: 'atk', temper: 'balanced', sym: 'gold', per: 6, art: 'sword', line: 'A bit of everything, and it pays.' },
+  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 3, art: 'dagger', line: 'Small and sure. Slips past armour.' },
+  axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 4, art: 'axe', line: 'Miss, or hit like a falling tree.' },
   staff: { name: 'Staff', job: 'atk', temper: 'steady', sym: 'magic', per: 2, art: 'staff', line: 'Feeds your powers.' },
-  shield: { name: 'Round Shield', job: 'block', temper: 'steady', sym: 'heal', per: 2, art: 'shield', line: 'Holds the line and patches you up.' },
-  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'atk', per: 3, art: 'tower', line: 'A wall, or nothing. Bashes back.' },
+  shield: { name: 'Round Shield', job: 'block', temper: 'steady', sym: 'heal', per: 3, art: 'shield', line: 'Holds the line and patches you up.' },
+  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'atk', per: 4, art: 'tower', line: 'A wall, or nothing. Bashes back.' },
 };
 
 // Talent dice (the bottom corners): a normal die that pays its number in one symbol. Balanced blanks. Basic, Better and Best give these sizes.
@@ -44,40 +44,40 @@ export const TALENTS = {
 };
 
 // What a number pays on the head, hands and feet. The heart backs the same four symbols, then 5 is Shields and 6 is Attack.
-export const FACE_PAY = [null, { heal: 2 }, { pierce: 2 }, { magic: 2 }, { gold: 3 }, { heal: 3 }, { pierce: 3 }, { magic: 3 }, { gold: 5 }, { heal: 3, pierce: 3 }, { magic: 3, gold: 5 }];
+export const FACE_PAY = [null, { heal: 2 }, { pierce: 2 }, { magic: 3 }, { gold: 4 }, { heal: 5 }, { pierce: 6 }, { magic: 5 }, { gold: 10 }, { heal: 6, pierce: 6 }, { magic: 6, gold: 10 }];
 export const HEART = [null, { amp: 2, big: 4 }, { amp: 3, big: 6 }, { amp: 4, big: 8 }]; // by heart level: each matching die, and the 5 / 6
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
 export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
-export const HERO = { hp: 40, magic: 3, maxMagic: 10, gold: 0, weapon: 'sword', power: 'cleave' };
+export const HERO = { hp: 50, magic: 5, maxMagic: 10, gold: 0, weapon: 'sword', power: 'cleave' };
 export const ROLLS = { free: 2, paid: 3 }; // rerolls after the first throw, any dice you like; a paid one costs 1 magic a die
 
 // Powers cost magic, once each a turn, after you roll. Three sizes: Basic, Better, Best.
 export const POWER_MAX = 4;
 export const POWERS = {
-  cleave: { name: 'Cleave', cost: [3, 3, 3], pay: [{ atk: 5, splash: 3 }, { atk: 8, splash: 5 }, { atk: 12, splash: 8 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', cost: [1, 1, 1], pay: [{ atk: 3 }, { atk: 5 }, { atk: 8 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', cost: [2, 2, 2], pay: [{ block: 6 }, { block: 9 }, { block: 13 }], art: 'dwarf-brace' },
-  counter: { name: 'Counterstrike', cost: [2, 2, 2], pay: [{ block: 4 }, { block: 7 }, { block: 10 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', cost: [2, 2, 2], pay: [{ pierce: 5 }, { pierce: 8 }, { pierce: 12 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', cost: [3, 3, 3], pay: [{ heal: 7 }, { heal: 11 }, { heal: 16 }], art: 'wizard-light' },
-  dressing: { name: 'Field Dressing', cost: [2, 2, 2], pay: [{ heal: 3, block: 3 }, { heal: 5, block: 5 }, { heal: 7, block: 7 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', cost: [6, 6, 6], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', cost: [3, 2, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 1 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', cost: [2, 2, 2], pay: [{ gold: 8 }, { gold: 13 }, { gold: 20 }], art: 'bard-goldhymn' },
+  cleave: { name: 'Cleave', cost: [3, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 8, splash: 5 }, { atk: 12, splash: 8 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', cost: [1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 9 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', cost: [2, 2, 1], pay: [{ block: 6 }, { block: 9 }, { block: 13 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', cost: [2, 2, 1], pay: [{ block: 4 }, { block: 7 }, { block: 10 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', cost: [2, 2, 1], pay: [{ pierce: 6 }, { pierce: 9 }, { pierce: 12 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', cost: [3, 2, 2], pay: [{ heal: 9 }, { heal: 14 }, { heal: 20 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', cost: [2, 2, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 8, block: 8 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', cost: [6, 5, 4], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', cost: [2, 2, 1], pay: [{ reroll: 1 }, { reroll: 2 }, { reroll: 2 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', cost: [2, 2, 2], pay: [{ gold: 12 }, { gold: 18 }, { gold: 24 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
 export const BOONS = {
-  health: { name: 'Max Health', steps: [8, 14, 22], text: (n) => `+${n} max health, and heal ${n}` },
-  rest: { name: 'Rest', steps: [14, 24, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
-  well: { name: 'Deep Well', steps: [2, 4, 6], text: (n) => `+${n} max magic, and gain ${n}` },
+  health: { name: 'Max Health', steps: [10, 16, 24], text: (n) => `+${n} max health, and heal ${n}`, max: 5 },
+  rest: { name: 'Rest', steps: [20, 34, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
+  well: { name: 'Deep Well', steps: [3, 5, 8], text: (n) => `+${n} max magic, and gain ${n}` },
   spring: { name: 'Magic Spring', steps: [1, 2, 3], text: (n) => `+${n} magic every turn`, max: 2 },
-  edge: { name: 'Keen Edge', steps: [1, 2, 3], text: (n) => `+${n} attack every turn`, max: 4 },
-  skin: { name: 'Thick Skin', steps: [1, 2, 3], text: (n) => `+${n} shields every turn`, max: 4 },
-  purse: { name: 'Fortune', steps: [4, 7, 11], text: (n) => `+${n} gold for every monster you beat`, max: 2 },
+  edge: { name: 'Keen Edge', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
+  skin: { name: 'Thick Skin', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
+  purse: { name: 'Fortune', steps: [8, 13, 18], text: (n) => `+${n} gold for every monster you beat`, max: 2 },
   heart: { name: 'Lion Heart', steps: [1], text: () => 'Your heart die pays more', max: 2 },
   quick: { name: 'Quick Hands', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
@@ -93,9 +93,9 @@ export const RUN = {
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
   angry: 2,
-  clearGold: 10,     // clear the table: this much gold, and the next monster comes at once
-  levelAt: [1, 6, 13, 21], // the round each monster deck opens
-  meaner: { from: 4, every: 4, late: 24 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
+  clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
+  levelAt: [1, 7, 13, 19], // the round each monster deck opens
+  meaner: { from: 6, every: 4, late: 22 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
 export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15 };
@@ -121,41 +121,41 @@ export const TRAITS = {
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
 const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
 export const MONSTERS = Object.fromEntries([
-  m('goblin', 'Goblin Skulker', 1, 38, 4, 0, 8, { thief: 5 }),
-  m('wolf', 'Dire Wolf', 1, 38, 4, 0, 8, { howl: 2 }),
-  m('cultist', 'Ember Mage', 1, 34, 4, 0, 9, { pierce: 1 }),
-  m('shieldbearer', 'Shieldbearer', 1, 46, 4, 0, 9, { taunt: 1 }),
-  m('hedgeboar', 'Razorback', 1, 42, 4, 0, 8, { rage: 1 }),
-  m('magpies', 'Magpie Gang', 1, 38, 6, 0, 6, { bounty: 15 }),
-  m('wisp', 'Will-o’-the-Wisp', 1, 30, 6, 0, 9, { fade: 1 }),
-  m('puffball', 'Puffball', 1, 38, 4, 0, 8, { regrow: 4 }),
+  m('goblin', 'Goblin Skulker', 1, 54, 4, 1, 7, { thief: 6 }),
+  m('wolf', 'Dire Wolf', 1, 54, 4, 0, 7, { howl: 2 }),
+  m('cultist', 'Ember Mage', 1, 47, 4, 0, 8, { pierce: 1 }),
+  m('shieldbearer', 'Shieldbearer', 1, 64, 4, 1, 8, { taunt: 1 }),
+  m('hedgeboar', 'Razorback', 1, 56, 4, 0, 7, { rage: 1 }),
+  m('magpies', 'Magpie Gang', 1, 54, 6, 0, 5, { bounty: 15 }),
+  m('wisp', 'Will-o’-the-Wisp', 1, 42, 6, 0, 8, { fade: 1 }),
+  m('puffball', 'Puffball', 1, 50, 4, 0, 7, { regrow: 4 }),
 
-  m('skeleton', 'Bone Soldier', 2, 59, 6, 1, 12, { armour: 4 }),
-  m('spider', 'Crypt Spider', 2, 63, 6, 1, 12, { web: 1 }),
-  m('wraith', 'Wraith', 2, 56, 6, 1, 13, { drain: 3 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 63, 6, 1, 13, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 67, 6, 1, 12, { thief: 10 }),
-  m('dirgesinger', 'Dirge Singer', 2, 59, 6, 0, 13, { howl: 3 }),
-  m('cinderling', 'Cinderling', 2, 63, 6, 1, 13, { thorns: 3 }),
-  m('nightblade', 'The Nightblade', 2, 56, 6, 0, 14, { pierce: 1 }),
-  m('foxrogue', 'Sir Reginald Brush', 2, 63, 8, 0, 8, { bounty: 25 }),
-  m('hivedrone', 'Glass-Hive Stinger', 2, 59, 6, 0, 13, { rage: 2 }),
+  m('skeleton', 'Bone Soldier', 2, 74, 6, 1, 10, { armour: 4 }),
+  m('spider', 'Crypt Spider', 2, 95, 6, 1, 10, { web: 1 }),
+  m('wraith', 'Wraith', 2, 88, 6, 2, 11, { drain: 3 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 1, 11, { slam: 1 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 98, 6, 3, 10, { thief: 10 }),
+  m('dirgesinger', 'Dirge Singer', 2, 88, 6, 1, 11, { howl: 4 }),
+  m('cinderling', 'Cinderling', 2, 88, 6, 1, 11, { thorns: 2 }),
+  m('nightblade', 'The Nightblade', 2, 84, 6, 0, 12, { pierce: 1 }),
+  m('foxrogue', 'Sir Reginald Brush', 2, 94, 8, 0, 7, { bounty: 25 }),
+  m('hivedrone', 'Glass-Hive Stinger', 2, 78, 6, 1, 11, { rage: 1 }),
 
-  m('ogre', 'Hill Ogre', 3, 110, 10, 1, 22, { slam: 1 }),
-  m('treant', 'The Wrath-Oak', 3, 105, 8, 2, 22, { regrow: 8 }),
-  m('ironwarden', 'Ironclad Warden', 3, 95, 8, 2, 22, { armour: 9 }),
-  m('direbear', 'Gravelhide, the Dire Bear', 3, 110, 8, 1, 22, { rage: 3 }),
-  m('yeti', 'Big Muriel', 3, 120, 8, 2, 22, { taunt: 1 }),
-  m('bonewarden', 'Bone Warden', 3, 100, 8, 1, 24, { call: 1 }, 'skeleton'),
-  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 100, 8, 0, 24, { pierce: 1 }),
-  m('lampsnuffer', 'The Lamp-Snuffer', 3, 110, 8, 2, 22, { drain: 5 }),
+  m('ogre', 'Hill Ogre', 3, 160, 10, 1, 18, { slam: 1 }),
+  m('treant', 'The Wrath-Oak', 3, 155, 8, 2, 18, { regrow: 8 }),
+  m('ironwarden', 'Ironclad Warden', 3, 135, 8, 2, 18, { armour: 8 }),
+  m('direbear', 'Gravelhide, the Dire Bear', 3, 145, 8, 2, 18, { rage: 2 }),
+  m('yeti', 'Big Muriel', 3, 180, 8, 3, 18, { taunt: 1 }),
+  m('bonewarden', 'Bone Warden', 3, 150, 8, 2, 20, { call: 1 }, 'skeleton'),
+  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 145, 8, 0, 20, { pierce: 1 }),
+  m('lampsnuffer', 'The Lamp-Snuffer', 3, 165, 8, 4, 18, { drain: 5 }),
 
-  m('goblinking', 'The Goblin King', 4, 190, 10, 3, 45, { call: 1, thief: 15 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 180, 10, 2, 45, { howl: 4, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 190, 10, 3, 45, { armour: 10, slam: 1 }),
-  m('silkwood', 'The Grave-Silk Matriarch', 4, 200, 10, 3, 45, { web: 1, regrow: 12 }),
-  m('hivequeen', 'The Glass-Hive Queen', 4, 190, 10, 2, 45, { call: 1, rage: 2 }, 'hivedrone'),
-  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 210, 10, 2, 50, { pierce: 1, thorns: 5 }),
-  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 190, 10, 2, 45, { howl: 4, rage: 2 }),
-  m('lich', 'The Hollow Lich', 4, 200, 10, 3, 45, { drain: 6, fade: 1 }),
+  m('goblinking', 'The Goblin King', 4, 290, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 290, 10, 6, 36, { howl: 6, thief: 20 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 255, 10, 1, 36, { armour: 8, slam: 1 }),
+  m('silkwood', 'The Grave-Silk Matriarch', 4, 290, 10, 3, 36, { web: 1, regrow: 12 }),
+  m('hivequeen', 'The Glass-Hive Queen', 4, 260, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
+  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 280, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 280, 10, 2, 36, { howl: 4, rage: 2 }),
+  m('lich', 'The Hollow Lich', 4, 300, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));

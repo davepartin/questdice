@@ -9,7 +9,7 @@ One Knight, one endless fight. Start small, watch your dice grow, and see how ma
 3. Use powers (they cost magic), pick a target, and lock in. The screen always tells you what will happen before you do.
 4. You strike first. Every monster still standing strikes back.
 
-A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 10 gold. The table holds four; if a fifth is due, the four get angry instead (+2 to every hit).
+A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold. The table holds four; if a fifth is due, the four get angry instead (+2 to every hit).
 
 ## The dice rule
 
@@ -34,7 +34,7 @@ Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one
 
 ## Monsters
 
-Four decks, opening at rounds 1, 6, 13 and 21. Each monster has one or two traits, and each is a reason to hit it first or leave it for later. As rounds pass new monsters hit harder; they do not get more health. A monster should rarely fall to one blow.
+Four decks, opening at rounds 1, 7, 13 and 19. Each monster has one or two traits, and each is a reason to hit it first or leave it for later. As rounds pass new monsters hit harder; they do not get more health. A monster should rarely fall to one blow.
 
 ## How the code is laid out
 

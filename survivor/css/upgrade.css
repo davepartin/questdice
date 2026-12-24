@@ -104,6 +104,6 @@
 
 @media (max-height: 700px) {
   .upgrade { gap: 6px; padding-top: calc(var(--st) + 4px); padding-bottom: calc(var(--sb) + 8px); } .up-foes { height: 44px; } .up-title { min-height: 26px; } .up-title h2 { font-size: 21px; } .upgrade .up-stage { gap: 7px; } .up-stage.decks { gap: 16px; } .up-foot { height: 52px; } .up-take { height: 52px; min-height: 0; }
-  .up-card.on .up-art { min-height: 84px; } .up-card.on .up-front { gap: 5px 12px; } .up-size { min-height: 66px; gap: 3px; } .up-say h3 { font-size: 19px; } .up-label h3 { font-size: 27px; } .up-gain { display: none !important; }
+  .up-card.on .up-art { min-height: 84px; } .up-card.on .up-front { gap: 5px 12px; } .up-size { min-height: 66px; gap: 3px; } .up-say h3 { font-size: 19px; } .up-label h3 { font-size: 27px; } .up-gain:not(.up-stay) { display: none !important; }
   .swapping .up-title { display: none; } .up-card.on.swap :is(.up-kick, .up-tt) { display: none; } .up-card.on.swap .up-art { min-height: 46px; } .up-card.on.swap .up-base .faces { max-width: calc(var(--n) * 35px); } .up-hand .up-strip .faces { max-width: calc(var(--n) * 27px); } .up-hands { gap: 5px; margin-bottom: 5px; } .up-hand { min-height: 50px; padding-block: 3px; }
 }
