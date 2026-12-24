@@ -7,7 +7,6 @@ import * as E from './engine.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
 const HANDS = ['NW', 'NE'];
-const HAND_NAME = { NW: 'left hand', NE: 'right hand' };
 const waiting = (run) => run.phase === 'deck' || run.phase === 'card';
 const img = (src, cls = '') => h('img', { src, alt: '', draggable: 'false', class: cls });
 const paySyms = (pay) => Object.entries(pay).filter(([k]) => SYMS[k]).map(([k, n]) => amount(k, n));
@@ -33,15 +32,19 @@ function diceOf(run, c, step, side) {
   if (c.kind === 'grow') return { before: now, after: { ...now, size: S.size } };
   if (c.kind === 'metal') return { before: now, after: { ...now, metal: S.metal } };
   if (c.kind === 'talent') return { after: { size: S.size, talent: c.id } };
-  if (c.kind === 'weapon') return { after: { size: E.weaponSize(run, c.needsSide ? side || smaller(run) : c.slot), weapon: c.id, metal: S.metal } };
+  if (c.kind === 'weapon') return { after: E.weaponAfter(run, c, step, c.needsSide ? side || likely(run, c, step) : null) }; // null: that hand is already too fine for this size
   return {};
 }
-// Before he says which weapon goes, show the smaller of the two sizes the new one could have: never promise too much.
-const smaller = (run) => (run.dice.NE.size < run.dice.NW.size ? 'NE' : 'NW');
+// Before he says which weapon goes, show the humbler of the two he could end with (smaller, then plainer): never promise too much.
+const likely = (run, c, step) => HANDS.filter((k) => E.weaponAfter(run, c, step, k)).sort((a, b) => run.dice[a].size - run.dice[b].size || (run.dice[a].metal || 0) - (run.dice[b].metal || 0))[0];
+const metalsDiffer = (run) => (run.dice.NW.metal || 0) !== (run.dice.NE.metal || 0);
+// The sizes of a card that can really be had: a hand that is already Gold has only the free one.
+const stepsOf = (run, c, side) => c.steps.map((_, k) => k).filter((k) => c.kind !== 'weapon' || !!diceOf(run, c, k, side).after);
+const metalSize = (d) => `${METALS[d.metal || 0]} d${d.size}`;
 
 // { art: [key, make], kick, name, lines, base }: the parts of a card at one size
 function say(run, c, step, side) {
-  const S = c.steps[step]; const { before, after } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: before, slot: c.slot }), h('b', c.needsSide && !side && run.dice.NW.size !== run.dice.NE.size ? HANDS.map((k) => `d${run.dice[k].size}`).join(' or ') : `d${after.size}`));
+  const S = c.steps[step]; const { before, after } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: before, slot: c.slot }), h('b', c.needsSide && !side && !metalsDiffer(run) && run.dice.NW.size !== run.dice.NE.size ? HANDS.map((k) => `d${run.dice[k].size}`).join(' or ') : `d${after.size}`));
   if (c.kind === 'grow') {
     const was = live(before); const more = live(after).filter((n) => !was.includes(n)); const role = ROLE[c.slot]; // a bigger die never loses a number
     return {
@@ -59,8 +62,8 @@ function say(run, c, step, side) {
   }
   if (c.kind === 'weapon') {
     const W = WEAPONS[c.id]; const [never, ...rest] = TEMPER_TEXT[W.temper].split(/(?<=\.) /); // what it never rolls is the whole character of a weapon, so it leads
-    return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: `New ${TEMPER_NAME[W.temper].toLowerCase()} ${W.job === 'block' ? 'shield' : 'weapon'}`, name: W.name,
-      lines: [h('p', h('b.up-temper', { class: W.temper }, never), h('span.up-tt', ` ${rest.join(' ')}`)), h('p', amount(W.sym, W.per), ` ${symbolOn(S.metal)}`)], base: strip() };
+    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick: `New ${TEMPER_NAME[W.temper].toLowerCase()} ${W.job === 'block' ? 'shield' : 'weapon'}`, name: W.name,
+      lines: [h('p', h('b.up-temper', { class: W.temper }, never), h('span.up-tt', ` ${rest.join(' ')}`)), h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`)], base: strip() };
   }
   if (c.kind === 'talent') {
     const T = TALENTS[c.id];
@@ -97,17 +100,20 @@ function boonNow(run, id, n) {
   if (id === 'heart') return [['Each match:', `+${now.amp}`, `+${then.amp}`], ['On a 5 or 6:', `+${now.big}`, `+${then.big}`]];
   return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], run[id], run[id] + n]];
 }
+// Two different metals in hand, and he has not said which one goes: only "how much finer" is true yet
+const vague = (run, c, side) => c.needsSide && !side && metalsDiffer(run);
 // What one size gives, short enough for a button
-function gives(run, c, step) {
+function gives(run, c, step, side) {
   const S = c.steps[step];
+  if (c.kind === 'weapon') return vague(run, c, side) ? h('i.up-vague', ['Same metal', '1 metal up', '2 metals up'][step]) : METALS[diceOf(run, c, step, side).after.metal];
   if (S.size) return `d${S.size}`; if (S.metal != null) return METALS[S.metal];
   if (S.lv != null) { const pay = POWERS[c.id].pay[S.lv]; const cost = POWERS[c.id].cost; return cost[0] !== cost[2] ? ['costs ', amount('magic', cost[S.lv])] : pay.all ? [String(pay.all), ' to all'] : paySyms(pay); }
   return c.id === 'rest' && S.n >= run.maxHp ? 'Full' : c.id === 'heart' || c.id === 'quick' ? '+1' : `+${S.n}`;
 }
 // A metal is only a word until you see it: how many of its numbers will carry the symbol
-const gain = (run, c, step, side) => { const d = c.kind === 'weapon' || c.kind === 'metal' ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d).filter((x) => !x.blank); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
-// The look of the frame: Basic is bronze, Better silver, Best gold. A better-metal card wears the metal it turns into.
-const frameOf = (c, step) => (c.kind === 'metal' ? c.steps[step].metal : step);
+const gain = (run, c, step, side) => { const d = (c.kind === 'weapon' || c.kind === 'metal') && !vague(run, c, side) ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d).filter((x) => !x.blank); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
+// The look of the frame: Basic is bronze, Better silver, Best gold. A weapon always wears its own metal.
+const frameOf = (run, c, step, side) => (c.kind === 'metal' ? c.steps[step].metal : c.kind === 'weapon' ? diceOf(run, c, step, side).after.metal : step);
 
 // ------------------------------------------------------------------ the screen
 export function openUpgrade(root, run, { save } = {}) {
@@ -175,30 +181,45 @@ export function openUpgrade(root, run, { save } = {}) {
         setTimeout(() => { b.remove(); m.turn.classList.remove('flipping'); }, delay + 440);
       });
     }
+    // Change something, and let the cards slide to where they now belong
+    function glide(change) {
+      const was = made.map((m) => m.card.getBoundingClientRect().top); change(); refresh();
+      made.forEach((m, k) => { const dy = was[k] - m.card.getBoundingClientRect().top; if (Math.abs(dy) > 1) move(m.card, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 200 }); });
+    }
     function bring(i) {
-      if (busy || pick?.i === i) return; const was = made.map((m) => m.card.getBoundingClientRect().top);
-      pick = { i, step: 0, side: null }; play('select'); refresh(); // every card opens at its free size
-      made.forEach((m, k) => { const dy = was[k] - m.card.getBoundingClientRect().top; if (dy) move(m.card, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 200 }); });
+      if (busy || pick?.i === i) return; play('select');
+      glide(() => { pick = { i, step: 0, side: null }; }); // every card opens at its free size
       move(made[i].parts.more, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: 40 });
     }
-    function size(step) { if (busy || !pick || pick.step === step) return; pick.step = step; play('click'); refresh(); const m = made[pick.i]; move(m.parts.base, [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 220 }); m.front.classList.remove('shine'); void m.front.offsetWidth; m.front.classList.add('shine'); }
-    function hand(k) { if (busy || !pick) return; pick.side = k; play('click'); refresh(); }
+    function size(step) { if (busy || !pick || pick.step === step) return; play('click'); glide(() => { pick.step = step; }); const m = made[pick.i]; move(m.parts.base, [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 220 }); m.front.classList.remove('shine'); void m.front.offsetWidth; m.front.classList.add('shine'); }
+    function hand(k) { // if the hand he picks is too fine for the size he had, he is back at the free one
+      if (busy || !pick || pick.side === k) return; play('click'); glide(() => { pick.side = k; if (!stepsOf(run, run.offer.cards[pick.i], k).includes(pick.step)) pick.step = 0; });
+    }
 
     function refresh() {
       made.forEach((m, i) => {
         const on = pick?.i === i; const step = on ? pick.step : 0; const side = on ? pick.side : null; const S = say(run, m.c, step, side); const p = m.parts;
-        m.card.className = `up-card f${frameOf(m.c, step)}${on ? ' on' : pick ? ' off' : ''}${m.c.needsSide ? ' swap' : ''}`; m.card.setAttribute('aria-pressed', String(on));
+        m.card.className = `up-card f${frameOf(run, m.c, step, side)}${on ? ' on' : pick ? ' off' : ''}${m.c.needsSide ? ' swap' : ''}`; m.card.setAttribute('aria-pressed', String(on));
         if (m.key !== S.art[0]) { m.key = S.art[0]; p.art.replaceChildren(S.art[1]()); }
         p.say.replaceChildren(h('span.up-kick', S.kick), h('h3', S.name), ...S.lines.filter(Boolean)); p.base.replaceChildren(S.base);
-        p.more.replaceChildren(...(on ? [m.c.needsSide ? hands(m.c) : null, m.c.steps.length > 1 ? sizes(m.c) : h('p.up-onesize', 'One size, always free')].filter(Boolean) : []));
+        p.more.replaceChildren(...(on ? [m.c.needsSide ? hands(m.c) : null, sizes(m.c)].filter(Boolean) : []));
       });
-      drawFoot();
+      el.classList.toggle('swapping', !!pick && !!run.offer.cards[pick.i].needsSide); drawFoot();
     }
-    const sizes = (c) => h('div.up-sizes', c.steps.map((_, k) => {
-      const price = E.priceOf(k); const can = run.gold >= price;
-      return h('button.up-size', { class: `f${frameOf(c, k)}${pick.step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(pick.step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', STEP_NAME[k]), h('b', gives(run, c, k)), gain(run, c, k, pick.side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
-    }));
-    const hands = () => h('div.up-hands', h('p', pick.side ? 'You give up this one:' : 'Both hands are full. Give up which?'), HANDS.map((k) => { const d = run.dice[k]; return h('button.up-hand', { class: pick.side === k ? 'on' : '', 'aria-pressed': String(pick.side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', img(weaponArt(d.weapon, d.metal || 0))), h('span', h('b', dieName(d, k)), h('div.up-strip', faceStrip(d, { slot: k })))); }));
+    function sizes(c) {
+      const { step, side } = pick; const list = side || !c.needsSide ? stepsOf(run, c, side) : c.steps.map((_, k) => k);
+      if (list.length < 2) return h('p.up-onesize', c.kind === 'weapon' ? 'It is already Gold. Always free.' : 'One size, always free');
+      return h('div.up-sizes', list.map((k) => {
+        const price = E.priceOf(k); const can = run.gold >= price;
+        return h('button.up-size', { class: `f${vague(run, c, side) ? 'x' : frameOf(run, c, k, side)}${step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', STEP_NAME[k]), h('b', gives(run, c, k, side)), gain(run, c, k, side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
+      }));
+    }
+    // Which weapon goes. The new one keeps its size and metal, so each hand says what he would hold after.
+    function hands(c) {
+      const { step, side } = pick; const then = (k) => E.weaponAfter(run, c, step, k) || E.weaponAfter(run, c, 0, k); const now = side && metalSize(run.dice[side]); const next = side && metalSize(then(side));
+      return h('div.up-hands', side ? h('p', h('b', now), now === next ? ' stays ' : ' becomes ', h('b.new', next)) : h('p', 'Give up which? Its size and metal stay.'),
+        HANDS.map((k) => { const d = run.dice[k]; return h('button.up-hand', { class: side === k ? 'on' : '', 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', img(weaponArt(d.weapon, d.metal || 0))), h('span', h('span.up-goes', h('b', dieName(d, k)), h('b.new', `› ${metalSize(then(k))}`)), h('div.up-strip', faceStrip(d, { slot: k })))); }));
+    }
 
     function drawFoot() {
       if (!pick) { foot.replaceChildren(h('p.up-hint', 'Tap a card. The first size is free.')); return; }

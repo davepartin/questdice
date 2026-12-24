@@ -1,5 +1,6 @@
 /* QuestDice Survivor: upgrade. Three decks, then three cards. Nothing scrolls but the two sheets. */
-.upgrade { z-index: 40; gap: 8px; padding: calc(var(--st) + 8px) 12px calc(var(--sb) + 10px); background: linear-gradient(rgba(10, 12, 22, .72), rgba(10, 12, 22, .94) 55%, var(--bg)), var(--bg-art) 50% 0 / auto 62% no-repeat, var(--bg); --fr0: #c98a55; --fr1: #cfd8e6; --fr2: #f2c264; }
+/* clip: a card sliding past the edge must never scroll the screen */
+.upgrade { z-index: 40; overflow: hidden; overflow: clip; gap: 8px; padding: calc(var(--st) + 8px) 12px calc(var(--sb) + 10px); background: linear-gradient(rgba(10, 12, 22, .72), rgba(10, 12, 22, .94) 55%, var(--bg)), var(--bg-art) 50% 0 / auto 62% no-repeat, var(--bg); --fr0: #c98a55; --fr1: #cfd8e6; --fr2: #f2c264; }
 .upgrade > * { flex: none; } .upgrade img { display: block; } .upgrade button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; }
 .upgrade .amt { display: inline-flex; align-items: center; gap: .1em; font-family: var(--num); white-space: nowrap; }
 
@@ -20,7 +21,8 @@
 /* the middle: three rows, decks and cards in the same three places */
 .upgrade .up-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px; }
 .up-stage.decks { gap: 18px; padding-bottom: 8px; }
-.up-foot { display: grid; align-items: center; height: 56px; } .up-hint { text-align: center; color: var(--dim); font-size: 16px; } .up-take { width: 100%; height: 56px; font-size: 18px !important; font-weight: 700 !important; }
+/* the button sits above the cards, so a card still sliding by can never catch a tap meant for it */
+.up-foot { position: relative; z-index: 6; display: grid; align-items: center; height: 56px; } .up-hint { text-align: center; color: var(--dim); font-size: 16px; } .up-take { width: 100%; height: 56px; font-size: 18px !important; font-weight: 700 !important; }
 .up-take.btn.main { color: #231502; } .up-take:disabled { opacity: 1; background: #232a42; color: var(--dim) !important; border-color: transparent; box-shadow: none; }
 
 /* a deck: the back of a card, on a pile */
@@ -69,10 +71,10 @@
 
 .up-sizes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .up-size { --fr: var(--fr0); min-width: 0; min-height: 74px; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--fr) 45%, #1a2036); background: linear-gradient(color-mix(in srgb, var(--fr) 14%, #1c2239), #12162a); cursor: pointer; }
-.up-size.f1 { --fr: var(--fr1); } .up-size.f2 { --fr: var(--fr2); } .up-size > span:first-child { font: 700 14px/1 var(--body); color: var(--fr); } .up-size > b { display: inline-flex; gap: 6px; align-items: center; font: 400 18px/1.1 var(--num); color: #fff; } .up-price { display: inline-flex; align-items: center; gap: 3px; font: 700 15px/1 var(--body); color: var(--text); } .up-price .ico { color: var(--gold); }
+.up-size.fx { --fr: #a9b4d6; } .up-size.f1 { --fr: var(--fr1); } .up-size.f2 { --fr: var(--fr2); } .up-vague { font: 700 15px/1.1 var(--body); white-space: nowrap; } .up-size > span:first-child { font: 700 14px/1 var(--body); color: var(--fr); } .up-size > b { display: inline-flex; gap: 6px; align-items: center; font: 400 18px/1.1 var(--num); color: #fff; } .up-price { display: inline-flex; align-items: center; gap: 3px; font: 700 15px/1 var(--body); color: var(--text); } .up-price .ico { color: var(--gold); }
 .up-size > .up-gain { margin: 0; display: inline-flex; align-items: center; gap: 4px; font: 500 14px/1 var(--body); }
 .up-size.on { border-color: var(--fr); background: linear-gradient(color-mix(in srgb, var(--fr) 42%, #1c2239), color-mix(in srgb, var(--fr) 14%, #12162a)); box-shadow: 0 0 14px color-mix(in srgb, var(--fr) 40%, transparent); } .up-size.poor > :not(:first-child) { opacity: .5; } .up-size.poor .up-price { opacity: 1; color: #ff9b9b; }
-.up-hands { display: grid; gap: 6px; margin-bottom: 8px; } .up-hands > p { font-size: 15px; font-weight: 600; }
+.up-hands { display: grid; gap: 6px; margin-bottom: 8px; } .up-hands > p { font-size: 16px; font-weight: 600; } .up-hands b.new { color: var(--good); } .up-goes { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; white-space: nowrap; }
 .up-hand { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 52px; padding: 5px 10px 5px 6px; border-radius: 12px; border: 2px solid #38415f; background: #0f1324; text-align: left; } .up-hand b { font-size: 15px; } .up-hand .up-strip .faces { max-width: calc(var(--n) * 28px); }
 .up-mini { width: 40px; height: 40px; border-radius: 6px; overflow: hidden; } .up-mini img { width: 100%; height: 100%; object-fit: cover; object-position: 12% 50%; } .up-hand.on { border-color: var(--bad); background: #331421; }
 
@@ -103,6 +105,5 @@
 @media (max-height: 700px) {
   .upgrade { gap: 6px; padding-top: calc(var(--st) + 4px); padding-bottom: calc(var(--sb) + 8px); } .up-foes { height: 44px; } .up-title { min-height: 26px; } .up-title h2 { font-size: 21px; } .upgrade .up-stage { gap: 7px; } .up-stage.decks { gap: 16px; } .up-foot { height: 52px; } .up-take { height: 52px; min-height: 0; }
   .up-card.on .up-art { min-height: 84px; } .up-card.on .up-front { gap: 5px 12px; } .up-size { min-height: 66px; gap: 3px; } .up-say h3 { font-size: 19px; } .up-label h3 { font-size: 27px; } .up-gain { display: none !important; }
-  .up-card.on.swap :is(.up-kick, .up-tt, .up-hands > p) { display: none; } .up-card.on.swap .up-art { min-height: 46px; } .up-card.on.swap .up-base .faces { max-width: calc(var(--n) * 35px); } .up-hand .up-strip .faces { max-width: calc(var(--n) * 27px); } .up-hands { gap: 5px; margin-bottom: 5px; } .up-hand { min-height: 50px; padding-block: 3px; }
+  .swapping .up-title { display: none; } .up-card.on.swap :is(.up-kick, .up-tt) { display: none; } .up-card.on.swap .up-art { min-height: 46px; } .up-card.on.swap .up-base .faces { max-width: calc(var(--n) * 35px); } .up-hand .up-strip .faces { max-width: calc(var(--n) * 27px); } .up-hands { gap: 5px; margin-bottom: 5px; } .up-hand { min-height: 50px; padding-block: 3px; }
 }
-@media (prefers-reduced-motion: reduce) { .upgrade, .upgrade * { transition-property: none !important; } } /* or every change would arrive one frame late */
