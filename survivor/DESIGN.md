@@ -13,15 +13,15 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 
 ## The dice rule
 
-**Every die is a normal die, 1 up to its size.** A weapon is different only in which numbers are **blank**, and in the symbol it carries. The blanks always take away about the same points (within 1), so no weapon is simply better.
+**Every die is a normal die, 1 up to its size.** A weapon is different only in which numbers it **never has**, and in the symbol it carries. The missing numbers are the same at every size and always add up to 6, so every weapon is worth exactly the same points and none is simply better.
 
-| Temper | d4 blanks | d6 | d8 | d10 | Feels like | Weapons |
-|---|---|---|---|---|---|---|
-| Steady | 2 | 5 | 3 7 | 6 9 | nearly always does something | Dagger (Pierce), Staff (Magic), Round Shield (Heal) |
-| Balanced | 3 | 2 4 | 2 3 5 | 2 4 9 | some of each | Sword (Gold); all Talent dice |
-| Wild | 1 2 | 1 2 3 | 1 2 3 4 | 1 2 3 4 5 | half blanks, all big numbers | Battle Axe (Splash), Tower Shield (Attack) |
+| Temper | Never has | Feels like | Weapons |
+|---|---|---|---|
+| Steady | 6 | nearly always does something | Dagger (Pierce), Staff (Magic), Round Shield (Heal) |
+| Balanced | 2, 4 | some of each | Sword (Gold); all Talent dice |
+| Wild | 1, 2, 3 | misses, or hits big | Battle Axe (Splash), Tower Shield (Attack) |
 
-Bigger dice keep their low numbers and add bigger ones. **Metal** decides how many numbers carry the symbol: Bronze the top one, Silver the top half, Gold every number (the top one twice).
+Bigger dice keep every number they had and add bigger ones. Weapons and talent dice start at d6; the other dice start at d4. **Metal** decides how many numbers carry the symbol: Bronze the top one, Silver the top half, Gold every number (the top one twice).
 
 - **Lanes:** a weapon and the hand below it add together. Attack weapons hit, shields block. A blank leaves only the hand. A bare hand hits on even numbers and shields on odd.
 - **Head, hands, feet** pay a little by number: 1 and 5 heal, 2 and 6 pierce, 3 and 7 magic, 4 and 8 gold; 9 and 10 pay two.

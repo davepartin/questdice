@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Survivor dice</title>
+<link rel="stylesheet" href="../../css/fonts.css"><link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/dice.css">
+<style>html, body { overflow: auto; height: auto; } body { padding: 14px; background: radial-gradient(120% 60% at 50% 0, #2a1c14, #0a0c16 70%) fixed; } h2 { font-size: 17px; margin: 18px 0 8px; color: var(--gold-hi); } .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; } .board { display: grid; grid-template-columns: repeat(3, 96px); gap: 16px; justify-content: center; } .card { width: 320px; padding: 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 10px; } .card p { margin-bottom: 8px; }</style></head>
+<body><div id="out"></div>
+<script type="module">
+import { h } from '../js/ui.js'; import { dieEl, faceStrip, dieName } from '../js/dice.js'; import { WEAPONS, TALENTS, SIZES } from '../js/data.js';
+const out = document.getElementById('out'); const only = new URLSearchParams(location.search).get('show');
+const part = (key, title, ...kids) => { if (!only || only.split(',').includes(key)) out.append(h('h2', title), ...kids); };
+const row = (...k) => h('div.row', k);
+const cast = { NW: { size: 8, weapon: 'axe', metal: 1 }, N: { size: 6 }, NE: { size: 6, weapon: 'shield', metal: 0 }, W: { size: 10 }, C: { size: 6 }, E: { size: 4 }, SW: { size: 6, talent: 'magic' }, S: { size: 8 }, SE: { size: 4, talent: 'gold' } };
+const first = { NW: 8, N: 5, NE: 6, W: 10, C: 3, E: 3, SW: 5, S: 7, SE: 4 }; const dice = {};
+const board = h('div.board', Object.entries(cast).map(([k, d]) => (dice[k] = dieEl(d, first[k], { px: 96, slot: k }))));
+window.roll = (set) => Promise.all(Object.entries(dice).map(([k, e], i) => e.tumble(set?.[k] ?? 1 + Math.floor(Math.random() * cast[k].size), { delay: i * 35 }))); window.dice = dice; window.dieEl = dieEl; window.cast = cast;
+part('board', 'Board: tap to roll', h('div', { onclick: () => window.roll() }, board));
+part('body', 'Body', ...[56, 84, 110].map((px) => row([[4, 3], [6, 6], [8, 8], [10, 10]].map(([size, v]) => dieEl({ size }, v, { px: px > 100 ? 78 : px, slot: 'N' })))), row([[4, null], [6, null], [8, null], [10, null]].map(([size, v]) => dieEl({ size }, v, { px: 64 }))));
+part('weapons', 'Weapons', ...Object.keys(WEAPONS).map((id, i) => row(SIZES.map((size, j) => dieEl({ size, weapon: id, metal: (i + j) % 3 }, size, { px: 72, slot: 'NW' })))));
+part('metals', 'Metals', ...['sword', 'shield'].map((w) => row([0, 1, 2].map((metal) => dieEl({ size: 6, weapon: w, metal }, 6, { px: 96, slot: 'NW' })))));
+part('blanks', 'Blanks', row(SIZES.map((size, i) => dieEl({ size, weapon: 'axe', metal: i % 3 }, 1, { px: 78, slot: 'NW' }))), row(SIZES.map((size) => dieEl({ size, talent: 'magic' }, size === 4 ? 3 : 2, { px: 56, slot: 'SW' }))), row(dieEl({ size: 6 }, 4, { px: 78, slot: 'W' }), dieEl({ size: 6, weapon: 'axe' }, 2, { px: 78, slot: 'NW' }), dieEl({ size: 6, weapon: 'axe' }, 6, { px: 78, slot: 'NW' })));
+part('talents', 'Talents', ...[4, 6, 8, 10].map((size) => row(Object.keys(TALENTS).map((t) => dieEl({ size, talent: t }, size, { px: 50, slot: 'SW' })))));
+part('heart', 'Heart', row([1, 2, 3].map((v) => dieEl({ size: 6 }, v, { px: 96, slot: 'C' }))), row([4, 5, 6].map((v) => dieEl({ size: 6 }, v, { px: 96, slot: 'C' }))), row([1, 2, 3, 4, 5, 6].map((v) => dieEl({ size: 6 }, v, { px: 50, slot: 'C' }))));
+const state = (cls, k, v) => { const e = dieEl(cast[k], v, { px: 78, slot: k }); e.classList.add(...cls.split(' ')); return h('div', { style: { textAlign: 'center', fontSize: '13px' } }, e, h('div', { style: { marginTop: '10px' } }, cls)); };
+part('states', 'States', ...['held', 'picked', 'webbed', 'glow', 'dim', 'held webbed'].map((c) => row(state(c, 'E', 3), state(c, 'NE', 6), state(c, 'S', 7), state(c, 'W', 10))));
+const card = (t, die, compare, slot) => h('div.card', h('p', t), faceStrip(die, { compare, slot }));
+part('strips', 'Strips', ...Object.keys(WEAPONS).slice(0, 4).map((id) => card(`d8 ${dieName({ weapon: id, metal: 1 })}`, { size: 8, weapon: id, metal: 1 })), card('d6 axe', { size: 6, weapon: 'axe' }), card('d10 tower', { size: 10, weapon: 'tower', metal: 2 }), card('d4', { size: 4 }), card('d10 magic', { size: 10, talent: 'magic' }));
+part('compare', 'Compare', card('d6 Sword to d8', { size: 8, weapon: 'sword' }, { size: 6, weapon: 'sword' }), card('d8 to d10', { size: 10, weapon: 'sword' }, { size: 8, weapon: 'sword' }), card('Bronze to Gold axe', { size: 6, weapon: 'axe', metal: 2 }, { size: 6, weapon: 'axe' }), card('Sword to axe, d6', { size: 6, weapon: 'axe' }, { size: 6, weapon: 'sword' }), card('Hand d4 to d6', { size: 6 }, { size: 4 }), card('Heart die', { size: 6 }, null, 'C'));
+part('foe', 'Monster dice', row([4, 6, 8, 10].map((size) => dieEl({ size }, size, { px: 44, slot: 'foe' }))));
+</script></body></html>

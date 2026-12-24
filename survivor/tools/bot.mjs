@@ -50,7 +50,7 @@ function cardValue(s, c, step, side) {
   const S = c.steps[step]; if (c.kind === 'boon') return BOON[c.id](s, S.n);
   if (c.kind === 'learn' || c.kind === 'level') { const pts = (id, lv) => Object.entries(POWERS[id].pay[lv]).reduce((a, [k, n]) => a + n * (k === 'all' ? 2 : k === 'reroll' ? 4 : k === 'gold' ? 0.25 : 1), 0) - POWERS[id].cost[lv] * 0.8; return c.kind === 'learn' ? pts(c.id, S.lv) * (s.powers.length < 3 ? 0.55 : 0.35) : (pts(c.id, S.lv) - pts(c.id, S.lv - 1 - step)) * 0.7; }
   const t = { ...s, dice: structuredClone(s.dice) }; if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.kind === 'talent') t.dice[c.slot] = { size: S.size, talent: c.id };
-  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; t.dice[k] = { size: s.dice[k]?.size || 4, weapon: c.id, metal: S.metal }; }
+  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; t.dice[k] = { size: E.weaponSize(s, k), weapon: c.id, metal: S.metal }; }
   return strength(t) - strength(s);
 }
 export function takeUpgrade(s, { deck = 'mix', spend = 'best' } = {}) {

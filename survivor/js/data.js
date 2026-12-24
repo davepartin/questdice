@@ -1,8 +1,9 @@
 // QuestDice Survivor: every number in the game. No DOM. The rules that read these are in engine.js.
 //
-// THE DICE RULE (Dave): every die is a normal die, 1 up to its size. Weapons differ only by which numbers are BLANK, and by the symbol
-// they carry. The blanks on a die always take away about the same number of points (within 1), so no weapon is simply better:
-// a steady weapon loses a number or two, a wild one loses its whole bottom half and keeps the big numbers.
+// THE DICE RULE (Dave): every die is a normal die, 1 up to its size. A weapon is different only in which numbers it NEVER has, at any
+// size, and in the symbol it carries. The missing numbers always add up to 6 (6, or 2+4, or 1+2+3), so at any size every weapon is worth
+// exactly the same points and none is simply better: steady ones miss once, wild ones miss often and hit big. Because the missing
+// numbers never change, a bigger die keeps every number it had and adds bigger ones. (Weapons and talent dice start at d6.)
 
 export const SLOTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
 export const SLOT_NAME = { NW: 'Left weapon', N: 'Head', NE: 'Right weapon', W: 'Left hand', C: 'Heart', E: 'Right hand', SW: 'Left talent', S: 'Feet', SE: 'Right talent' };
@@ -10,14 +11,11 @@ export const ROLE = { NW: 'weapon', NE: 'weapon', N: 'body', S: 'body', W: 'hand
 export const LANES = [{ key: 'L', weapon: 'NW', hand: 'W' }, { key: 'R', weapon: 'NE', hand: 'E' }];
 export const SIZES = [4, 6, 8, 10];
 
-// Which numbers are blank, by temper and size. What is left adds to 7, 15, 26 and 40 points (within 1).
-export const BLANKS = {
-  steady: { 4: [2], 6: [5], 8: [3, 7], 10: [6, 9] },
-  balanced: { 4: [3], 6: [2, 4], 8: [2, 3, 5], 10: [2, 4, 9] },
-  wild: { 4: [1, 2], 6: [1, 2, 3], 8: [1, 2, 3, 4], 10: [1, 2, 3, 4, 5] },
-};
+// Which numbers are blank, by temper, at every size.
+export const BLANKS = { steady: [6], balanced: [2, 4], wild: [1, 2, 3] };
+export const WEAPON_SIZE = 6; // the size of a new weapon in an empty hand
 export const TEMPER_NAME = { steady: 'Steady', balanced: 'Balanced', wild: 'Wild' };
-export const TEMPER_TEXT = { steady: 'Few blanks. It nearly always does something.', balanced: 'Some blanks, some big numbers.', wild: 'Half blanks, all big numbers.' };
+export const TEMPER_TEXT = { steady: 'Never a 6. It nearly always does something.', balanced: 'Never a 2 or a 4. Some of each.', wild: 'Never a 1, 2 or 3. It misses, or it hits big.' };
 
 // The symbols, in one place. Everything a die or a card can pay is one of these.
 export const SYMS = {
@@ -37,8 +35,9 @@ export const WEAPONS = {
   tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'atk', per: 3, art: 'tower', line: 'A wall, or nothing. Bashes back.' },
 };
 
-// Talent dice (the bottom corners): a normal die that pays its number in one symbol. Balanced blanks.
+// Talent dice (the bottom corners): a normal die that pays its number in one symbol. Balanced blanks. Basic, Better and Best give these sizes.
 export const TALENT_TEMPER = 'balanced';
+export const TALENT_SIZE = [6, 8, 10];
 export const TALENTS = {
   magic: { name: 'Magic Die', sym: 'magic' }, gold: { name: 'Gold Die', sym: 'gold' }, heal: { name: 'Healing Die', sym: 'heal' },
   atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },

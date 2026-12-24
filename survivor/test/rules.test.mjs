@@ -1,25 +1,25 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as E from '../js/engine.js'; import * as D from '../js/data.js';
-const near = { 4: 7, 6: 15, 8: 26, 10: 40 };
-test('every weapon is a normal die with blanks, worth the same points within 1', () => {
-  for (const t of Object.keys(D.BLANKS)) for (const size of D.SIZES) { const b = D.BLANKS[t][size]; assert.ok(b.every((n) => n >= 1 && n <= size)); const left = size * (size + 1) / 2 - b.reduce((a, x) => a + x, 0); assert.ok(Math.abs(left - near[size]) <= 1, `${t} d${size}: ${left}`); assert.ok(!b.includes(size), 'the top number always stays'); }
-  for (const size of D.SIZES) { assert.ok(D.BLANKS.wild[size].length > D.BLANKS.steady[size].length); }
+test('a weapon is a normal die that never has certain numbers: worth exactly the same at any size, and growing never loses a number', () => {
+  const live = (weapon, size) => E.facesOf({ size, weapon, metal: 0 }).filter((f) => !f.blank).map((f) => f.n);
+  for (const id of Object.keys(D.WEAPONS)) for (const size of [6, 8, 10]) { assert.equal(live(id, size).reduce((a, x) => a + x, 0), size * (size + 1) / 2 - 6, `${id} d${size}`); if (size < 10) for (const n of live(id, size)) assert.ok(live(id, size + 2).includes(n), `${id} keeps its ${n}`); }
+  assert.ok(live('axe', 6).length < live('sword', 6).length && live('sword', 6).length < live('dagger', 6).length);
 });
 test('symbols climb with the metal: one number, half, then all with the top counting double', () => {
   const n = (metal) => E.facesOf({ size: 8, weapon: 'dagger', metal }).reduce((a, f) => a + (f.count || 0), 0);
-  assert.equal(n(0), 1); assert.equal(n(1), 3); assert.equal(n(2), 7);
+  assert.equal(n(0), 1); assert.equal(n(1), 4); assert.equal(n(2), 8);
   assert.ok(E.facesOf({ size: 10, weapon: 'axe', metal: 2 }).every((f) => !f.blank || !f.sym), 'a blank never carries a symbol');
 });
 const set = (s, board) => { s.board = board; s.phase = 'shape'; };
 test('a lane is weapon plus hand; a blank leaves only the hand; a bare hand hits on even and shields on odd', () => {
-  const s = E.newRun({ seed: 1 }); set(s, { NW: 4, W: 2, N: 1, C: 3, E: 3, S: 2 }); let T = E.tally(s);
-  assert.equal(T.atk, 6); assert.equal(T.block, 3); assert.equal(T.gold, D.WEAPONS.sword.per);
-  set(s, { NW: 3, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + D.HEART[1].big);
+  const s = E.newRun({ seed: 1 }); set(s, { NW: 6, W: 2, N: 1, C: 3, E: 3, S: 2 }); let T = E.tally(s);
+  assert.equal(T.atk, 8); assert.equal(T.block, 3); assert.equal(T.gold, D.WEAPONS.sword.per);
+  set(s, { NW: 4, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + D.HEART[1].big);
 });
 test('three across is Attack, three down is Shields, and a blank never matches', () => {
   const s = E.newRun({ seed: 1 }); set(s, { NW: 1, W: 2, N: 2, C: 2, E: 2, S: 2 }); const T = E.tally(s);
   assert.deepEqual(T.combos.map((c) => c.sym).sort(), ['atk', 'block']);
-  s.dice.NE = { size: 4, weapon: 'dagger', metal: 0 }; s.dice.NW = { size: 4, weapon: 'dagger', metal: 0 }; set(s, { NW: 2, N: 2, NE: 2, W: 1, C: 4, E: 3, S: 1 }); assert.equal(E.tally(s).combos.length, 0);
+  s.dice.NE = { size: 6, weapon: 'axe', metal: 0 }; s.dice.NW = { size: 6, weapon: 'axe', metal: 0 }; set(s, { NW: 2, N: 2, NE: 2, W: 1, C: 4, E: 3, S: 1 }); assert.equal(E.tally(s).combos.length, 0);
 });
 test('preview is exactly what happens', () => {
   for (let seed = 1; seed < 60; seed++) { const s = E.newRun({ seed }); for (let t = 0; t < 25 && s.phase !== 'over'; t++) {
