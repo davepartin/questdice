@@ -1,2 +1,247 @@
-import { h } from './ui.js'; import * as E from './engine.js';
-export async function openUpgrade(root, run, { save } = {}) { while (run.phase === 'deck' || run.phase === 'card') { if (run.phase === 'deck') E.chooseDeck(run, E.decksOpen(run)[0]); E.takeCard(run, 0, 0, 'NE'); save?.(); } root.append(h('div')); }
+// The reward: beat a monster, pick a deck, see three cards, keep one. Gold buys the same card in a bigger size.
+//   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
+// Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
+import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
+import { SLOTS, SLOT_NAME, ROLE, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, FACE_PAY, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
+import * as E from './engine.js';
+import { dieEl, faceStrip, dieName } from './dice.js';
+
+const HANDS = ['NW', 'NE'];
+const HAND_NAME = { NW: 'left hand', NE: 'right hand' };
+const waiting = (run) => run.phase === 'deck' || run.phase === 'card';
+const img = (src, cls = '') => h('img', { src, alt: '', draggable: 'false', class: cls });
+const paySyms = (pay) => Object.entries(pay).filter(([k]) => SYMS[k]).map(([k, n]) => amount(k, n));
+const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : String(a[0]));
+const live = (d) => E.facesOf(d).filter((f) => !f.blank).map((f) => f.n);
+const move = (el, frames, opts) => (calm() ? null : el.animate(frames, { easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards', ...opts }));
+
+// ------------------------------------------------------------------ what a card says
+// What a power does, in symbols: the same words wherever a power is shown.
+function powerDoes(id, lv) {
+  const P = POWERS[id]; const pay = P.pay[lv]; const out = paySyms(pay);
+  if (pay.all) out.push(h('span.amt.s-atk', String(pay.all), icon('atk'), h('small', 'to every monster')));
+  if (pay.reroll) out.push(h('span.amt.up-plain', `+${pay.reroll}`, icon('reroll'), h('small', 'free reroll')));
+  if (P.counter) out.push(h('small.up-note', 'Shields left over hit back'));
+  return out;
+}
+const symbolOn = (metal) => ['on its top number', 'on its top half', 'on every number'][metal];
+const dieLine = (d) => (d.weapon ? [icon(WEAPONS[d.weapon].job), ` ${TEMPER_NAME[WEAPONS[d.weapon].temper]} d${d.size}`] : [`d${d.size}`]);
+
+// The die a card would leave you with, and the one it changes. (null, null) for cards that are not dice.
+function diceOf(run, c, step, side) {
+  const S = c.steps[step]; const now = c.slot ? run.dice[c.slot] : null;
+  if (c.kind === 'grow') return { before: now, after: { ...now, size: S.size } };
+  if (c.kind === 'metal') return { before: now, after: { ...now, metal: S.metal } };
+  if (c.kind === 'talent') return { after: { size: S.size, talent: c.id } };
+  if (c.kind === 'weapon') return { after: { size: E.weaponSize(run, c.needsSide ? side || smaller(run) : c.slot), weapon: c.id, metal: S.metal } };
+  return {};
+}
+// Before he says which weapon goes, show the smaller of the two sizes the new one could have: never promise too much.
+const smaller = (run) => (run.dice.NE.size < run.dice.NW.size ? 'NE' : 'NW');
+
+// { art: [key, make], kick, name, lines, base }: the parts of a card at one size
+function say(run, c, step, side) {
+  const S = c.steps[step]; const { before, after } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: before, slot: c.slot }), h('b', c.needsSide && !side && run.dice.NW.size !== run.dice.NE.size ? HANDS.map((k) => `d${run.dice[k].size}`).join(' or ') : `d${after.size}`));
+  if (c.kind === 'grow') {
+    const was = live(before); const more = live(after).filter((n) => !was.includes(n)); const role = ROLE[c.slot]; // a bigger die never loses a number
+    return {
+      art: [`g${after.size}`, () => h('div.up-grow', dieEl(before, null, { px: 38, slot: c.slot }), h('i', '›'), dieEl(after, null, { px: 62, slot: c.slot }))],
+      kick: 'Bigger die', name: role === 'weapon' || role === 'talent' ? dieName(before, c.slot) : SLOT_NAME[c.slot],
+      lines: [h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`), h('span', ` adds ${more.length > 3 && more.at(-1) - more[0] === more.length - 1 ? `${more[0]} to ${more.at(-1)}` : andList(more)}`)),
+        role === 'body' || role === 'hand' ? h('p.up-pays', more.map((n) => h('span', h('b', String(n)), paySyms(FACE_PAY[n])))) : null],
+      base: strip(),
+    };
+  }
+  if (c.kind === 'metal') {
+    const W = WEAPONS[c.id]; const n = (d) => E.facesOf(d).filter((f) => f.sym).length;
+    return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: 'Better metal', name: W.name,
+      lines: [h('p.up-change', h('b', METALS[before.metal || 0]), ' › ', h('b.new', METALS[S.metal])), h('p', amount(W.sym, W.per), ` on ${n(after)} numbers, not ${n(before)}`)], base: strip() };
+  }
+  if (c.kind === 'weapon') {
+    const W = WEAPONS[c.id]; const [never, ...rest] = TEMPER_TEXT[W.temper].split(/(?<=\.) /); // what it never rolls is the whole character of a weapon, so it leads
+    return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: `New ${TEMPER_NAME[W.temper].toLowerCase()} ${W.job === 'block' ? 'shield' : 'weapon'}`, name: W.name,
+      lines: [h('p', h('b.up-temper', { class: W.temper }, never), h('span.up-tt', ` ${rest.join(' ')}`)), h('p', amount(W.sym, W.per), ` ${symbolOn(S.metal)}`)], base: strip() };
+  }
+  if (c.kind === 'talent') {
+    const T = TALENTS[c.id];
+    return { art: [`t${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot: c.slot }))], kick: 'New die', name: T.name, lines: [h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), h('p.up-quiet', TEMPER_TEXT[TALENT_TEMPER].split(/(?<=\.) /)[0])], base: strip() };
+  }
+  if (c.kind === 'learn' || c.kind === 'level') {
+    const P = POWERS[c.id]; const old = c.kind === 'level' ? E_lv(run, c.id) : null; const cost = P.cost[S.lv];
+    return { art: [`p${c.id}`, () => h('div.up-pic', img(powerArt(c.id)))], kick: c.kind === 'level' ? 'Stronger power' : 'New power', name: P.name,
+      lines: [old != null && P.cost[old] !== cost ? h('p.up-change', 'Costs ', h('b', String(P.cost[old])), ' › ', h('b.new', String(cost)), ' ', icon('magic')) : h('p', 'Costs ', amount('magic', cost))],
+      base: h('div.up-does', old != null && JSON.stringify(P.pay[old]) !== JSON.stringify(P.pay[S.lv]) ? [h('span.up-old', powerDoes(c.id, old).filter((x) => !x.classList.contains('up-note'))), h('i', '›')] : null, h('span.up-now', powerDoes(c.id, S.lv))) };
+  }
+  const B = BOONS[c.id];
+  return { art: [`b${c.id}`, () => boonPic(run, c.id)], kick: 'For your hero', name: B.name, lines: boonNow(run, c.id, S.n).map(([label, from, to]) => h('p.up-change', label, ' ', h('b', String(from)), ' › ', h('b.new', String(to)))), base: h('div.up-big', B.text(S.n)) };
+}
+const E_lv = (run, id) => run.powers.find((p) => p.id === id).lv;
+const weaponPic = (id, metal) => (id === 'staff' ? h('div.up-pic.staff', img(weaponArt(id, metal))) : h('div.up-weapon', img(weaponArt(id, metal))));
+// A picture for each boon, and the symbol it feeds: [picture, where to look in it, symbol]
+const CARDS = '../assets/cards/';
+const BOON_PIC = {
+  health: [`${CARDS}utilities/potion-belt.webp`, '42% 50%', 'heal'], rest: [bgArt('practice-camp'), '62% 60%', 'heal'], well: [bgArt('magic-vellum'), '50% 8%', 'magic'], spring: [`${CARDS}utilities/heal.webp`, '34% 50%', 'magic'],
+  edge: [`${CARDS}scene-forge.webp`, '30% 60%', 'atk'], skin: [`${CARDS}magic/dwarf-stonehide.webp`, '50% 30%', 'block'], purse: [bgArt('hoardfall-mine'), '82% 40%', 'gold'], quick: [`${CARDS}magic/bard-luckyverse.webp`, '82% 0', 'reroll'],
+};
+function boonPic(run, id) {
+  if (id === 'heart') return h('div.up-grow', dieEl(run.dice.C, null, { px: 76, slot: 'C' }));
+  const [src, at, sym] = BOON_PIC[id]; const pic = img(src); pic.style.objectPosition = at;
+  return h('div.up-pic', pic, id === 'edge' ? h('div.up-weapon', img(weaponArt('sword', 1))) : null, h('span', { class: id === 'well' ? 'up-star' : 'up-badge' }, icon(sym)));
+}
+// What it changes: [what, now, then]
+function boonNow(run, id, n) {
+  const now = HEART[run.heart]; const then = HEART[run.heart + 1];
+  if (id === 'health') return [['Max health', run.maxHp, run.maxHp + n]];
+  if (id === 'rest') return [['Health', run.hp, Math.min(run.maxHp, run.hp + n)]];
+  if (id === 'well') return [['Max magic', run.maxMagic, run.maxMagic + n]];
+  if (id === 'heart') return [['Each match:', `+${now.amp}`, `+${then.amp}`], ['On a 5 or 6:', `+${now.big}`, `+${then.big}`]];
+  return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], run[id], run[id] + n]];
+}
+// What one size gives, short enough for a button
+function gives(run, c, step) {
+  const S = c.steps[step];
+  if (S.size) return `d${S.size}`; if (S.metal != null) return METALS[S.metal];
+  if (S.lv != null) { const pay = POWERS[c.id].pay[S.lv]; const cost = POWERS[c.id].cost; return cost[0] !== cost[2] ? ['costs ', amount('magic', cost[S.lv])] : pay.all ? [String(pay.all), ' to all'] : paySyms(pay); }
+  return c.id === 'rest' && S.n >= run.maxHp ? 'Full' : c.id === 'heart' || c.id === 'quick' ? '+1' : `+${S.n}`;
+}
+// A metal is only a word until you see it: how many of its numbers will carry the symbol
+const gain = (run, c, step, side) => { const d = c.kind === 'weapon' || c.kind === 'metal' ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d).filter((x) => !x.blank); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
+// The look of the frame: Basic is bronze, Better silver, Best gold. A better-metal card wears the metal it turns into.
+const frameOf = (c, step) => (c.kind === 'metal' ? c.steps[step].metal : step);
+
+// ------------------------------------------------------------------ the screen
+export function openUpgrade(root, run, { save } = {}) {
+  if (!waiting(run)) return Promise.resolve();
+  return new Promise((done) => {
+    let busy = false; let had = {}; let pick = null; // { i, step, side }
+    const hud = h('div.up-hud'); const foes = h('button.up-foes', { onclick: showFoes }); const title = h('div.up-title'); const stage = h('div.up-stage'); const foot = h('div.up-foot');
+    const el = h('div.screen.upgrade', { style: { '--bg-art': `url(${new URL(bgArt('ashfall-camp'), document.baseURI)})` } }, hud, foes, title, stage, foot);
+    root.append(el);
+    const kept = () => { save?.(); };
+
+    function drawHud(pop) {
+      const now = { heal: `${run.hp}/${run.maxHp}`, magic: `${run.magic}/${run.maxMagic}`, gold: String(run.gold) };
+      hud.replaceChildren(...Object.entries(now).map(([sym, txt]) => h('span', { class: `up-stat s-${sym}${pop && had[sym] !== txt ? ' pop' : ''}` }, icon(sym), h('b', txt))),
+        h('button.up-peek', { onclick: showDice }, h('span.up-nine', Array.from({ length: 9 }, () => h('i'))), 'My dice'));
+      const grew = pop && ['heal', 'magic'].find((k) => had[k] !== now[k]); had = now;
+      foes.hidden = !run.foes.length; const sum = run.foes.reduce((a, f) => a + E.hitOf(run, f), 0);
+      foes.replaceChildren(h('span.up-wait', 'Next hits'), ...run.foes.map((f) => h('span.up-foe', img(foeArt(f.id)), h('b', String(E.hitOf(run, f))))), run.foes.length > 1 ? h('span.up-sum', `= ${sum}`) : '');
+      foes.setAttribute('aria-label', `The monsters still standing will hit you for ${sum}. Tap to see them.`);
+      return hud.querySelector(grew ? `.up-stat.s-${grew}` : '.up-peek'); // where a card you take flies to
+    }
+    const count = () => (run.picks.length > 1 ? h('span.up-count', `${run.picks.length} upgrades`) : null);
+
+    // ---- step one: three decks, face down
+    function decks() {
+      pick = null; drawHud(); const p = run.picks[0]; const open = E.decksOpen(run); const gone = p.gone || [];
+      title.replaceChildren(h('h2', { class: p.each ? 'long' : '' }, p.each ? 'One from each deck' : 'Pick a deck'), count() || '');
+      foot.replaceChildren(h('p.up-hint', 'You see three cards. Keep one.'));
+      stage.className = 'up-stage decks';
+      stage.replaceChildren(...Object.keys(DECKS).map((id, i) => {
+        const on = open.includes(id); const b = h('button.up-deck', { class: `${id}${on ? '' : ' spent'}`, disabled: !on, onclick: () => choose(id, b) }, back(id, true), on ? null : h('span.up-spent', gone.includes(id) ? 'Taken' : 'You have it all'));
+        move(b, [{ transform: `translateY(${60 + i * 20}px) scale(.96)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: i * 50 });
+        return b;
+      }));
+    }
+    // The back of a card. A deck wears its name; a dealt card only its picture.
+    const back = (id, named) => h('div', { class: `up-back ${id}` }, h('div.up-scene', id === 'power' ? img(powerArt('judgment')) : img(id === 'dice' ? `${CARDS}scene-forge.webp` : bgArt('practice-camp'))),
+      id === 'dice' ? h('div.up-fan', img(weaponArt('axe', 0)), img(weaponArt('sword', 2)), img(weaponArt('shield', 1))) : id === 'hero' ? h('div.up-fan', img(heroArt(run.look))) : null,
+      named ? h('div.up-label', h('h3', DECKS[id].name), h('p', DECKS[id].text)) : h('div.up-label', h('h3', DECKS[id].name)));
+
+    function choose(id, from) {
+      if (busy || !E.chooseDeck(run, id)) return; kept(); play('card'); cards(from.getBoundingClientRect());
+    }
+
+    // ---- step two: three cards, face up
+    let made = [];
+    function cards(from = null) {
+      const { deck, cards: list } = run.offer; pick = null; drawHud();
+      title.replaceChildren(h('h2', 'Keep one'), count() || '');
+      stage.className = `up-stage cards ${deck} n${list.length}`;
+      made = list.map((c, i) => {
+        const parts = { art: h('div.up-art'), say: h('div.up-say'), base: h('div.up-base'), more: h('div.up-more') };
+        const front = h('div.up-front', parts.art, parts.say, parts.base, parts.more); const turn = h('div.up-turn', front);
+        const card = h('div.up-card', { role: 'button', tabindex: '0', 'data-kind': c.kind, onclick: () => bring(i), onkeydown: (e) => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bring(i); } } }, turn);
+        return { c, card, turn, front, parts, key: null };
+      });
+      stage.replaceChildren(...made.map((m) => m.card)); refresh();
+      if (calm()) return;
+      made.forEach((m, i) => { // out of the deck you tapped, over, and into place
+        const to = m.card.getBoundingClientRect(); const b = back(deck, false); b.classList.add('turned'); m.turn.append(b); m.turn.classList.add('flipping');
+        const dy = from ? from.top + from.height / 2 - to.top - to.height / 2 : 40; const delay = i * 90;
+        m.card.animate([{ transform: `translateY(${dy}px) scale(.94)`, opacity: from ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+        m.turn.animate([{ transform: 'rotateX(180deg)' }, { transform: 'rotateX(-8deg)', offset: 0.8 }, { transform: 'none' }], { duration: 340, delay: delay + 80, easing: 'ease-out', fill: 'backwards' });
+        if (i) setTimeout(() => play('card'), delay + 60);
+        setTimeout(() => { b.remove(); m.turn.classList.remove('flipping'); }, delay + 440);
+      });
+    }
+    function bring(i) {
+      if (busy || pick?.i === i) return; const was = made.map((m) => m.card.getBoundingClientRect().top);
+      pick = { i, step: 0, side: null }; play('select'); refresh(); // every card opens at its free size
+      made.forEach((m, k) => { const dy = was[k] - m.card.getBoundingClientRect().top; if (dy) move(m.card, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 200 }); });
+      move(made[i].parts.more, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: 40 });
+    }
+    function size(step) { if (busy || !pick || pick.step === step) return; pick.step = step; play('click'); refresh(); const m = made[pick.i]; move(m.parts.base, [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 220 }); m.front.classList.remove('shine'); void m.front.offsetWidth; m.front.classList.add('shine'); }
+    function hand(k) { if (busy || !pick) return; pick.side = k; play('click'); refresh(); }
+
+    function refresh() {
+      made.forEach((m, i) => {
+        const on = pick?.i === i; const step = on ? pick.step : 0; const side = on ? pick.side : null; const S = say(run, m.c, step, side); const p = m.parts;
+        m.card.className = `up-card f${frameOf(m.c, step)}${on ? ' on' : pick ? ' off' : ''}${m.c.needsSide ? ' swap' : ''}`; m.card.setAttribute('aria-pressed', String(on));
+        if (m.key !== S.art[0]) { m.key = S.art[0]; p.art.replaceChildren(S.art[1]()); }
+        p.say.replaceChildren(h('span.up-kick', S.kick), h('h3', S.name), ...S.lines.filter(Boolean)); p.base.replaceChildren(S.base);
+        p.more.replaceChildren(...(on ? [m.c.needsSide ? hands(m.c) : null, m.c.steps.length > 1 ? sizes(m.c) : h('p.up-onesize', 'One size, always free')].filter(Boolean) : []));
+      });
+      drawFoot();
+    }
+    const sizes = (c) => h('div.up-sizes', c.steps.map((_, k) => {
+      const price = E.priceOf(k); const can = run.gold >= price;
+      return h('button.up-size', { class: `f${frameOf(c, k)}${pick.step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(pick.step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', STEP_NAME[k]), h('b', gives(run, c, k)), gain(run, c, k, pick.side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
+    }));
+    const hands = () => h('div.up-hands', h('p', pick.side ? 'You give up this one:' : 'Both hands are full. Give up which?'), HANDS.map((k) => { const d = run.dice[k]; return h('button.up-hand', { class: pick.side === k ? 'on' : '', 'aria-pressed': String(pick.side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', img(weaponArt(d.weapon, d.metal || 0))), h('span', h('b', dieName(d, k)), h('div.up-strip', faceStrip(d, { slot: k })))); }));
+
+    function drawFoot() {
+      if (!pick) { foot.replaceChildren(h('p.up-hint', 'Tap a card. The first size is free.')); return; }
+      const { i, step, side } = pick; const c = run.offer.cards[i]; const price = E.priceOf(step); const short = price - run.gold; const ok = E.canTake(run, i, step, side);
+      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : c.needsSide && !side ? 'Pick the weapon to give up' : price ? `Take ${STEP_NAME[step]} for ${price} gold` : 'Take it (free)'));
+    }
+
+    async function take() {
+      if (busy || !pick) return; const { i, step, side } = pick; const deck = run.offer.deck; const m = made[i]; const gold = run.gold;
+      if (!E.takeCard(run, i, step, side)) { play('error'); return; }
+      busy = true; kept(); play(step === 2 ? 'crit' : deck === 'hero' ? 'heal' : 'magic'); if (run.gold < gold) play('coins');
+      const goal = drawHud(true); el.classList.add('taking'); foot.replaceChildren();
+      if (calm()) await sleep(200);
+      else {
+        made.forEach((x) => { if (x !== m) move(x.card, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 160, fill: 'forwards' }); });
+        const r = m.card.getBoundingClientRect(); const t = goal.getBoundingClientRect(); m.card.classList.add('won');
+        m.card.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: 0.28 }, { transform: 'scale(1.03)', offset: 0.55, opacity: 1 }, { transform: `translate(${t.left + t.width / 2 - r.left - r.width / 2}px, ${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.12)`, opacity: 0.2 }], { duration: 620, easing: 'ease-in-out', fill: 'forwards' });
+        await sleep(590); goal.classList.remove('pop'); void goal.offsetWidth; goal.classList.add('pop'); await sleep(110);
+      }
+      busy = false; el.classList.remove('taking'); next();
+    }
+    function next() {
+      if (run.phase === 'deck') decks(); else if (run.phase === 'card') cards();
+      else { el.remove(); done(); }
+    }
+
+    // ---- looking without choosing
+    function open(name, make) { if (busy) return; play('uiOpen'); sheet(el, (close) => { const shut = h('button.up-shut', { onclick: close, 'aria-label': 'Close' }, icon('close')); return [h('div.up-sheet-top', h('h2', name), shut), ...make()]; }, { onclose: () => play('uiClose') }); }
+    function showDice() {
+      const on = SLOTS.filter((k) => run.dice[k]); const plain = on.filter((k) => ['body', 'hand'].includes(ROLE[k])); const most = Math.max(...plain.map((k) => run.dice[k].size)); const H = HEART[run.heart];
+      const row = (name, side, ...rest) => h('div.up-row', h('p', h('b', name), h('span', side)), ...rest); const strip = (k) => h('div.up-strip', faceStrip(run.dice[k], { slot: k }));
+      open('My dice', () => [
+        h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
+        ...on.filter((k) => !plain.includes(k) && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
+        row(SLOT_NAME.C, `match +${H.amp}, 5 or 6 +${H.big}`, strip('C')),
+        row('Head, hands and feet', 'each number pays', h('div.up-pays', FACE_PAY.slice(1, most + 1).map((pay, i) => h('span', h('b', String(i + 1)), paySyms(pay))))),
+        h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)))),
+        ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),
+      ]);
+    }
+    function showFoes() {
+      open('Still standing', () => run.foes.map((f) => h('div.up-foerow', img(foeArt(f.id)), h('div', h('b', f.name), h('p', `${f.hp} of ${f.maxHp} health. Hits for ${E.hitOf(run, f)} next.`), Object.entries(f.traits).map(([t, n]) => h('p.up-trait', h('b', TRAITS[t].name), ` ${TRAITS[t].text(n)}`))))));
+    }
+    next();
+  });
+}

@@ -217,7 +217,7 @@ export function cardPool(s, deck) {
     for (const id of Object.keys(WEAPONS)) {
       const held = ['NW', 'NE'].filter((k) => s.dice[k]?.weapon === id);
       if (held.length) { const k = held.sort((a, b) => (s.dice[a].metal || 0) - (s.dice[b].metal || 0))[0]; const m0 = s.dice[k].metal || 0; if (m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); }
-      else out.push({ key: `weapon:${id}`, kind: 'weapon', id, w: free.length ? 1.2 : 0.5, needsSide: !free.length, slot: free[0] || null, steps: METALS.map((_, i) => ({ metal: i })) });
+      else { const from = free.length ? 0 : Math.min(...['NW', 'NE'].map((k) => s.dice[k].metal || 0)); out.push({ key: `weapon:${id}`, kind: 'weapon', id, w: free.length ? 1.2 : 0.8, needsSide: !free.length, slot: free[0] || null, steps: METALS.slice(from).map((_, i) => ({ metal: from + i })) }); }
     }
     const corner = ['SW', 'SE'].find((k) => !s.dice[k]);
     if (corner) for (const id of Object.keys(TALENTS)) if (!['SW', 'SE'].some((k) => s.dice[k]?.talent === id)) out.push({ key: `talent:${id}`, kind: 'talent', id, slot: corner, w: 0.8, steps: TALENT_SIZE.map((size) => ({ size })) });
@@ -239,14 +239,17 @@ export function chooseDeck(s, deck) {
   s.offer = { deck, cards }; s.phase = 'card'; return s.offer;
 }
 export const weaponSize = (s, side) => s.dice[side]?.size || WEAPON_SIZE; // the size a new weapon will have on that side
+// The weapon you would hold after taking weapon card `c` at this step on this side. A new weapon keeps the size and the metal of the one it
+// replaces, so changing your style costs nothing; Better and Best raise the metal one or two. null: that side is already too fine for this step.
+export function weaponAfter(s, c, step, side) { const k = c.needsSide ? side : c.slot; const metal = (s.dice[k]?.metal || 0) + step; return metal < METALS.length ? { size: weaponSize(s, k), weapon: c.id, metal } : null; }
 export const priceOf = (step) => PRICE[step];
-export function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || ['NW', 'NE'].includes(side)); }
+export function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || ['NW', 'NE'].includes(side)) && (c.kind !== 'weapon' || !!weaponAfter(s, c, step, side)); }
 export function takeCard(s, i, step = 0, side = null) {
   if (!canTake(s, i, step, side)) return false;
   const c = s.offer.cards[i]; const S = c.steps[step]; s.gold -= PRICE[step];
   if (c.kind === 'grow') s.dice[c.slot].size = S.size;
   if (c.kind === 'metal') s.dice[c.slot].metal = S.metal;
-  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; s.dice[k] = { size: weaponSize(s, k), weapon: c.id, metal: S.metal }; } // a new weapon keeps the size of the die it replaces
+  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; s.dice[k] = weaponAfter(s, c, step, side); }
   if (c.kind === 'talent') s.dice[c.slot] = { size: S.size, talent: c.id };
   if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
   if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;

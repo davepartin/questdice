@@ -43,3 +43,9 @@ test('gold buys a bigger step, never a second card; a boss pays one card from ea
   assert.deepEqual(got, [3, 2, 1]); assert.equal(s.phase, 'roll');
 });
 test('every monster has art, a trait with words, and a level', () => { for (const m of Object.values(D.MONSTERS)) { assert.ok(D.TRAITS[Object.keys(m.traits)[0]]); assert.ok(m.lv >= 1 && m.lv <= 4); if (m.traits.call) assert.ok(D.MONSTERS[m.helper]); } });
+test('changing weapon keeps the size and metal you had; paying raises the metal, never past Gold', () => {
+  const s = E.newRun({ seed: 9 }); s.dice.NW = { size: 10, weapon: 'sword', metal: 1 }; s.dice.NE = { size: 6, weapon: 'shield', metal: 0 }; s.gold = 200; s.phase = 'card';
+  const c = E.cardPool(s, 'dice').find((x) => x.key === 'weapon:axe'); assert.equal(c.steps.length, 3); s.offer = { deck: 'dice', cards: [c] }; s.picks = [{ from: 1 }];
+  assert.equal(E.canTake(s, 0, 2, 'NW'), false); assert.equal(E.canTake(s, 0, 2, 'NE'), true); assert.equal(E.canTake(s, 0, 0, null), false);
+  assert.ok(E.takeCard(s, 0, 0, 'NW')); assert.deepEqual(s.dice.NW, { size: 10, weapon: 'axe', metal: 1 }); assert.equal(s.gold, 200);
+});

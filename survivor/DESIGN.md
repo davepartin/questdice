@@ -30,7 +30,7 @@ Bigger dice keep every number they had and add bigger ones. Weapons and talent d
 
 ## Growing
 
-Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **Basic is free, Better is 30 gold, Best is 70.** Kills decide how many upgrades you get; gold decides how big each one is.
+Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **Basic is free, Better is 30 gold, Best is 70.** Kills decide how many upgrades you get; gold decides how big each one is. A new weapon keeps the size and metal of the one it replaces, so changing your style is always free.
 
 ## Monsters
 

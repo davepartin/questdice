@@ -1,0 +1,61 @@
+// Play one run by hand in a terminal, seeing only what a player sees.   node survivor/tools/play.mjs <file> <what> [, <what> ...]
+//   new 5 | show | roll | reroll NW,W | power cleave | target 3 | lock | deck dice | take 1 better NE | note any words
+// The run is kept in <file>, so you can stop and come back. Several steps can go in one call, with commas standing alone between them:
+//   node survivor/tools/play.mjs /tmp/run.json target 2 , lock , roll
+import { readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs';
+import * as E from '../js/engine.js'; import * as D from '../js/data.js';
+const [file, ...words] = process.argv.slice(2); if (!file || !words.length) { console.log('node survivor/tools/play.mjs <file> new 5 | show | roll | reroll NW,W | power cleave | target 3 | lock | deck dice | take 1 better NE'); process.exit(1); }
+let s = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; const say = (...a) => console.log(...a);
+const pay = (p) => Object.entries(p).map(([k, n]) => (k === 'all' ? `${n} to every monster` : k === 'reroll' ? `${n} more free reroll` : `${n} ${D.SYMS[k].name}`)).join(' + ');
+const dieText = (d, k) => { const name = d.weapon ? `${D.METALS[d.metal]} ${D.WEAPONS[d.weapon].name}` : d.talent ? D.TALENTS[d.talent].name : D.SLOT_NAME[k]; const faces = d.weapon || d.talent ? ` [${E.facesOf(d).map((f) => (f.blank ? '_' : f.n + (f.count ? '*'.repeat(f.count) : ''))).join(' ')}]` : ''; return `${name} d${d.size}${faces}${d.weapon ? ` *=${D.WEAPONS[d.weapon].per} ${D.SYMS[D.WEAPONS[d.weapon].sym].name}` : ''}`; };
+function foes() {
+  for (const f of s.foes) {
+    const tr = Object.entries(f.traits).map(([k, n]) => `${D.TRAITS[k].name}: ${D.TRAITS[k].text(n)}`).join(' '); const now = [f.faded ? 'FADED NOW' : '', f.slamIn === 1 ? 'SLAMS THIS TURN' : f.slamIn ? `slam in ${f.slamIn - 1}` : '', f.callIn ? `calls in ${f.callIn}` : '', f.bountyLeft ? `bounty for ${f.bountyLeft} more turns` : '', f.carried ? `holds ${f.carried} of your gold` : '', f.helper ? 'helper' : ''].filter(Boolean).join(', ');
+    say(` ${f.uid === s.target ? '>' : ' '}#${f.uid} ${f.name} L${f.lv}  health ${f.hp}/${f.maxHp}  WILL HIT ${E.hitOf(s, f)}  | ${tr}${now ? ` (${now})` : ''}`);
+  }
+}
+function show() {
+  const total = s.foes.reduce((a, f) => a + E.hitOf(s, f), 0);
+  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  score ${s.score}  [${s.phase}]`);
+  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold earned ${s.stats.goldEarned}`); return; }
+  foes(); say(`  coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
+  if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
+  if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }
+  body();
+  if (s.phase === 'shape') {
+    const T = E.tally(s); const p = E.preview(s); const r = E.rerollInfo(s);
+    say(`  TOTAL  Attack ${T.atk}  Shields ${T.block}  Pierce ${T.pierce}  Magic ${T.magic}  Heal ${T.heal}  Gold ${T.gold}  Splash ${T.splash}${T.all ? `  All ${T.all}` : ''}${T.combos.map((c) => `  ** ${c.kind} ${c.slots.join('-')} +${c.n} ${D.SYMS[c.sym].name}`).join('')}`);
+    say(`  IF YOU LOCK: health ${s.hp} -> ${p.hp}${p.dies ? ' YOU FALL' : ''} (hurt ${p.taken}, spare shields ${p.spare}); ${s.foes.map((f) => `#${f.uid} ${f.hp}->${p.foes[f.uid]}${p.falls.includes(f.uid) ? ' FALLS' : ''}`).join(', ')}; magic ${p.magic}; gold ${p.gold}`);
+    say(`  rerolls: ${r.kind === 'free' ? `${r.left} free` : r.kind === 'paid' ? `${r.left} left at 1 magic a die` : 'none'}`);
+  }
+}
+function body() {
+  const T = s.board ? E.tally(s) : null;
+  for (const row of [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE']]) say('  ' + row.map((k) => { const d = s.dice[k]; if (!d) return `${k}: empty`; const v = s.board?.[k]; const f = v ? E.faceAt(d, v) : null; const got = T ? T.from.filter((x) => x.slot === k).map((x) => `${x.n} ${D.SYMS[x.sym].name}`).join(', ') : ''; return `${k}: ${dieText(d, k)}${v ? ` = ${f.blank ? `BLANK(${v})` : v}${got ? ` (${got})` : ''}` : ''}${s.webbed?.includes(k) ? ' WEBBED' : ''}`; }).join('  |  '));
+  say(`  powers: ${s.powers.map((p) => { const P = D.POWERS[p.id]; return `${p.id} ${D.STEP_NAME[p.lv]} (${P.cost[p.lv]} magic: ${pay(P.pay[p.lv])}${P.counter ? ', spare shields hit back' : ''})${s.used.includes(p.id) ? ' USED' : ''}`; }).join('; ')}`);
+  const every = [s.edge && `+${s.edge} Attack`, s.skin && `+${s.skin} Shields`, s.spring && `+${s.spring} Magic`, s.quick && '1 more reroll', s.purse && `+${s.purse} gold a monster`].filter(Boolean); say(`  heart level ${s.heart}${every.length ? `; every turn ${every.join(', ')}` : ''}`);
+}
+function cardText(c) {
+  const step = (S) => (c.kind === 'grow' ? `d${S.size}` : c.kind === 'metal' ? D.METALS[S.metal] : c.kind === 'weapon' ? D.METALS[S.metal] : c.kind === 'talent' ? `d${S.size}` : c.kind === 'boon' ? D.BOONS[c.id].text(S.n) : `${D.POWERS[c.id].cost[S.lv]} magic: ${pay(D.POWERS[c.id].pay[S.lv])}`);
+  const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} ${c.needsSide ? 'Choose a side, NW or NE' : `goes ${c.slot}`}`, talent: () => `${D.TALENTS[c.id].name}, new die in ${c.slot}`, learn: () => `Learn ${D.POWERS[c.id].name}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
+  return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S)}`).join(' | ')}`;
+}
+const WORDS = { hit: (e) => `${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}`, steal: (e) => `${who(e)} steals ${e.n} gold`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => `${who(e)} regrows ${e.n}`, call: (e) => `${who(e)} calls a ${D.MONSTERS[e.id].name}`, clear: (e) => `TABLE CLEAR, +${e.gold} gold`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES`, angry: () => 'the table is full: EVERYONE GETS ANGRY', over: () => 'YOU FALL' };
+const names = {}; const who = (e) => names[e.uid] || `#${e.uid}`; const name = () => { for (const f of s.foes) names[f.uid] = `${f.name}#${f.uid}`; };
+const steps = []; let cur = []; for (const w of words) if (w === ',') { steps.push(cur); cur = []; } else cur.push(w); steps.push(cur);
+for (const [cmd, ...a] of steps) {
+  let ok = true; if (cmd !== 'new' && !s) { say('no run in that file yet: new 5'); process.exit(1); }
+  if (cmd === 'new') s = E.newRun({ seed: Number(a[0] || 1), name: a[1] || 'Knight' });
+  else if (cmd === 'show') ok = true;
+  else if (cmd === 'roll') ok = E.roll(s);
+  else if (cmd === 'reroll') ok = E.reroll(s, a.join(',').toUpperCase().split(',').filter(Boolean));
+  else if (cmd === 'power') ok = E.usePower(s, a[0]);
+  else if (cmd === 'target') ok = E.setTarget(s, Number(String(a[0]).replace('#', '')));
+  else if (cmd === 'deck') ok = !!E.chooseDeck(s, a[0]);
+  else if (cmd === 'take') { const step = a[1] ? D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1].toLowerCase()) : 0; ok = E.takeCard(s, Number(a[0]) - 1, step, a[2]?.toUpperCase() || null); }
+  else if (cmd === 'lock') { name(); const ev = E.lockIn(s); ok = !!ev; if (ev) { name(); say(`LOCK: ${ev.map((e) => WORDS[e.t]?.(e)).filter(Boolean).join('; ')}`); } }
+  else if (cmd === 'note') appendFileSync(`${file}.notes`, `t${s.turn} r${s.round} hp${s.hp}: ${a.join(' ')}\n`);
+  else { say(`? ${cmd}`); break; }
+  if (!ok) { say(`cannot: ${cmd} ${a.join(' ')}`); break; }
+}
+writeFileSync(file, JSON.stringify(s)); show();

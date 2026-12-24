@@ -1,23 +1,66 @@
 // Measure the game with a computer Knight:  node survivor/tools/sim.mjs [runs] [json: how to play] [json: changes to data.js]
-//   node survivor/tools/sim.mjs 200 '{"deck":"dice"}' '{"RUN":{"clock":2}}'
-import * as D from '../js/data.js'; import { playRun } from './bot.mjs';
-const N = Number(process.argv[2] || 100); const how = JSON.parse(process.argv[3] || '{}'); const change = JSON.parse(process.argv[4] || '{}');
-const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) merge(a[k], b[k]); else a[k] = b[k]; }; for (const k in change) if (k !== 'hp' && k !== 'hit') merge(D[k], change[k]);
-if (change.hp) for (const m of Object.values(D.MONSTERS)) m.hp = Math.round(m.hp * change.hp[m.lv - 1]); if (change.hit) for (const m of Object.values(D.MONSTERS)) m.hit += change.hit[m.lv - 1];
-const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; }; const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-const rounds = []; const turns = []; const kills = []; const ups = []; const first = []; const table = [0, 0, 0, 0, 0]; const swings = {}; const steps = [0, 0, 0]; const killers = {}; const band = {}; const goldSeen = []; let combos = 0; let blanks = 0; let T = 0; const seen = {}; const fell = {};
-for (let i = 1; i <= N; i++) {
-  let f1 = null; const age = {};
-  const s = playRun(i + (how.seed || 0), how, (e) => {
-    if (e.kind === 'upgrade') { steps[e.step] += 1; return; }
-    T += 1; table[Math.min(4, e.before.foes)] += 1; const b = Math.min(5, Math.floor((e.before.round - 1) / 5)); band[b] ||= { dealt: [], taken: [], first: 0, fell: 0, sw: [] };
-    let dealt = 0; let taken = 0; for (const x of e.ev) { if (['hit', 'splash', 'counter'].includes(x.t)) dealt += x.n; if (x.t === 'foe') taken += x.hurt; if (x.t === 'hit') age[x.uid] = (age[x.uid] || 0) + 1; if (x.t === 'fall' && x.picks) { f1 ??= e.s.turn - 1; const n = age[x.uid] || 0; band[b].fell += 1; band[b].sw.push(n); if (n <= 1) band[b].first += 1; fell[x.id] = (fell[x.id] || 0) + 1; } if (x.t === 'arrive') seen[x.id] = (seen[x.id] || 0) + 1; }
-    band[b].dealt.push(dealt); band[b].taken.push(taken);
-  });
-  rounds.push(s.round); turns.push(s.turn); kills.push(s.stats.kills); ups.push(s.stats.upgrades); if (f1) first.push(f1); combos += s.stats.triples + s.stats.straights; goldSeen.push(s.stats.goldEarned); if (s.killer) killers[s.killer.id] = (killers[s.killer.id] || 0) + 1;
+//   node survivor/tools/sim.mjs 200 '{"play":"careful"}'                       how: play careless | ordinary | careful, seed (first run), turns (limit), jobs (default 3)
+//   node survivor/tools/sim.mjs 200 '{"deck":"dice"}' '{"RUN":{"clock":2}}'    deck: dice | power | hero | mix | smart | random;  spend: basic | best
+//   node survivor/tools/sim.mjs 300 '{"cards":true,"pick":"random"}'           how often each card is taken, and what taking it was worth
+//   node survivor/tools/sim.mjs 300 '{"monsters":true}'                        what each monster does, against the others of its level
+// In the changes, "hp" and "hit" are four numbers, one a level: times this much health, plus this much on every hit.
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import * as D from '../js/data.js'; import * as E from '../js/engine.js'; import { playRun } from './bot.mjs';
+const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) merge(a[k], b[k]); else a[k] = b[k]; };
+export function applyChange(change) {
+  for (const k in change) if (k !== 'hp' && k !== 'hit') merge(D[k], change[k]);
+  if (change.hp) for (const m of Object.values(D.MONSTERS)) m.hp = Math.round(m.hp * change.hp[m.lv - 1]); if (change.hit) for (const m of Object.values(D.MONSTERS)) m.hit += change.hit[m.lv - 1];
 }
-console.log(`${process.argv[3] || '{}'} ${process.argv[4] || ''}`);
-console.log(`round ${q(rounds, 0.1)}/${q(rounds, 0.5)}/${q(rounds, 0.9)}/${Math.max(...rounds)} (early 10%, middle, late 10%, best)  turns ${q(turns, 0.5)}  kills ${avg(kills).toFixed(1)}  upgrades ${avg(ups).toFixed(1)}  first kill turn ${q(first, 0.5)} (late ${q(first, 0.9)})  gold ${avg(goldSeen).toFixed(0)}  combos/turn ${(combos / T).toFixed(2)}`);
-console.log(`on the table: ${table.map((n, i) => `${i}: ${Math.round(100 * n / T)}%`).slice(1).join('  ')}   sizes taken Basic/Better/Best ${steps.map((n) => Math.round(100 * n / (avg(ups) * N))).join('/')}%`);
-if (!how.brief) for (const [b, x] of Object.entries(band)) console.log(`  rounds ${b * 5 + 1}-${b * 5 + 5}: damage a turn ${avg(x.dealt).toFixed(1)}, health lost a turn ${avg(x.taken).toFixed(1)}, fell to one blow ${Math.round(100 * x.first / (x.fell || 1))}%, blows to beat ${avg(x.sw).toFixed(1)}, turns ${x.dealt.length}`);
-if (how.killers) console.log(Object.entries(killers).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', '));
+const nameOf = (c) => (c.kind === 'grow' ? `grow ${{ weapon: 'weapon', hand: 'hand', body: 'body', talent: 'talent' }[D.ROLE[c.slot]]}` : `${c.kind} ${c.id}`);
+// Play one run and write down everything the reports need.
+export function record(n, how) {
+  const r = { first: null, fell: [], steps: [0, 0, 0], cards: [], offers: [], foes: {}, band: {}, spent: 0, alone: 0, turnsSeen: 0 }; const swings = {}; const ids = {};
+  const foe = (id) => (r.foes[id] ||= { seen: 0, turns: 0, hurt: 0, beat: 0, killer: 0 }); const bandAt = (round) => (r.band[Math.min(7, Math.floor((round - 1) / 5))] ||= { turns: 0, dealt: 0, taken: 0, gold: 0, magic: 0, foes: 0, hp: 0 });
+  const s = playRun(n, how, (e) => {
+    if (e.kind === 'upgrade') { r.steps[e.step] += 1; r.spent += D.PRICE[e.step]; r.cards.push({ at: e.s.round, name: nameOf(e.card), step: e.step, deck: e.deck }); r.offers.push(...e.offered.map(nameOf)); return; }
+    const b = bandAt(e.before.round); b.turns += 1; b.gold += e.before.gold; b.magic += e.before.magic; b.foes += e.before.foes.length; b.hp += e.before.hp / e.s.maxHp; r.turnsSeen += 1; if (e.before.foes.length === 1) r.alone += 1;
+    for (const f of e.before.foes) { ids[f.uid] = f; if (!f.helper) { const m = foe(f.id); m.turns += 1; if (!swings[f.uid]) { swings[f.uid] = { n: 0 }; m.seen += 1; } } }
+    for (const x of e.ev) {
+      if (['hit', 'splash', 'counter'].includes(x.t)) b.dealt += x.n; if (x.t === 'hit' && swings[x.uid]) swings[x.uid].n += 1;
+      if (x.t === 'foe') { b.taken += x.hurt; if (ids[x.uid]) foe(ids[x.uid].id).hurt += x.hurt; }
+      if (x.t === 'fall' && x.picks) { r.first ??= e.s.turn - 1; foe(x.id).beat += 1; r.fell.push({ lv: D.MONSTERS[x.id].lv, round: e.before.round, blows: Math.max(1, swings[x.uid]?.n || 0), turns: 0 }); }
+    }
+  });
+  if (s.killer) foe(s.killer.id).killer += 1;
+  return { ...r, round: s.round, turn: s.turn, kills: s.stats.kills, ups: s.stats.upgrades, gold: s.stats.goldEarned, left: s.gold, combos: s.stats.triples + s.stats.straights, killer: s.killer?.id, over: s.phase === 'over' };
+}
+const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; }; const sum = (a) => a.reduce((x, y) => x + y, 0); const avg = (a) => sum(a) / (a.length || 1); const pc = (a, b) => `${Math.round(100 * a / (b || 1))}%`;
+export async function measure(N, how = {}, change = {}) {
+  const jobs = Math.min(how.jobs || 3, N); const ns = Array.from({ length: N }, (_, i) => i + 1 + (how.seed || 0));
+  const parts = await Promise.all(Array.from({ length: jobs }, (_, j) => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { ns: ns.filter((_, i) => i % jobs === j), how, change } }); w.once('message', ok); w.once('error', no); })));
+  return parts.flat();
+}
+export function summary(R) {
+  const rounds = R.map((r) => r.round); const fell = R.flatMap((r) => r.fell); const one = (a) => a.filter((f) => f.blows <= 1).length; const by5 = R.filter((r) => r.over && r.round <= 5).length;
+  return { round: [0.1, 0.5, 0.9].map((p) => q(rounds, p)), mean: avg(rounds), best: Math.max(...rounds), turns: q(R.map((r) => r.turn), 0.5), longest: Math.max(...R.map((r) => r.turn)), kills: avg(R.map((r) => r.kills)), ups: avg(R.map((r) => r.ups)), oneBlow: one(fell) / (fell.length || 1), by5: by5 / R.length, unfinished: R.filter((r) => !r.over).length, fell, one };
+}
+export function report(R, how, change) {
+  const S = summary(R); const N = R.length; console.log(`${JSON.stringify(how)} ${Object.keys(change).length ? JSON.stringify(change) : ''}`);
+  console.log(`round ${S.round.join('/')}/${S.best} (early 10%, middle, late 10%, best; average ${S.mean.toFixed(1)})  turns ${S.turns} (longest ${S.longest})  kills ${S.kills.toFixed(1)}  upgrades ${S.ups.toFixed(1)}  gone by round 5: ${(100 * S.by5).toFixed(1)}%${S.unfinished ? `  STILL STANDING at the turn limit: ${S.unfinished}` : ''}`);
+  console.log(`one-blow falls ${pc(S.oneBlow, 1)}; by rounds ${[1, 6, 11, 16, 21, 26].map((a) => { const f = S.fell.filter((x) => x.round >= a && x.round < a + 5); return f.length ? `${a}-${a + 4}: ${pc(S.one(f), f.length)}` : ''; }).filter(Boolean).join('  ')}; by level ${[1, 2, 3, 4].map((l) => { const f = S.fell.filter((x) => x.lv === l); return `${pc(S.one(f), f.length)} (${avg(f.map((x) => x.blows)).toFixed(1)} blows)`; }).join(' ')}`);
+  console.log(`gold earned ${avg(R.map((r) => r.gold)).toFixed(0)}, left at the end ${avg(R.map((r) => r.left)).toFixed(0)}  sizes ${[0, 1, 2].map((i) => pc(sum(R.map((r) => r.steps[i])), sum(R.map((r) => r.ups)))).join('/')}  combos a turn ${(sum(R.map((r) => r.combos)) / sum(R.map((r) => r.turn))).toFixed(2)}  turns with one monster ${pc(sum(R.map((r) => r.alone)), sum(R.map((r) => r.turnsSeen)))}`);
+  if (!how.brief) for (let b = 0; b < 8; b++) { const x = R.map((r) => r.band[b]).filter(Boolean); if (!x.length) continue; const t = sum(x.map((y) => y.turns)); const a = (k) => (sum(x.map((y) => y[k])) / t).toFixed(1); console.log(`  rounds ${b * 5 + 1}-${b < 7 ? b * 5 + 5 : 'on'}: damage a turn ${a('dealt')}, health lost ${a('taken')}, health ${pc(sum(x.map((y) => y.hp)), t)}, monsters ${a('foes')}, magic ${a('magic')}, gold in hand ${a('gold')} (${x.length} runs)`); }
+  if (how.monsters) monsters(R); if (how.cards) cards(R, how);
+}
+function monsters(R) {
+  for (const lv of [1, 2, 3, 4]) {
+    const list = Object.values(D.MONSTERS).filter((m) => m.lv === lv).map((m) => { const f = R.map((r) => r.foes[m.id]).filter(Boolean); const t = (k) => sum(f.map((x) => x[k])); return { m, seen: t('seen'), turns: t('turns') / t('seen'), hurt: t('hurt') / t('seen'), killer: t('killer') }; }); const seen = sum(list.map((x) => x.seen)); const kills = sum(list.map((x) => x.killer));
+    console.log(`level ${lv}: average ${(sum(list.map((x) => x.turns * x.seen)) / seen).toFixed(1)} turns on the table, ${(sum(list.map((x) => x.hurt * x.seen)) / seen).toFixed(1)} damage each, ${kills} knights beaten`);
+    for (const x of list.sort((a, b) => b.hurt - a.hurt)) console.log(`   ${x.m.name.padEnd(34)} seen ${String(x.seen).padStart(4)}  turns ${x.turns.toFixed(1)}  damage ${x.hurt.toFixed(1).padStart(5)}  knights beaten ${String(x.killer).padStart(3)} (${(x.killer / (kills || 1) / (x.seen / seen)).toFixed(2)} of a fair share)`);
+  }
+}
+function cards(R, how) {
+  const band = (at) => Math.min(9, Math.floor((at - 1) / 3)); const base = {}; const all = {}; const takes = R.flatMap((r) => r.cards.map((c) => ({ ...c, after: r.round - c.at })));
+  for (const t of takes) (base[band(t.at)] ||= []).push(t.after); for (const b in base) base[b] = avg(base[b]);
+  for (const t of takes) { const c = (all[t.name] ||= { took: 0, gain: [], steps: [0, 0, 0] }); c.took += 1; c.steps[t.step] += 1; c.gain.push(t.after - base[band(t.at)]); }
+  const seen = {}; for (const r of R) for (const k of r.offers) seen[k] = (seen[k] || 0) + 1;
+  console.log(`cards: taken when offered, and how many rounds longer those runs went than others at the same point${how.pick === 'random' ? ' (cards picked blind, so this is what the card itself is worth)' : ' (cards picked on purpose, so read it as a hint only)'}`);
+  for (const [k, c] of Object.entries(all).sort((a, b) => avg(b[1].gain) - avg(a[1].gain))) { const g = avg(c.gain); const sd = Math.sqrt(avg(c.gain.map((x) => (x - g) ** 2)) / c.took); console.log(`   ${k.padEnd(18)} offered ${String(seen[k] || 0).padStart(5)}  taken ${pc(c.took, seen[k]).padStart(4)}  rounds ${g >= 0 ? '+' : ''}${g.toFixed(1)} (give or take ${(2 * sd).toFixed(1)})  sizes ${c.steps.join('/')}`); }
+}
+const main = process.argv[1]?.endsWith('sim.mjs');
+if (!isMainThread && workerData?.ns) { applyChange(workerData.change); parentPort.postMessage(workerData.ns.map((n) => record(n, workerData.how))); }
+else if (main) { const N = Number(process.argv[2] || 100); const how = JSON.parse(process.argv[3] || '{}'); const change = JSON.parse(process.argv[4] || '{}'); const R = await measure(N, how, change); applyChange(change); report(R, how, change); }

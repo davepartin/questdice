@@ -1,75 +1,151 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
-// It is a decent player, not a perfect one: it weighs what each reroll is likely to do, picks its target and its powers, then locks in.
-import * as E from '../js/engine.js'; import { SLOTS, PRICE, RUN, POWERS } from '../js/data.js';
+// Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
+// 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
+import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, MONSTERS, HERO, FACE_PAY, HEART, HEART_SYM, LANES, WEAPONS, TALENTS, TRIPLE, STRAIGHT } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
+export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 8, plans: true, deck: 'smart' } };
+
+// The same totals as engine tally(), only faster: what each die pays by itself is worked out once for a set of dice (`table`), and only the
+// heart, the threes and the straights are left to do on every throw. test/balance.test.mjs checks that the two always agree.
+const LINES = [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE'], ['NW', 'W', 'SW'], ['N', 'C', 'S'], ['NE', 'E', 'SE']];
+const RUNS = Array.from({ length: 1 << 11 }, (_, m) => { let best = 0; let now = 0; for (let v = 1; v <= 10; v++) { now = m >> v & 1 ? now + 1 : 0; if (now > best) best = now; } return best; });
+const SYM = ['atk', 'block', 'pierce', 'magic', 'heal', 'gold', 'splash']; const AT = Object.fromEntries(SYM.map((x, i) => [x, i]));
+export function table(s) {
+  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: HEART[s.heart], edge: s.edge, skin: s.skin };
+  for (const k of on) { const d = s.dice[k]; t.pay[k] = [null]; t.num[k] = [0];
+    for (let v = 1; v <= d.size; v++) {
+      const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = f.blank ? 0 : v; t.pay[k][v] = a;
+      if (k.length === 1 && k !== 'C') for (const x in FACE_PAY[v]) a[AT[x]] += FACE_PAY[v][x];
+      const lane = LANES.find((L) => L.hand === k); if (lane) { const w = s.dice[lane.weapon]; a[AT[w ? WEAPONS[w.weapon].job : v % 2 ? 'block' : 'atk']] += v; }
+      if (d.weapon && !f.blank) { a[AT[WEAPONS[d.weapon].job]] += v; if (f.sym) a[AT[f.sym]] += f.count * WEAPONS[d.weapon].per; }
+      if (d.talent && !f.blank) a[AT[TALENTS[d.talent].sym]] += v;
+    } }
+  return t;
+}
+export function count(t, b) {
+  let atk = t.edge; let block = t.skin; let pierce = 0; let magic = 0; let heal = 0; let gold = 0; let splash = 0; let mask = 0;
+  for (const k of t.on) { const v = b[k]; const a = t.pay[k][v]; atk += a[0]; block += a[1]; pierce += a[2]; magic += a[3]; heal += a[4]; gold += a[5]; splash += a[6]; const n = t.num[k][v]; if (n) mask |= 1 << n; }
+  const T = { atk, block, pierce, magic, heal, gold, splash, all: 0 }; const h = b.C;
+  if (h >= 5) T[HEART_SYM[h]] += t.heart.big; else if (h) { const x = HEART_SYM[h]; if (FACE_PAY[b.N][x]) T[x] += t.heart.amp; if (FACE_PAY[b.W][x]) T[x] += t.heart.amp; if (FACE_PAY[b.E][x]) T[x] += t.heart.amp; if (FACE_PAY[b.S][x]) T[x] += t.heart.amp; }
+  for (const [l, down] of t.lines) { const n = t.num[l[0]][b[l[0]]]; if (n && n === t.num[l[1]][b[l[1]]] && n === t.num[l[2]][b[l[2]]]) { if (down) T.block += TRIPLE; else T.atk += TRIPLE; } }
+  T.atk += STRAIGHT[RUNS[mask]] || 0; return T;
+}
 
 // How good locking in with these totals would be (the same sums as the rules, without copying the run). Returns { v, target }.
-export function judge(s, T) {
+export function judge(s, T, magicWorth = 0.8) {
   const live = s.foes.filter((f) => f.hp > 0); const guards = live.filter((f) => f.traits.taunt); const pool = guards.length ? guards : live; let best = { v: -1e9, target: s.target };
   const need = s.maxHp - s.hp; const danger = s.hp < s.maxHp * 0.5 ? 1.5 : 1.1;
   for (const tgt of pool) {
-    let v = 0; const dead = new Set(); let thorn = 0;
+    let v = 0; const dead = new Set(); let thorn = 0; const left = new Map();
     for (const f of live) {
       let d = 0; if (f === tgt) d = Math.max(0, T.atk - (f.faded ? T.atk : f.traits.armour || 0)) + T.pierce; else if (!f.faded) d = Math.max(0, T.splash - (f.traits.armour || 0));
-      if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp);
-      v += hit * 0.8; if (d >= f.hp) { dead.add(f); v += 5 + E.hitOf(s, f) * 1.2 + (f.traits.howl ? 5 : 0) + (f.traits.rage ? 6 : 0) + (f.helper ? 0 : 6); } else if (f.traits.regrow) v -= Math.min(hit, f.traits.regrow) * 0.8;
+      if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
+      v += hit * 0.8; if (d >= f.hp) { dead.add(f); v += worthOf(s, f); } else if (f.traits.regrow) v -= Math.min(hit, f.traits.regrow) * 0.8;
     }
     let sh = T.block; let taken = thorn; const howl = (f) => live.reduce((a, x) => a + (x !== f && !dead.has(x) ? x.traits.howl || 0 : 0), 0);
     for (const f of live) { if (dead.has(f)) continue; const n = (f.roll + f.bonus + howl(f)) * (f.slamIn === 1 ? 2 : 1); const stop = f.traits.pierce ? 0 : Math.min(sh, n); sh -= stop; const net = n - stop; taken += net; if (net) v -= (f.traits.thief ? 2 : 0) + (f.traits.drain ? 2 : 0); }
+    if (T.counter && sh > 0) { const f = dead.has(tgt) ? live.find((x) => !dead.has(x)) : tgt; if (f && !f.faded) { const d = Math.min(left.get(f), Math.max(0, sh - (f.traits.armour || 0))); v += d * 0.8; if (d && d >= left.get(f)) v += worthOf(s, f); } }
     const heal = Math.min(T.heal, need); const hp = s.hp + heal - taken;
-    if (T.counter && sh > 0) v += sh * 0.8;
-    v += (heal - taken) * danger - (hp <= 0 ? 500 : hp < 8 ? (8 - hp) * 3 : 0) + Math.min(T.magic, s.maxMagic - s.magic) * 0.8 + T.gold * 0.3;
+    v += (heal - taken) * danger - (hp <= 0 ? 500 : hp < 8 ? (8 - hp) * 3 : 0) + Math.min(T.magic, s.maxMagic - s.magic) * magicWorth + T.gold * 0.3;
     if (v > best.v) best = { v, target: tgt.uid, taken, hp };
   }
   return best;
 }
-const withMods = (s, extra) => { const T = E.tally(s, s.board, { mods: {}, trace: false }); for (const src of [s.mods, extra]) for (const [k, n] of Object.entries(src || {})) T[k] = (T[k] || 0) + n; return T; };
-const value = (s, board) => judge(s, E.tally(s, board, { trace: false })).v;
-function pickReroll(s, look) {
-  const now = value(s, s.board); const can = E.slotsOn(s).filter((k) => !E.isWebbed(s, k)); const info = E.rerollInfo(s); if (info.kind === 'none') return null;
-  const cost = info.kind === 'paid' ? 1.1 : 0; let set = []; let bestV = now + (info.kind === 'paid' ? 1.5 : 0.3); let best = null;
-  const est = (slots) => { let t = 0; const b = { ...s.board }; for (let i = 0; i < look; i++) { for (const k of slots) b[k] = 1 + Math.floor(rnd() * s.dice[k].size); t += value(s, b); } return t / look - cost * slots.length; };
-  const most = info.kind === 'paid' ? Math.min(3, info.most) : can.length;
-  while (set.length < most) { let add = null; let addV = -1e9; for (const k of can) if (!set.includes(k)) { const v = est([...set, k]); if (v > addV) { addV = v; add = k; } } if (!add) break; set = [...set, add]; if (addV > bestV) { bestV = addV; best = set; } else if (addV < bestV - 6) break; }
-  return best;
-}
-function usePowers(s) {
-  for (let guard = 0; guard < 4; guard++) {
-    const base = judge(s, withMods(s)).v; let pick = null; let gain = 0;
-    for (const p of s.powers) { const i = E.powerInfo(s, p.id); if (!i.ok || i.pay.reroll) continue; const g = judge(s, withMods(s, { ...i.pay, ...(i.counter ? { counter: 1 } : {}) })).v - base; const spare = s.maxMagic - s.magic < 3 ? 0.35 : 0.75; const n = g - i.cost * spare; if (n > gain) { gain = n; pick = p.id; } }
-    if (!pick) return; E.usePower(s, pick);
+const worthOf = (s, f) => 5 + E.hitOf(s, f) * 1.2 + (f.traits.howl ? 5 : 0) + (f.traits.rage ? 6 : 0) + (f.helper ? 0 : 6);
+const add = (T, ...more) => { for (const m of more) for (const k in m) T[k] = (T[k] || 0) + m[k]; return T; };
+const payOf = (i) => ({ ...i.pay, ...(i.counter ? { counter: 1 } : {}) });
+// The powers worth using on this board, best first, without using them: { ids, mods, cost }
+function planPowers(s, board = s.board) {
+  const T = add(count(table(s), board), s.mods); const got = { ids: [], mods: {}, cost: 0 }; const left = s.powers.map((p) => E.powerInfo(s, p.id)).filter((i) => i.ok && !i.pay.reroll);
+  const all = s.powers.reduce((a, p) => a + POWERS[p.id].cost[p.lv], 0); let base = judge(s, T).v;
+  for (;;) {
+    let pick = null; let gain = 0; const magic = s.magic - got.cost;
+    for (const i of left) { if (i.cost > magic) continue; const g = judge(s, add({ ...T }, payOf(i))).v - base; const spare = magic - i.cost + T.magic + s.spring >= Math.min(all, s.maxMagic) ? 0.3 : 0.75; const n = g - i.cost * spare; if (n > gain) { gain = n; pick = i; } }
+    if (!pick) return got; left.splice(left.indexOf(pick), 1); got.ids.push(pick.id); got.cost += pick.cost; add(got.mods, payOf(pick)); add(T, payOf(pick)); base = judge(s, T).v;
   }
 }
-// ----- upgrades. How strong a set of dice is, thrown and not rerolled, in points.
-const WORTH = { atk: 1, pierce: 1.1, block: 0.85, heal: 0.8, magic: 0.7, gold: 0.22, splash: 0.8 };
-const THROWS = Array.from({ length: 48 }, () => Object.fromEntries(SLOTS.map((k) => [k, rnd()]))); // the same 48 throws for every card, so two cards are compared fairly
-export function strength(s, n = THROWS.length) { let t = 0; const b = {}; const on = E.slotsOn(s); for (let i = 0; i < n; i++) { for (const k of on) b[k] = 1 + Math.floor(THROWS[i][k] * s.dice[k].size); const T = E.tally(s, b, { mods: {}, trace: false }); for (const k in WORTH) t += T[k] * WORTH[k]; } return t / n; }
-const BOON = { health: (s, n) => n * 0.3 + (s.hp < s.maxHp * 0.5 ? n * 0.3 : 0), rest: (s, n) => Math.min(n, s.maxHp - s.hp) * (s.hp < s.maxHp * 0.4 ? 0.7 : 0.3), well: (s, n) => n * 0.35, spring: (s, n) => n * 1.6, edge: (s, n) => n * 1.15, skin: (s, n) => n * 1.1, purse: (s, n) => n * 0.15, heart: () => 2.2, quick: () => 4 };
-function cardValue(s, c, step, side) {
-  const S = c.steps[step]; if (c.kind === 'boon') return BOON[c.id](s, S.n);
-  if (c.kind === 'learn' || c.kind === 'level') { const pts = (id, lv) => Object.entries(POWERS[id].pay[lv]).reduce((a, [k, n]) => a + n * (k === 'all' ? 2 : k === 'reroll' ? 4 : k === 'gold' ? 0.25 : 1), 0) - POWERS[id].cost[lv] * 0.8; return c.kind === 'learn' ? pts(c.id, S.lv) * (s.powers.length < 3 ? 0.55 : 0.35) : (pts(c.id, S.lv) - pts(c.id, S.lv - 1 - step)) * 0.7; }
-  const t = { ...s, dice: structuredClone(s.dice) }; if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.kind === 'talent') t.dice[c.slot] = { size: S.size, talent: c.id };
-  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; t.dice[k] = { size: E.weaponSize(s, k), weapon: c.id, metal: S.metal }; }
-  return strength(t) - strength(s);
+// ----- rerolls
+const shows = (s, k, v) => { const f = E.faceAt(s.dice[k], v); return f.blank ? 0 : v; };
+const canShow = (s, k, v) => v <= s.dice[k].size && !E.faceAt(s.dice[k], v).blank;
+// Goals worth chasing from this board: each is a map of slot -> number wanted, the likeliest few first.
+function goals(s, tries) {
+  const on = E.slotsOn(s); const got = (k, v) => shows(s, k, s.board[k]) === v; const p1 = (k) => 1 - (1 - 1 / s.dice[k].size) ** tries; const out = [];
+  LINES.forEach((l, i) => { if (!l.every((k) => on.includes(k))) return; for (let v = 1; v <= 10; v++) { if (!l.every((k) => canShow(s, k, v))) continue; const miss = l.filter((k) => !got(k, v)); if (!miss.length || miss.some((k) => E.isWebbed(s, k))) continue; out.push({ want: Object.fromEntries(l.map((k) => [k, v])), p: miss.reduce((a, k) => a * p1(k), 1) * (i < 3 ? TRIPLE : TRIPLE * 0.7) }); } });
+  for (let n = 5; n <= Math.min(9, on.length); n++) for (let lo = 1; lo + n - 1 <= 10; lo++) {
+    const want = {}; const used = new Set(); let p = 1; const nums = Array.from({ length: n }, (_, i) => lo + i);
+    for (const v of nums) { const k = on.filter((x) => !used.has(x) && got(x, v)).sort((a, b) => s.dice[a].size - s.dice[b].size)[0]; if (k) { want[k] = v; used.add(k); } }
+    for (const v of nums.filter((x) => !Object.values(want).includes(x)).sort((a, b) => b - a)) { const k = on.filter((x) => !used.has(x) && !E.isWebbed(s, x) && canShow(s, x, v)).sort((a, b) => s.dice[a].size - s.dice[b].size)[0]; if (!k) { p = 0; break; } want[k] = v; used.add(k); p *= p1(k); }
+    if (p && Object.keys(want).some((k) => !got(k, want[k]))) out.push({ want, p: p * STRAIGHT[n] });
+  }
+  return out.sort((a, b) => b.p - a.p).slice(0, 7);
 }
-export function takeUpgrade(s, { deck = 'mix', spend = 'best' } = {}) {
+function pickReroll(s, how, mods) {
+  const look = how.look; const tb = table(s); const val = (b) => judge(s, add(count(tb, b), s.mods, mods)).v;
+  const now = val(s.board); const can = E.slotsOn(s).filter((k) => !E.isWebbed(s, k)); const info = E.rerollInfo(s); if (info.kind === 'none' || (info.kind === 'paid' && how.paid === false)) return null;
+  const flood = s.magic + 2 > s.maxMagic - s.spring; const each = info.kind === 'paid' ? (flood ? 0.4 : 1.1) : 0; const most = info.kind === 'paid' ? Math.min(4, info.most) : can.length; const edge = info.kind === 'paid' ? 1 : 0.3;
+  const throwIt = (b, slots) => { for (const k of slots) b[k] = 1 + Math.floor(rnd() * s.dice[k].size); }; let set = []; let bestV = now + edge; let best = null;
+  const est = (slots) => { let t = 0; const b = { ...s.board }; for (let i = 0; i < look; i++) { throwIt(b, slots); t += val(b); } return t / look - each * slots.length; };
+  while (set.length < most) { let pick = null; let pickV = -1e9; for (const k of can) if (!set.includes(k)) { const v = est([...set, k]); if (v > pickV) { pickV = v; pick = k; } } if (!pick) break; set = [...set, pick]; if (pickV > bestV) { bestV = pickV; best = set; } else if (pickV < bestV - 6) break; }
+  if (how.plans) {
+    const tries = info.kind === 'free' ? s.freeLeft + (flood ? s.paidLeft : 0) : s.paidLeft;
+    for (const g of goals(s, tries)) {
+      const open = can.filter((k) => !(k in g.want) || shows(s, k, s.board[k]) !== g.want[k]); const miss = Object.keys(g.want).filter((k) => shows(s, k, s.board[k]) !== g.want[k]); const loose = (best || []).filter((k) => !(k in g.want)); const first = [...new Set([...miss, ...loose])].slice(0, most); if (!first.length || first.some((k) => !open.includes(k))) continue;
+      let t = 0; const reach = info.kind === 'free' ? s.freeLeft : Math.min(s.paidLeft, Math.floor(s.magic / Math.max(1, miss.length)));
+      for (let i = 0; i < look * 2; i++) { const b = { ...s.board }; let paid = 0; for (let r = 0; r < Math.max(1, reach); r++) { const go = r ? miss.filter((k) => shows(s, k, b[k]) !== g.want[k]) : first; if (!go.length) break; throwIt(b, go); paid += each * go.length; } t += val(b) - paid; }
+      if (t / look / 2 > bestV + 0.5) { bestV = t / look / 2; best = first; }
+    }
+  }
+  return best;
+}
+// ----- upgrades: how much a hero is worth a turn, in points of attack. Dice thrown (best of three throws, for rerolls), then magic turned into powers.
+const THROWS = Array.from({ length: 28 }, () => Array.from({ length: 3 }, () => Object.fromEntries(SLOTS.map((k) => [k, rnd()])))); // the same throws for every card, so two cards are compared fairly
+const LV = [1, 2, 3, 4].map((l) => { const a = Object.values(MONSTERS).filter((m) => m.lv === l); return a.reduce((t, m) => t + m.hit + (m.die + 1) / 2, 0) / a.length; });
+const PTS = { atk: 1, pierce: 1.1, splash: 0.5, all: 1.6, gold: 0.15, reroll: 4 };
+const points = (T, need, counter) => { let v = 0; for (const k in PTS) v += (T[k] || 0) * PTS[k]; const guard = (T.block || 0) + (T.heal || 0) * 0.7; return v + Math.min(guard, need) * 0.95 + Math.max(0, guard - need) * (counter ? 0.8 : 0.12); };
+export function kit(s) {
+  const need = (LV[E.levelOf(s.round + 3) - 1] + E.meanerBy(s.round + 3)) * 1.5; const sum = {}; let base = 0; const b = {}; const tb = table(s);
+  for (const set of THROWS) { let top = null; let topV = -1; for (const row of set) { for (const k of tb.on) b[k] = 1 + Math.floor(row[k] * s.dice[k].size); const T = count(tb, b); const v = points(T, need) + T.magic * 1.5; if (v > topV) { topV = v; top = T; } } add(sum, top); }
+  for (const k in sum) sum[k] /= THROWS.length; const T = { ...sum }; base = points(T, need); let magic = sum.magic + s.spring; const max = magic; let counter = false;
+  const list = s.powers.map((p) => ({ P: POWERS[p.id], cost: POWERS[p.id].cost[p.lv], pay: POWERS[p.id].pay[p.lv] })); let v = base;
+  while (list.length && magic > 0) { let pick = null; let top = 0; for (const p of list) { const t = add({ ...T }, p.pay); const g = (points(t, need, counter || p.P.counter) - v) / Math.max(0.5, p.cost); if (g > top) { top = g; pick = p; } } if (!pick || top < 0.8) break; const part = Math.min(1, magic / Math.max(0.5, pick.cost)); magic -= pick.cost * part; for (const k in pick.pay) T[k] = (T[k] || 0) + pick.pay[k] * part; counter ||= pick.P.counter && part > 0.5; v = points(T, need, counter); list.splice(list.indexOf(pick), 1); }
+  return v + Math.min(magic, 4) * 0.8 + Math.min(4, Math.max(0, s.maxMagic - HERO.maxMagic)) * 0.12 * Math.min(1, max / 6) + s.quick * 3.5;
+}
+export function cardValue(s, c, step, side, from = kit(s)) {
+  const S = c.steps[step]; const t = { ...s, dice: structuredClone(s.dice), powers: structuredClone(s.powers) }; const hurt = 1 - s.hp / s.maxHp; const n = S.n;
+  if (c.kind === 'boon') { if (c.id === 'health') return n * (0.13 + hurt * 0.2); if (c.id === 'rest') return Math.min(n, s.maxHp - s.hp) * (0.05 + hurt * 0.2); if (c.id === 'purse') return n * (s.round < 14 ? 0.13 : 0.05); if (c.id === 'well') t.maxMagic += n; else if (c.id === 'heart') t.heart = Math.min(3, t.heart + 1); else t[c.id] += n; }
+  if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.kind === 'talent') t.dice[c.slot] = { size: S.size, talent: c.id };
+  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; t.dice[k] = E.weaponAfter(s, c, step, side); }
+  if (c.kind === 'learn') t.powers.push({ id: c.id, lv: S.lv }); if (c.kind === 'level') t.powers.find((p) => p.id === c.id).lv = S.lv;
+  return kit(t) - from;
+}
+const goldWorth = (s) => (s.gold > 140 ? 0.012 : s.round < 6 ? 0.045 : 0.03); // points a turn that one gold is worth keeping for
+function bestStep(s, c, from, spend) { let best = null; c.steps.forEach((_, step) => { if (s.gold < PRICE[step] || (spend === 'basic' && step)) return; for (const side of c.needsSide ? ['NW', 'NE'] : [null]) { if (c.kind === 'weapon' && !E.weaponAfter(s, c, step, side)) continue; const v = cardValue(s, c, step, side, from) - PRICE[step] * goldWorth(s); if (!best || v > best.v) best = { v, step, side }; } }); return best; }
+function smartDeck(s, open, spend) {
+  const from = kit(s); let top = null;
+  for (const d of open) { const vals = E.cardPool(s, d).map((c) => ({ v: bestStep(s, c, from, spend).v, w: c.w })); let t = 0; for (let i = 0; i < 16; i++) { const pool = [...vals]; let m = -9; for (let j = 0; j < 3 && pool.length; j++) { let r = rnd() * pool.reduce((a, c) => a + c.w, 0); let x = 0; while (x < pool.length - 1 && (r -= pool[x].w) > 0) x++; m = Math.max(m, pool.splice(x, 1)[0].v); } t += m; } if (!top || t > top.t) top = { d, t }; }
+  return top.d;
+}
+export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best' } = {}) {
   const open = E.decksOpen(s); let d = open.includes(deck) ? deck : null;
-  if (!d && deck === 'mix') { const hurt = s.hp < s.maxHp * 0.45; const want = hurt ? ['hero', 'dice', 'power'] : s.powers.length < 2 && s.round > 3 ? ['power', 'dice', 'hero'] : rnd() < 0.6 ? ['dice', 'hero', 'power'] : rnd() < 0.55 ? ['hero', 'dice', 'power'] : ['power', 'dice', 'hero']; d = want.find((x) => open.includes(x)); }
-  d ||= open[Math.floor(rnd() * open.length)]; const o = E.chooseDeck(s, d); let best = null;
-  o.cards.forEach((c, i) => c.steps.forEach((_, step) => { if (s.gold < PRICE[step] || (spend === 'basic' && step)) return; for (const side of c.needsSide ? ['NW', 'NE'] : [null]) { const v = cardValue(s, c, step, side) - PRICE[step] * 0.012; if (!best || v > best.v) best = { v, i, step, side }; } }));
-  if (deck === 'random') best = { i: Math.floor(rnd() * o.cards.length), step: 0, side: 'NE' };
-  E.takeCard(s, best.i, best.step, best.side); return { deck: d, card: o.cards[best.i], step: best.step };
+  if (!d && deck === 'smart') d = smartDeck(s, open, spend);
+  if (!d && deck === 'mix') { const hurt = s.hp < s.maxHp * 0.45; const want = hurt ? ['hero', 'dice', 'power'] : s.powers.length < 2 && s.round > 3 ? ['power', 'dice', 'hero'] : rnd() < 0.5 ? ['dice', 'hero', 'power'] : rnd() < 0.5 ? ['hero', 'dice', 'power'] : ['power', 'dice', 'hero']; d = want.find((x) => open.includes(x)); }
+  d ||= open[Math.floor(rnd() * open.length)]; const o = E.chooseDeck(s, d); let best = null; const from = kit(s); const offered = [...o.cards]; const gold = s.gold;
+  if (deck === 'random' || pick === 'random') { const i = Math.floor(rnd() * o.cards.length); const can = o.cards[i].steps.map((_, k) => k).filter((k) => s.gold >= PRICE[k] && (spend !== 'basic' || !k)); best = { i, step: can[deck === 'random' ? 0 : Math.floor(rnd() * can.length)], side: rnd() < 0.5 ? 'NW' : 'NE' }; }
+  else o.cards.forEach((c, i) => { const b = bestStep(s, c, from, spend); if (!best || b.v > best.v) best = { ...b, i }; });
+  const card = o.cards[best.i]; E.takeCard(s, best.i, best.step, card.needsSide ? best.side : null); return { deck: d, card, step: best.step, offered, gold };
 }
-export function playTurn(s, { look = 5, reroll = true, powers = true } = {}) {
-  E.roll(s);
-  if (reroll) for (let g = 0; g < 8; g++) { const set = pickReroll(s, look); if (!set) break; E.reroll(s, set); }
-  if (powers) usePowers(s);
-  if (powers && s.powers.some((p) => p.id === 'rally')) { const set = E.powerInfo(s, 'rally').ok && value(s, s.board) < 10 ? (E.usePower(s, 'rally'), pickReroll(s, look)) : null; if (set) E.reroll(s, set); }
-  E.setTarget(s, judge(s, withMods(s)).target); return E.lockIn(s);
+export function playTurn(s, how = {}) {
+  const { reroll = true, powers = true, throws = 9 } = how; const H = { look: 5, ...how }; E.roll(s);
+  if (reroll) for (let g = 0; g < throws; g++) { const plan = powers ? planPowers(s) : { mods: {}, cost: 0 }; const set = pickReroll(s, H, plan.mods); if (!set) break; E.reroll(s, set); }
+  if (powers) {
+    if (reroll && s.powers.some((p) => p.id === 'rally')) { const i = E.powerInfo(s, 'rally'); const plan = planPowers(s); if (i.ok && !s.freeLeft && s.magic - i.cost >= plan.cost && E.usePower(s, 'rally')) { const set = pickReroll(s, H, plan.mods); if (set) E.reroll(s, set); } }
+    for (const id of planPowers(s).ids) E.usePower(s, id);
+  }
+  E.setTarget(s, judge(s, add(count(table(s), s.board), s.mods)).target); return E.lockIn(s);
 }
 export function playRun(n, how = {}, each) {
-  seedBot(n * 7919 + 13); const s = E.newRun({ seed: n }); let guard = 0;
-  while (s.phase !== 'over' && s.turn < (how.turns || 120) && guard++ < 4000) { if (s.phase === 'deck') { const u = takeUpgrade(s, how); each?.({ kind: 'upgrade', s, ...u }); } else { const before = { foes: s.foes.length, hp: s.hp, round: s.round }; const ev = playTurn(s, how); each?.({ kind: 'turn', s, ev, before }); } }
+  const H = { ...PLAY[how.play || 'ordinary'], ...how }; seedBot(n * 7919 + 13); const s = E.newRun({ seed: n }); let guard = 0;
+  while (s.phase !== 'over' && s.turn < (H.turns || 200) && guard++ < 6000) { if (s.phase === 'deck') { const u = takeUpgrade(s, H); each?.({ kind: 'upgrade', s, ...u }); } else { const before = { foes: s.foes.map((f) => ({ uid: f.uid, id: f.id, helper: f.helper })), hp: s.hp, round: s.round, gold: s.gold, magic: s.magic }; const ev = playTurn(s, H); each?.({ kind: 'turn', s, ev, before }); } }
   return s;
 }
