@@ -9,15 +9,16 @@ export function h(tag, props, ...kids) {
   for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'class') el.classList.add(...String(v).split(' ').filter(Boolean)); else if (k === 'style' && typeof v === 'object') for (const [a, b] of Object.entries(v)) a.startsWith('--') ? el.style.setProperty(a, b) : (el.style[a] = b); else if (k === 'html') el.innerHTML = v; else el.setAttribute(k, v === true ? '' : v); }
   for (const c of kids.flat(9)) if (c != null && c !== false) el.append(c); return el;
 }
-// Plain, bold icon shapes on a 24 x 24 grid.
+// Plain, bold icon shapes on a 24 x 24 grid. The seven symbols are the ones on the dice in the original QuestDice (js/gfx/dice/faces.js):
+// one shape and one colour for each meaning, the same on a die, a card, a total and a sentence.
 export const ICON = {
-  atk: 'M20.5 2 9 12.2l2.8 2.8L22 3.5V2zM7.6 13.6 5 16.2l-1.4-1.4-1.4 1.4 2.3 2.3L2 21l1 1 2.5-2.5 2.3 2.3 1.4-1.4L7.8 19l2.6-2.6z',
-  block: 'M12 1.5 3 5v6.5c0 5.3 3.8 9.3 9 11 5.2-1.7 9-5.7 9-11V5z',
-  pierce: 'M12 1 7.5 9.5H10V23h4V9.5h2.5z',
-  magic: 'M12 1c.9 6.4 4.6 10.1 11 11-6.4.9-10.1 4.6-11 11-.9-6.4-4.6-10.1-11-11C7.400 11.100 11.100 7.400 12 1z',
-  heal: 'M12 22C5 16.500 1.500 12.900 1.500 8.300 1.500 5 4 2.500 7.200 2.500c1.900 0 3.700.9 4.800 2.400 1.100-1.500 2.900-2.400 4.800-2.400C20 2.500 22.500 5 22.500 8.300c0 4.600-3.500 8.200-10.500 13.700z',
-  gold: 'M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zM12 4.700a7.300 7.300 0 1 1 0 14.600 7.300 7.300 0 0 1 0-14.600zM12 6.700a5.300 5.300 0 1 0 0 10.600 5.300 5.300 0 0 0 0-10.600z', // a plain coin
-  splash: 'M12 1.500 14.300 8 21 5.500 17.300 11.500 23 15.300 16.200 15.600 16.500 22.500 12 17.300 7.500 22.500 7.800 15.600 1 15.300 6.700 11.500 3 5.500 9.700 8z',
+  atk: 'M12 0.48L14.21 6.67L20.14 3.86L17.33 9.79L23.52 12L17.33 14.21L20.14 20.14L14.21 17.33L12 23.52L9.79 17.33L3.86 20.14L6.67 14.21L0.48 12L6.67 9.79L3.86 3.86L9.79 6.67Z',
+  block: 'M0.96 0.96L12 3.6L23.04 0.96V11.04C23.04 17.76 17.76 21.6 12 23.52C6.24 21.6 0.96 17.76 0.96 11.04Z',
+  pierce: 'M12 0.72L22.56 11.04H16.03V23.28H7.97V11.04H1.44Z',
+  magic: 'M12 1.44L23.04 21.6H0.96Z',
+  heal: 'M8.26 1.92H15.74V8.26H22.08V15.74H15.74V22.08H8.26V15.74H1.92V8.26H8.26Z',
+  gold: 'M12 1.4a10.6 10.6 0 1 0 0 21.2 10.6 10.6 0 0 0 0-21.2z',
+  splash: 'M10.87 22.49L4.94 14.93L3.26 16.25L2.83 9.86L8.93 11.81L7.22 13.15L13.13 20.71ZM10.56 21.6L10.56 12L8.4 12L12 6.72L15.6 12L13.44 12L13.44 21.6ZM10.87 20.71L16.78 13.15L15.07 11.81L21.17 9.86L20.74 16.25L19.06 14.93L13.13 22.49ZM14.16 21.6A2.16 2.16 0 1 1 14.16 21.58Z',
   reroll: 'M12 4a8 8 0 0 1 7.400 5H16v3h8V4h-3v2.700A11 11 0 0 0 1 12h3a8 8 0 0 1 8-8zm8 8a8 8 0 0 1-15.400 3H8v-3H0v8h3v-2.700A11 11 0 0 0 23 12z',
   skull: 'M12 1.500C6.500 1.500 2.500 5.400 2.500 10.500c0 3.300 1.600 5.700 4 7.200V21a1.500 1.500 0 0 0 1.500 1.500h8a1.500 1.500 0 0 0 1.500-1.500v-3.300c2.400-1.500 4-3.900 4-7.200 0-5.100-4-9-9.500-9zM8.300 13.500a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zm7.400 0a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600z',
   close: 'M5 3 3 5l7 7-7 7 2 2 7-7 7 7 2-2-7-7 7-7-2-2-7 7z',

@@ -5,7 +5,7 @@ One Knight, one endless fight. Start small, watch your dice grow, and see how ma
 ## A turn
 
 1. The monsters show exactly what they will hit for.
-2. Roll all your dice. Reroll any you like: two free rerolls, then up to three more that cost 1 magic a die.
+2. Roll all your dice. Then reroll up to **three dice at a time**: two free rerolls, then up to three more that cost 1 magic a die. You can never just throw everything again, so which three is the choice.
 3. Use powers (they cost magic), pick a target, and lock in. The screen always tells you what will happen before you do.
 4. You strike first. Every monster still standing strikes back.
 
@@ -25,8 +25,19 @@ Bigger dice keep every number they had and add bigger ones. Weapons and talent d
 
 - **Lanes:** a weapon and the hand below it add together. Attack weapons hit, shields block. A blank leaves only the hand. A bare hand hits on even numbers and shields on odd.
 - **Head, hands, feet** pay a little by number: 1 and 5 heal, 2 and 6 pierce, 3 and 7 magic, 4 and 8 gold; 9 and 10 pay two.
-- **Heart:** 1 heal, 2 pierce, 3 magic, 4 gold: every matching body die pays extra. 5 is Shields, 6 is Attack.
+- **Heart:** 1 heal, 2 pierce, 3 magic, 4 gold: every matching body die pays extra. 5 is Shields, 6 is Attack, and each pays its own number.
 - **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight. Blanks never match.
+
+## Reading a die
+
+You should know what a die does before you know what it rolled. The dice are the solid ones from QuestDice RPG, drawn the same way, and four rules hold everywhere (dice, cards, totals, how to play). Anything new follows them.
+
+1. **One symbol, one colour, everywhere:** Attack red burst, Shields blue shield, Pierce orange arrow, Splash pink fork, Heal green plus, Magic purple triangle, Gold yellow disc.
+2. **A number inside a symbol is how much of it you get.** A black number on a white die is only the number it rolled.
+3. **What belongs together is joined on the board:** a red line across for three the same, a blue line down, a gold glow for a straight, a tinted lane for a weapon and its hand.
+4. **A card never has only a name.** It says what it does in one plain sentence (`how` in `js/data.js`), then the amounts. The first tap on a new power in a fight opens its card instead of using it.
+
+A die chosen for a reroll turns its whole square bright, with a badge. Nothing else on the board is that bright.
 
 ## Growing
 
@@ -45,7 +56,8 @@ Plain ES modules, no build step. Everything Survivor owns is in `survivor/`; it 
 | `js/data.js` | every number | Balance |
 | `js/engine.js` | the rules, pure functions over one plain object | Director (frozen; report a bug, do not edit) |
 | `js/ui.js`, `js/main.js`, `css/base.css` | shared pieces, which screen shows, saving | Director (frozen; ask) |
-| `js/dice.js`, `css/dice.css` | how a die looks and rolls | Dice |
+| `js/dice.js`, `css/dice.css` | how a die looks: the flat faces, the strips, the names | Dice |
+| `js/dice3d.js` | the solid dice: pictures of them for cards, and the tray they roll in during a fight. If a phone cannot draw them, `dice.js` shows flat ones instead | Dice |
 | `js/battle.js`, `css/battle.css` | the fight | Battle |
 | `js/upgrade.js`, `css/upgrade.css` | choosing a deck and a card | Upgrades |
 | `js/home.js`, `js/store.js`, `css/home.css` | title, three heroes, how to play, the end, records | Home |

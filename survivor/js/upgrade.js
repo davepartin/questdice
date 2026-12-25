@@ -9,6 +9,7 @@ import { dieEl, faceStrip, dieName } from './dice.js';
 const HANDS = ['NW', 'NE'];
 const waiting = (run) => run.phase === 'deck' || run.phase === 'card';
 const img = (src, cls = '') => h('img', { src, alt: '', draggable: 'false', class: cls });
+const how = (text) => h('p.up-how', text); // what it does for you, in one plain sentence
 const paySyms = (pay) => Object.entries(pay).filter(([k]) => SYMS[k]).map(([k, n]) => amount(k, n));
 const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : String(a[0]));
 const live = (d) => E.facesOf(d).filter((f) => !f.blank).map((f) => f.n);
@@ -17,10 +18,9 @@ const move = (el, frames, opts) => (calm() ? null : el.animate(frames, { easing:
 // ------------------------------------------------------------------ what a card says
 // What a power does, in symbols: the same words wherever a power is shown.
 function powerDoes(id, lv) {
-  const P = POWERS[id]; const pay = P.pay[lv]; const out = paySyms(pay);
+  const pay = POWERS[id].pay[lv]; const out = Object.entries(pay).filter(([k]) => SYMS[k]).map(([k, n]) => h('span.up-amt', amount(k, n), h('small', { class: `s-${k}` }, SYMS[k].name)));
   if (pay.all) out.push(h('span.amt.s-atk', String(pay.all), icon('atk'), h('small', 'to every monster')));
   if (pay.reroll) out.push(h('span.amt.up-plain', `+${pay.reroll}`, icon('reroll'), h('small', pay.reroll > 1 ? 'free rerolls' : 'free reroll')));
-  if (P.counter) out.push(h('small.up-note', 'Shields left over hit back'));
   return out;
 }
 const symbolOn = (metal) => ['on its top number', 'on its top half', 'on every number'][metal];
@@ -58,25 +58,25 @@ function say(run, c, step, side) {
   if (c.kind === 'metal') {
     const W = WEAPONS[c.id]; const n = (d) => E.facesOf(d).filter((f) => f.sym).length;
     return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: 'Better metal', name: W.name,
-      lines: [h('p.up-change', h('b', METALS[before.metal || 0]), ' › ', h('b.new', METALS[S.metal])), h('p', amount(W.sym, W.per), ` on ${n(after)} numbers, not ${n(before)}`)], base: strip() };
+      lines: [h('p.up-change', h('b', METALS[before.metal || 0]), ' › ', h('b.new', METALS[S.metal])), h('p', amount(W.sym, W.per), ` on ${n(after)} numbers, not ${n(before)}`), how(SYMS[W.sym].how)], base: strip() };
   }
   if (c.kind === 'weapon') {
     const W = WEAPONS[c.id]; const [never, ...rest] = TEMPER_TEXT[W.temper].split(/(?<=\.) /); // what it never rolls is the whole character of a weapon, so it leads
     return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick: `New ${TEMPER_NAME[W.temper].toLowerCase()} ${W.job === 'block' ? 'shield' : 'weapon'}`, name: W.name,
-      lines: [h('p', h('b.up-temper', { class: W.temper }, never), h('span.up-tt', ` ${rest.join(' ')}`)), h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`)], base: strip() };
+      lines: [h('p', h('b.up-temper', { class: W.temper }, never), h('span.up-tt', ` ${rest.join(' ')}`)), h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`), how(SYMS[W.sym].how)], base: strip() };
   }
   if (c.kind === 'talent') {
     const T = TALENTS[c.id];
-    return { art: [`t${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot: c.slot }))], kick: 'New die', name: T.name, lines: [h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), h('p.up-quiet', TEMPER_TEXT[TALENT_TEMPER].split(/(?<=\.) /)[0])], base: strip() };
+    return { art: [`t${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot: c.slot }))], kick: 'New die', name: T.name, lines: [h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how), h('p.up-quiet.up-tt', TEMPER_TEXT[TALENT_TEMPER].split(/(?<=\.) /)[0])], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
     const P = POWERS[c.id]; const old = c.kind === 'level' ? E_lv(run, c.id) : null; const cost = P.cost[S.lv];
     return { art: [`p${c.id}`, () => h('div.up-pic', img(powerArt(c.id)))], kick: c.kind === 'level' ? 'Stronger power' : 'New power', name: P.name,
-      lines: [old != null && P.cost[old] !== cost ? h('p.up-change', 'Costs ', h('b', String(P.cost[old])), ' › ', h('b.new', String(cost)), ' ', icon('magic')) : h('p', 'Costs ', amount('magic', cost))],
-      base: h('div.up-does', old != null && JSON.stringify(P.pay[old]) !== JSON.stringify(P.pay[S.lv]) ? [h('span.up-old', powerDoes(c.id, old).filter((x) => !x.classList.contains('up-note'))), h('i', '›')] : null, h('span.up-now', powerDoes(c.id, S.lv))) };
+      lines: [old != null && P.cost[old] !== cost ? h('p.up-change', 'Costs ', h('b', String(P.cost[old])), ' › ', h('b.new', String(cost)), ' ', icon('magic')) : h('p', 'Costs ', amount('magic', cost), ' each time'), how(P.how)],
+      base: h('div.up-does', old != null && JSON.stringify(P.pay[old]) !== JSON.stringify(P.pay[S.lv]) ? [h('span.up-old', powerDoes(c.id, old)), h('i', '›')] : null, h('span.up-now', powerDoes(c.id, S.lv))) };
   }
   const B = BOONS[c.id];
-  return { art: [`b${c.id}`, () => boonPic(run, c.id)], kick: 'For your hero', name: B.name, lines: boonNow(run, c.id, S.n).map(([label, from, to]) => h('p.up-change', label, ' ', h('b', String(from)), ' › ', h('b.new', String(to)))), base: h('div.up-big', B.text(S.n)) };
+  return { art: [`b${c.id}`, () => boonPic(run, c.id)], kick: 'For your hero', name: B.name, lines: boonNow(run, c.id, S.n).map(([label, from, to]) => h('p.up-change', label, ' ', h('b', String(from)), ' › ', h('b.new', String(to)))).concat(how(B.how)), base: h('div.up-big', B.text(S.n)) };
 }
 const E_lv = (run, id) => run.powers.find((p) => p.id === id).lv;
 const weaponPic = (id, metal) => (id === 'staff' ? h('div.up-pic.staff', img(weaponArt(id, metal))) : h('div.up-weapon', img(weaponArt(id, metal))));
@@ -97,7 +97,7 @@ function boonNow(run, id, n) {
   if (id === 'health') return [['Max health', run.maxHp, run.maxHp + n]];
   if (id === 'rest') return [['Health', run.hp, Math.min(run.maxHp, run.hp + n)]];
   if (id === 'well') return [['Max magic', run.maxMagic, run.maxMagic + n]];
-  if (id === 'heart') return [['Each match:', `+${now.amp}`, `+${then.amp}`], ['On a 5 or 6:', `+${now.big}`, `+${then.big}`]];
+  if (id === 'heart') return [['Each match pays:', `+${now.amp}`, `+${then.amp}`], ['A 5 or 6 pays:', `${5 + now.plus}/${6 + now.plus}`, `${5 + then.plus}/${6 + then.plus}`]];
   return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], run[id], run[id] + n]];
 }
 // Two different metals in hand, and he has not said which one goes: only "how much finer" is true yet
@@ -256,9 +256,9 @@ export function openUpgrade(root, run, { save } = {}) {
       open('My dice', () => [
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
         ...on.filter((k) => !plain.includes(k) && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
-        row(SLOT_NAME.C, `match +${H.amp}, 5 or 6 +${H.big}`, strip('C')),
+        row(SLOT_NAME.C, `each match +${H.amp}${H.plus ? `, a 5 or 6 pays ${5 + H.plus} or ${6 + H.plus}` : ''}`, strip('C')),
         row('Head, hands and feet', 'each number pays', h('div.up-pays', FACE_PAY.slice(1, most + 1).map((pay, i) => h('span', h('b', String(i + 1)), paySyms(pay))))),
-        h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)))),
+        h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),
       ]);
     }

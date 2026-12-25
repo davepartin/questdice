@@ -17,10 +17,15 @@ export const WEAPON_SIZE = 6; // the size of a new weapon in an empty hand
 export const TEMPER_NAME = { steady: 'Steady', balanced: 'Balanced', wild: 'Wild' };
 export const TEMPER_TEXT = { steady: 'Never a 6. It nearly always does something.', balanced: 'Never a 2 or a 4. Some of each.', wild: 'Never a 1, 2 or 3. It misses, or it hits big.' };
 
-// The symbols, in one place. Everything a die or a card can pay is one of these.
+// The symbols, in one place, in the original game's colours (css/base.css has the same seven). Everything a die or a card can pay is one of these.
 export const SYMS = {
-  atk: { name: 'Attack', color: '#ff5d5d' }, block: { name: 'Shields', color: '#5da9ff' }, pierce: { name: 'Pierce', color: '#ff9f45' },
-  magic: { name: 'Magic', color: '#b98cff' }, heal: { name: 'Heal', color: '#5fe08f' }, gold: { name: 'Gold', color: '#ffd45e' }, splash: { name: 'Splash', color: '#ff86c8' },
+  atk: { name: 'Attack', color: '#ff4a4a', how: 'Hurts the monster you are aiming at.' },
+  block: { name: 'Shields', color: '#3aa4ff', how: 'Stops damage when they hit back.' },
+  pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Goes straight through armour.' },
+  magic: { name: 'Magic', color: '#b46cff', how: 'Pays for your powers.' },
+  heal: { name: 'Heal', color: '#38e87a', how: 'Health back, before they hit you.' },
+  gold: { name: 'Gold', color: '#ffd21a', how: 'Buys bigger upgrades.' },
+  splash: { name: 'Splash', color: '#ff4fb8', how: 'Hurts every other monster.' },
 };
 
 // Weapons. job: what the lane does (atk or block). A weapon's symbol sits on its top number (Bronze), its top half (Silver), or every
@@ -43,43 +48,43 @@ export const TALENTS = {
   atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },
 };
 
-// What a number pays on the head, hands and feet. The heart backs the same four symbols, then 5 is Shields and 6 is Attack.
+// What a number pays on the head, hands and feet. The heart backs the same four symbols (each matching die pays `amp` more); its 5 is 5 Shields and its 6 is 6 Attack, and `plus` more.
 export const FACE_PAY = [null, { heal: 2 }, { pierce: 2 }, { magic: 3 }, { gold: 4 }, { heal: 5 }, { pierce: 6 }, { magic: 5 }, { gold: 10 }, { heal: 6, pierce: 6 }, { magic: 6, gold: 10 }];
-export const HEART = [null, { amp: 2, big: 4 }, { amp: 3, big: 6 }, { amp: 4, big: 8 }]; // by heart level: each matching die, and the 5 / 6
+export const HEART = [null, { amp: 2, plus: 0 }, { amp: 3, plus: 2 }, { amp: 4, plus: 4 }]; // by heart level. A 5 or a 6 pays the number you see, so the die never says one thing and does another
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
 export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
 export const HERO = { hp: 50, magic: 5, maxMagic: 10, gold: 0, weapon: 'sword', power: 'cleave' };
-export const ROLLS = { free: 2, paid: 3 }; // rerolls after the first throw, any dice you like; a paid one costs 1 magic a die
+export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
-// Powers cost magic, once each a turn, after you roll. Three sizes: Basic, Better, Best.
+// Powers cost magic, once each a turn, after you roll. Three sizes: Basic, Better, Best. how: what it does for you, in one plain sentence.
 export const POWER_MAX = 4;
 export const POWERS = {
-  cleave: { name: 'Cleave', cost: [3, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 8, splash: 5 }, { atk: 12, splash: 8 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', cost: [1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 9 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', cost: [2, 2, 1], pay: [{ block: 6 }, { block: 9 }, { block: 13 }], art: 'dwarf-brace' },
-  counter: { name: 'Counterstrike', cost: [2, 2, 1], pay: [{ block: 4 }, { block: 7 }, { block: 10 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', cost: [2, 2, 1], pay: [{ pierce: 6 }, { pierce: 9 }, { pierce: 12 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', cost: [3, 2, 2], pay: [{ heal: 9 }, { heal: 14 }, { heal: 20 }], art: 'wizard-light' },
-  dressing: { name: 'Field Dressing', cost: [2, 2, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 8, block: 8 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', cost: [6, 5, 4], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', cost: [2, 2, 1], pay: [{ reroll: 1 }, { reroll: 2 }, { reroll: 2 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', cost: [2, 2, 2], pay: [{ gold: 12 }, { gold: 18 }, { gold: 24 }], art: 'bard-goldhymn' },
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 8, splash: 5 }, { atk: 12, splash: 8 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 9 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1], pay: [{ block: 6 }, { block: 9 }, { block: 13 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1], pay: [{ block: 4 }, { block: 7 }, { block: 10 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armour.', cost: [2, 2, 1], pay: [{ pierce: 6 }, { pierce: 9 }, { pierce: 12 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2], pay: [{ heal: 9 }, { heal: 14 }, { heal: 20 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 8, block: 8 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armour cannot stop it.', cost: [6, 5, 4], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 2, 1], pay: [{ reroll: 1 }, { reroll: 2 }, { reroll: 2 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2], pay: [{ gold: 12 }, { gold: 18 }, { gold: 24 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
 export const BOONS = {
-  health: { name: 'Max Health', steps: [10, 16, 24], text: (n) => `+${n} max health, and heal ${n}`, max: 5 },
-  rest: { name: 'Rest', steps: [20, 34, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
-  well: { name: 'Deep Well', steps: [3, 5, 8], text: (n) => `+${n} max magic, and gain ${n}` },
-  spring: { name: 'Magic Spring', steps: [1, 2, 3], text: (n) => `+${n} magic every turn`, max: 2 },
-  edge: { name: 'Keen Edge', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
-  skin: { name: 'Thick Skin', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
-  purse: { name: 'Fortune', steps: [8, 13, 18], text: (n) => `+${n} gold for every monster you beat`, max: 2 },
-  heart: { name: 'Lion Heart', steps: [1], text: () => 'Your heart die pays more', max: 2 },
-  quick: { name: 'Quick Hands', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
+  health: { name: 'Max Health', how: 'How much harm you can take before you fall.', steps: [10, 16, 24], text: (n) => `+${n} max health, and heal ${n}`, max: 5 },
+  rest: { name: 'Rest', how: 'Health back, right now.', steps: [20, 34, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
+  well: { name: 'Deep Well', how: 'Powers cost magic. Now you can save up more of it.', steps: [3, 5, 8], text: (n) => `+${n} max magic, and gain ${n}` },
+  spring: { name: 'Magic Spring', how: 'Magic pays for your powers. This comes whatever you roll.', steps: [1, 2, 3], text: (n) => `+${n} magic every turn`, max: 2 },
+  edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
+  skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
+  purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
+  heart: { name: 'Lion Heart', how: 'Dice that show its symbol pay more.', steps: [1], text: () => 'Your heart die pays more', max: 2 },
+  quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
 export const DECKS = { dice: { name: 'Dice', text: 'A new die, a bigger die, or a weapon' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };

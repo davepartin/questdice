@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, MONSTERS, HERO, FACE_PAY, HEART, HEART_SYM, LANES, WEAPONS, TALENTS, TRIPLE, STRAIGHT } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, MONSTERS, HERO, FACE_PAY, HEART, HEART_SYM, LANES, WEAPONS, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -27,7 +27,7 @@ export function count(t, b) {
   let atk = t.edge; let block = t.skin; let pierce = 0; let magic = 0; let heal = 0; let gold = 0; let splash = 0; let mask = 0;
   for (const k of t.on) { const v = b[k]; const a = t.pay[k][v]; atk += a[0]; block += a[1]; pierce += a[2]; magic += a[3]; heal += a[4]; gold += a[5]; splash += a[6]; const n = t.num[k][v]; if (n) mask |= 1 << n; }
   const T = { atk, block, pierce, magic, heal, gold, splash, all: 0 }; const h = b.C;
-  if (h >= 5) T[HEART_SYM[h]] += t.heart.big; else if (h) { const x = HEART_SYM[h]; if (FACE_PAY[b.N][x]) T[x] += t.heart.amp; if (FACE_PAY[b.W][x]) T[x] += t.heart.amp; if (FACE_PAY[b.E][x]) T[x] += t.heart.amp; if (FACE_PAY[b.S][x]) T[x] += t.heart.amp; }
+  if (h >= 5) T[HEART_SYM[h]] += h + t.heart.plus; else if (h) { const x = HEART_SYM[h]; if (FACE_PAY[b.N][x]) T[x] += t.heart.amp; if (FACE_PAY[b.W][x]) T[x] += t.heart.amp; if (FACE_PAY[b.E][x]) T[x] += t.heart.amp; if (FACE_PAY[b.S][x]) T[x] += t.heart.amp; }
   for (const [l, down] of t.lines) { const n = t.num[l[0]][b[l[0]]]; if (n && n === t.num[l[1]][b[l[1]]] && n === t.num[l[2]][b[l[2]]]) { if (down) T.block += TRIPLE; else T.atk += TRIPLE; } }
   T.atk += STRAIGHT[RUNS[mask]] || 0; return T;
 }
@@ -83,7 +83,7 @@ function goals(s, tries) {
 function pickReroll(s, how, mods, rally = false) { // rally: as if one more free reroll were already in hand
   const look = how.look; const tb = table(s); const val = (b) => judge(s, add(count(tb, b), s.mods, mods)).v;
   const now = val(s.board); const can = E.slotsOn(s).filter((k) => !E.isWebbed(s, k)); const info = rally ? { kind: 'free' } : E.rerollInfo(s); if (info.kind === 'none' || (info.kind === 'paid' && how.paid === false)) return null;
-  const flood = s.magic + 2 > s.maxMagic - s.spring; const each = info.kind === 'paid' ? (flood ? 0.4 : 1.1) : 0; const most = info.kind === 'paid' ? Math.min(4, info.most) : can.length; const edge = info.kind === 'paid' ? 1 : 0.3;
+  const flood = s.magic + 2 > s.maxMagic - s.spring; const each = info.kind === 'paid' ? (flood ? 0.4 : 1.1) : 0; const most = info.kind === 'paid' ? Math.min(ROLLS.most, info.most) : ROLLS.most; const edge = info.kind === 'paid' ? 1 : 0.3;
   const throwIt = (b, slots) => { for (const k of slots) b[k] = 1 + Math.floor(rnd() * s.dice[k].size); }; let set = []; let bestV = now + edge; let best = null;
   const est = (slots) => { let t = 0; const b = { ...s.board }; for (let i = 0; i < look; i++) { throwIt(b, slots); t += val(b); } return t / look - each * slots.length; };
   while (set.length < most) { let pick = null; let pickV = -1e9; for (const k of can) if (!set.includes(k)) { const v = est([...set, k]); if (v > pickV) { pickV = v; pick = k; } } if (!pick) break; set = [...set, pick]; if (pickV > bestV) { bestV = pickV; best = set; } else if (pickV < bestV - 6) break; }
@@ -92,7 +92,7 @@ function pickReroll(s, how, mods, rally = false) { // rally: as if one more free
     for (const g of goals(s, tries)) {
       const open = can.filter((k) => !(k in g.want) || shows(s, k, s.board[k]) !== g.want[k]); const miss = Object.keys(g.want).filter((k) => shows(s, k, s.board[k]) !== g.want[k]); const loose = (best || []).filter((k) => !(k in g.want)); const first = [...new Set([...miss, ...loose])].slice(0, most); if (!first.length || first.some((k) => !open.includes(k))) continue;
       let t = 0; const reach = info.kind === 'free' ? free : Math.min(s.paidLeft, Math.floor(s.magic / Math.max(1, miss.length)));
-      for (let i = 0; i < look * 2; i++) { const b = { ...s.board }; let paid = 0; for (let r = 0; r < Math.max(1, reach); r++) { const go = r ? miss.filter((k) => shows(s, k, b[k]) !== g.want[k]) : first; if (!go.length) break; throwIt(b, go); paid += each * go.length; } t += val(b) - paid; }
+      for (let i = 0; i < look * 2; i++) { const b = { ...s.board }; let paid = 0; for (let r = 0; r < Math.max(1, reach); r++) { const go = r ? miss.filter((k) => shows(s, k, b[k]) !== g.want[k]) : first; if (!go.length) break; go.length = Math.min(go.length, ROLLS.most); throwIt(b, go); paid += each * go.length; } t += val(b) - paid; }
       if (t / look / 2 > bestV + 0.5) { bestV = t / look / 2; best = first; }
     }
   }

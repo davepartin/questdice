@@ -6,7 +6,7 @@
 [data-metal="0"] { --f-hi: #f0b78a; --f-lt: #c9844f; --f-md: #96582d; --f-dk: #5c3216; }
 [data-metal="1"] { --f-hi: #ffffff; --f-lt: #d5deea; --f-md: #909db3; --f-dk: #56617a; }
 [data-metal="2"] { --f-hi: #fff6c8; --f-lt: #fbd361; --f-md: #cb931f; --f-dk: #85590a; }
-[data-mat="heart"] { --f-a: #f43554; --f-b: #a00a2c; --f-hi: #ffa9b7; --f-lt: #ee4a65; --f-md: #930b2a; --f-dk: #570416; --f-edge: #2c0210; --ink: #ffffff; --ink-sh: rgba(70, 0, 18, .75); }
+[data-mat="heart"] { --f-a: #23252f; --f-b: #101219; --f-hi: #fff2b8; --f-lt: #f0bd46; --f-md: #a9761a; --f-dk: #6b4708; --f-edge: #05060a; --ink: #ffffff; --ink-sh: rgba(0, 0, 0, .75); }
 [data-mat="foe"] { --f-a: #8b93a6; --f-b: #59607a; --f-hi: #c5ccda; --f-lt: #949cb0; --f-md: #4a5066; --f-dk: #2c3042; --f-edge: #0d0f18; --ink: #ffffff; --ink-sh: rgba(8, 10, 20, .75); }
 
 .die { position: relative; flex: none; display: block; }
@@ -22,17 +22,20 @@
 .die .q-lip { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1.6; }
 .die .q-front { stroke: var(--f-edge); stroke-width: 1.8; stroke-opacity: .55; }
 .die .q-ring { fill: none; stroke: var(--ring); stroke-width: 9; stroke-linejoin: round; }
-.die .q-lion { fill: #ff7d92; opacity: .42; }
 .q-num text { font-family: var(--num); font-weight: 400; text-anchor: middle; letter-spacing: -.04em; fill: var(--ink); } .q-num .q-sh { fill: var(--ink-sh); } .q-num.q-rest { opacity: .62; }
-.q-socket { fill: #0b0c16; stroke: rgba(255, 255, 255, .16); stroke-width: .8; }
-.g-atk { fill: var(--atk); } .g-block { fill: var(--block); } .g-pierce { fill: var(--pierce); } .g-magic { fill: var(--magic); } .g-heal { fill: var(--heal); } .g-gold { fill: var(--gold); } .g-splash { fill: var(--splash); }
+.q-in { font-family: var(--num); text-anchor: middle; letter-spacing: -.04em; fill: #fff; stroke: #07060a; stroke-linejoin: round; paint-order: stroke; }
+.q-badge { stroke: #0a0508; stroke-width: 2.6; stroke-linejoin: round; paint-order: stroke; } .q-badge.g-splash { stroke: #fff; }
+.g-atk { fill: var(--atk); } .g-block { fill: var(--block); } .g-pierce { fill: var(--pierce); } .g-magic { fill: var(--magic); } .g-heal { fill: var(--heal); } .g-gold { fill: var(--coin); } .g-splash { fill: var(--splash); }
 
 /* a blank: the light goes out of the whole die */
 .die[data-blank] svg { --f-a: #14161f; --f-b: #0d0e15; --f-hi: #444a5e; --f-lt: #303547; --f-md: #20232f; --f-dk: #14161f; --f-edge: #040509; }
 .die[data-mat="atk"][data-blank] svg { --f-a: #1b1216; --f-b: #110b0e; --f-hi: #554049; --f-lt: #3b2c33; --f-md: #271d22; --f-dk: #191316; }
 .die[data-mat="block"][data-blank] svg { --f-a: #111724; --f-b: #0a0e18; --f-hi: #414f6b; --f-lt: #2c3850; --f-md: #1c2436; --f-dk: #121824; }
 .die .q-scar { fill: none; stroke: #000; stroke-width: 2; } .die .q-scar.q-lo { stroke: rgba(255, 255, 255, .11); }
-.die[data-blank] .q-lion, .die[data-blank] .q-lip { opacity: .25; }
+.die[data-blank] .q-lip { opacity: .25; }
+
+/* a picture of a solid die (dice3d.js): a little larger than the space it is given, as the die itself does not fill its picture */
+.die.solid { display: grid; place-items: center; } .die.solid canvas { flex: none; width: 134%; height: 134%; margin: -17%; }
 
 /* states */
 .die-badge { display: none !important; }

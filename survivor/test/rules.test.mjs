@@ -14,7 +14,7 @@ const set = (s, board) => { s.board = board; s.phase = 'shape'; };
 test('a lane is weapon plus hand; a blank leaves only the hand; a bare hand hits on even and shields on odd', () => {
   const s = E.newRun({ seed: 1 }); set(s, { NW: 6, W: 2, N: 1, C: 3, E: 3, S: 2 }); let T = E.tally(s);
   assert.equal(T.atk, 8); assert.equal(T.block, 3); assert.equal(T.gold, D.WEAPONS.sword.per);
-  set(s, { NW: 4, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + D.HEART[1].big);
+  set(s, { NW: 4, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + 6 + D.HEART[1].plus);
 });
 test('three across is Attack, three down is Shields, and a blank never matches', () => {
   const s = E.newRun({ seed: 1 }); set(s, { NW: 1, W: 2, N: 2, C: 2, E: 2, S: 2 }); const T = E.tally(s);
@@ -53,4 +53,11 @@ test('shields meet thieves and drainers first, then the hardest hitter', () => {
   const s = E.newRun({ seed: 2 }); const f = (uid, roll, traits) => ({ ...structuredClone(s.foes[0]), uid, roll, bonus: 0, traits, hp: 99, maxHp: 99, slamIn: 0, callIn: 0 });
   s.foes = [f(1, 5, {}), f(2, 9, {}), f(3, 4, { thief: 5 })]; s.gold = 50; set(s, { NW: 2, W: 1, N: 1, C: 1, E: 1, S: 3 }); s.mods = { block: 12 }; s.target = 1; const g = E.tally(s).gold; E.lockIn(s);
   assert.equal(s.gold, 50 + g, 'the thief was stopped'); assert.equal(s.foes.find((x) => x.uid === 3).carried, 0);
+});
+
+test('a reroll takes three dice at most, and every power, hero card and symbol says what it does', () => {
+  const s = E.newRun({ seed: 3 }); E.roll(s); const on = Object.keys(s.board); assert.ok(on.length > 3);
+  assert.equal(D.ROLLS.most, 3); assert.equal(E.canReroll(s, on.slice(0, 4)), false); assert.equal(E.canReroll(s, on.slice(0, 3)), true);
+  const was = JSON.stringify(s.board); assert.ok(!E.reroll(s, on.slice(0, 4))); assert.equal(JSON.stringify(s.board), was);
+  for (const [name, table] of Object.entries({ POWERS: D.POWERS, BOONS: D.BOONS, SYMS: D.SYMS })) for (const [id, x] of Object.entries(table)) assert.match(x.how || '', /^[A-Z].{12,}\.$/, `${name}.${id} needs a sentence`);
 });

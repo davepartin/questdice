@@ -3,7 +3,7 @@
 //   ctx.save()               call after every change to ctx.run
 //   ctx.start(slot, {name, look})  ctx.resume(slot)  ctx.home()  ctx.finish()  (finish: the run is over; records it and frees its place)
 import { newRun, endOf, VERSION } from './engine.js'; import { loadSlots, saveSlot, clearSlot, addRecord } from './store.js';
-import { mountHome, mountOver } from './home.js'; import { mountBattle } from './battle.js';
+import { readyDice } from './dice.js'; import { mountHome, mountOver } from './home.js'; import { mountBattle } from './battle.js';
 const app = document.getElementById('app'); let now = null;
 function show(mount, ...args) { now?.destroy?.(); app.replaceChildren(); now = mount(app, ctx, ...args); }
 const ctx = {
@@ -15,6 +15,7 @@ const ctx = {
   finish() { const end = endOf(ctx.run); const place = addRecord(end); const last = { slot: ctx.slot, end, place }; clearSlot(ctx.slot); ctx.run = null; ctx.slot = null; show(mountOver, last); },
 };
 const q = new URLSearchParams(location.search); if (q.has('seed')) ctx.seed = Number(q.get('seed'));
-if (q.has('debug')) window.QDS = { ctx, show };
 document.addEventListener('gesturestart', (e) => e.preventDefault()); // no pinch zoom on iPhone
+await Promise.race([readyDice(), new Promise((r) => setTimeout(r, 6000))]); // the solid dice; on a very slow line the flat ones do until they come
+if (q.has('debug')) window.QDS = { ctx, show };
 show(mountHome);

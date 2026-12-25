@@ -62,21 +62,38 @@
 .bt-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, var(--px)); grid-auto-rows: var(--px); gap: 7px; }
 .bt-cell { position: relative; padding: 0; border: 0; border-radius: 22%; background: radial-gradient(closest-side, rgba(0, 0, 0, .5), rgba(0, 0, 0, .22)); display: grid; place-items: center; cursor: pointer; }
 .bt-cell .die { pointer-events: none; }
+.bt-cell { transition: background .12s, box-shadow .12s; }
+.bt-cell.lit { box-shadow: inset 0 0 0 2.5px var(--glow), 0 0 14px var(--glow); background: color-mix(in srgb, var(--glow) 26%, #15111a); }
+.bt-cell.pick { background: radial-gradient(circle, #fffdf0 30%, #ffe27a 78%, #ffc935); box-shadow: 0 0 0 3.5px #fff, 0 0 0 6px #ff9d00, 0 0 24px 6px rgba(255, 205, 80, .9); z-index: 1; } /* this one is going to be rolled again */
+/* the solid dice, drawn on one clear sheet over the board, and what must be seen on top of them */
+.bt-felt { position: absolute; z-index: 5; pointer-events: none; }
+.bt-wires { position: absolute; z-index: 6; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); overflow: visible; pointer-events: none; }
+.bt-wires path { fill: none; stroke: var(--w); stroke-linecap: round; stroke-dasharray: 1.2; animation: wire-in .32s ease-out both; }
+.bt-wires .glow { stroke-width: 20px; opacity: .55; filter: blur(5px); } .bt-wires .link { stroke-width: 9px; } .bt-wires .shine { stroke: #fff; stroke-width: 3px; opacity: .9; }
+.bt-wires g > circle { fill: #fff; stroke: var(--w); stroke-width: 4; } .bt-wires mask circle { stroke: none; }
+.bt-wires > g { animation: wire-beat 1s ease-in-out .32s infinite alternate; } .w-atk { --w: #ff2f3c; } .w-block { --w: #2f9dff; }
+@keyframes wire-in { from { stroke-dashoffset: 1.2; } to { stroke-dashoffset: 0; } } @keyframes wire-beat { to { opacity: .7; } }
+.bt-marks { position: absolute; z-index: 7; inset: 8px; display: grid; grid-template-columns: repeat(3, var(--px)); grid-auto-rows: var(--px); gap: 7px; pointer-events: none; } .bt-mark { position: relative; }
+.bt-again { position: absolute; right: -5px; top: -5px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ff9d00; color: #221000; box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgba(0, 0, 0, .6); transform: scale(0); transition: transform .14s var(--ease); } .bt-again .ico { width: 19px; height: 19px; } .bt-mark.pick .bt-again { transform: none; }
+.bt-mark .web { position: absolute; inset: 0; display: none; } .bt-mark.webbed .web { display: block; } .bt-mark .web svg { width: 100%; height: 100%; } .bt-mark .web path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 2px #000); }
+.bt .die.picked .die-badge, .bt .die .die-badge { display: none !important; }
 .bt-cell .sock { width: 78%; height: 78%; border-radius: 24%; display: grid; place-items: center; border: 2px dashed rgba(255, 226, 170, .16); color: rgba(255, 226, 170, .17); } .bt-cell .sock .ico { width: 42%; height: 42%; color: inherit; }
 .bt-lane { position: absolute; top: 4px; width: calc(var(--px) + 8px); height: calc(var(--px) * 2 + 15px); border-radius: 16px; opacity: 0; transition: opacity .2s; } .bt-lane.L { left: 4px; } .bt-lane.R { right: 4px; } .bt-lane.on { opacity: 1; }
-.bt-lane.atk { background: rgba(255, 70, 70, .17); box-shadow: inset 0 0 0 1.5px rgba(255, 93, 93, .5); } .bt-lane.block { background: rgba(70, 140, 255, .17); box-shadow: inset 0 0 0 1.5px rgba(93, 169, 255, .5); }
-.bt-sum { position: absolute; z-index: 3; top: calc(8px + var(--px) + 3.5px); display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 7px; border-radius: 13px; font: 400 17px/1 var(--num); color: #fff; transform: translateY(-50%); box-shadow: 0 0 0 2px #15111a; opacity: 0; pointer-events: none; transition: opacity .2s; } .bt-sum.on { opacity: 1; } .bt-sum.L { left: -8px; } .bt-sum.R { right: -8px; } .bt-sum b { font-weight: 400; } .bt-sum .ico { color: #fff; width: 13px; height: 13px; display: block; }
+.bt-lane.atk { background: rgba(255, 60, 60, .3); box-shadow: inset 0 0 0 2px rgba(255, 74, 74, .85); } .bt-lane.block { background: rgba(48, 140, 255, .3); box-shadow: inset 0 0 0 2px rgba(58, 164, 255, .85); }
+.bt-sum { position: absolute; z-index: 8; top: calc(8px + var(--px) + 3.5px); display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 7px; border-radius: 13px; font: 400 17px/1 var(--num); color: #fff; transform: translateY(-50%); box-shadow: 0 0 0 2px #15111a; opacity: 0; pointer-events: none; transition: opacity .2s; } .bt-sum.on { opacity: 1; } .bt-sum.L { left: -8px; } .bt-sum.R { right: -8px; } .bt-sum b { font-weight: 400; } .bt-sum .ico { color: #fff; width: 13px; height: 13px; display: block; }
 .bt-sum.atk { background: #b81f2c; } .bt-sum.block { background: #2461ad; }
-.bt-combos { position: absolute; z-index: 4; left: 0; right: 0; bottom: -19px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.bt-combos { position: absolute; z-index: 9; left: 0; right: 0; bottom: -19px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .bt-combos span { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 12px; color: #fff; font: 700 14px/1 var(--body); white-space: nowrap; box-shadow: 0 0 0 2px #15111a, 0 0 16px var(--c); background: var(--b); } .bt-combos b { font: 400 16px/1 var(--num); } .bt-combos .ico { color: #fff; width: 14px; height: 14px; } .c-atk { --c: var(--atk); --b: #b81f2c; } .c-block { --c: var(--block); --b: #2461ad; }
 
 /* what the dice pay */
-.bt-totals { flex: none; width: 84px; display: flex; flex-direction: column; justify-content: space-between; padding: 7px 0; border: 0; border-radius: 16px; background: rgba(16, 18, 30, .82); box-shadow: inset 0 0 0 1px rgba(255, 220, 150, .14); cursor: pointer; }
-.bt-tot { flex: 1; display: grid; grid-template-columns: 38px 1fr; align-items: center; transition: opacity .15s; } .bt-tot .ico { width: 20px; height: 20px; justify-self: center; margin-left: 6px; } .bt-tot b { font: 400 23px/1 var(--num); text-align: left; color: #fff; padding-left: 4px; } .bt-tot.none { opacity: .26; } .bt-tot.none b { color: inherit; }
-.bt.tall .bt-tot b { font-size: 26px; } .bt.tall .bt-tot .ico { width: 23px; height: 23px; }
+.bt-totals { flex: none; width: 88px; display: grid; grid-auto-rows: 1fr; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; }
+.bt-tot { --c: currentColor; min-height: 0; display: grid; grid-template: "i n" auto "i w" auto / 30px 1fr; row-gap: 1px; align-items: center; align-content: center; column-gap: 3px; padding: 0 4px 0 5px; border-radius: 10px; background: linear-gradient(100deg, color-mix(in srgb, currentColor 34%, #0d0f1a), color-mix(in srgb, currentColor 12%, #0d0f1a)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 75%, transparent); transition: opacity .15s; }
+.bt-tot .ico { grid-area: i; width: 25px; height: 25px; justify-self: center; filter: drop-shadow(0 1px 2px #000); } .bt-tot b { grid-area: n; font: 400 19px/1 var(--num); text-align: left; color: #fff; } .bt-tot small { grid-area: w; font: 800 11px/1 var(--body); text-align: left; color: color-mix(in srgb, currentColor 60%, #fff); }
+.bt-tot.none { opacity: .36; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .16); background: #0d0f1a; }
+.bt.tall .bt-tot b { font-size: 21px; } .bt.tall .bt-tot .ico { width: 27px; height: 27px; }
 
 /* you */
-.bt-hero { position: relative; z-index: 3; display: grid; grid-template-columns: 40px 1.35fr 1fr; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 8px; margin-top: 7px; }
+.bt-hero { position: relative; z-index: 3; display: grid; grid-template-columns: 40px 1.35fr 1fr; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 8px; margin-top: 15px; }
 .bt-face { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: radial-gradient(#5a6076, #1a1d2c); box-shadow: 0 0 0 2px #c79a4a, 0 3px 8px #000; } .bt-face img { width: 150%; margin: -3% 0 0 -25%; display: block; }
 .bt-bar { position: relative; height: 30px; border-radius: 9px; overflow: hidden; background: #0c0d15; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .16); } .bt-bar i { position: absolute; top: 0; bottom: 0; left: 0; transition: width .25s, left .25s; }
 .bt-bar.health .fill { background: linear-gradient(#3fbf6d, #1d7a42); } .bt-bar.mana .fill { background: linear-gradient(#9266e6, #5a31ab); }
@@ -97,7 +114,7 @@
 .bt-powers:is([data-n="3"], [data-n="4"]) .what b { font-size: 13px; letter-spacing: -.02em; text-shadow: 0 1px 3px #000, 0 0 4px #000; } .bt-powers:is([data-n="3"], [data-n="4"]) .what span { filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000); }
 .bt-powers:is([data-n="3"], [data-n="4"]) .cost { position: absolute; right: 4px; bottom: 4px; height: 22px; padding: 0 6px; font-size: 14px; } .bt-powers:is([data-n="3"], [data-n="4"]) .cost .ico { width: 12px; height: 12px; }
 
-.bt-powers[data-n="4"] .what { align-items: center; padding: 6px 0 5px; } .bt-powers[data-n="4"] .what b { display: none; } .bt-powers[data-n="4"] .what span { gap: 5px; font-size: 16px; } .bt-powers[data-n="4"] .what .amt { font-size: 16px; } .bt-powers[data-n="4"] .art { opacity: .6; } .bt-powers[data-n="4"] .cost { left: 50%; right: auto; bottom: 4px; transform: translateX(-50%); height: 20px; }
+.bt-powers[data-n="4"] { height: 60px !important; gap: 5px; } .bt-powers[data-n="4"] .bt-power { padding: 0 3px; } .bt-powers[data-n="4"] .what { align-items: center; justify-content: flex-start; gap: 4px; padding: 6px 0 0; } .bt-powers[data-n="4"] .what b { flex: none; max-width: 100%; font-size: 12.5px; letter-spacing: -.03em; } .bt-powers[data-n="4"] .what span { flex: none; gap: 4px; } .bt-powers[data-n="4"] .what .amt { font-size: 15px; } .bt-powers[data-n="4"] .art { opacity: .5; } .bt-powers[data-n="4"] .cost { left: 50%; right: auto; bottom: 3px; transform: translateX(-50%); height: 19px; }
 
 /* the sentence and the buttons */
 .bt-say { height: 24px; padding: 0 10px; text-align: center; font-size: 17px; font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; } .bt-say b { font-weight: 800; word-spacing: .05em; } .bt-say .bad { color: #ff8d86; } .bt-say .good { color: #8af0b0; }
@@ -113,10 +130,10 @@
 
 /* a short phone, or Safari with its bars showing */
 .bt.short .bt-sum.L { left: -18px; } .bt.short .bt-sum.R { right: -13px; }
-.bt.short { gap: 4px; } .bt.short .bt-hero { height: 36px; margin-top: 8px; grid-template-columns: 38px 1.35fr 1fr; } .bt.short .bt-face { width: 38px; height: 38px; } .bt.short .bt-powers { height: 47px; } .bt.short .bt-say { height: 23px; line-height: 23px; } .bt.short .bt-acts, .bt.short .bt-acts .btn { height: 54px; } .bt.short .bt-acts { margin-bottom: 6px; }
+.bt.short { gap: 4px; } .bt.short .bt-hero { height: 36px; margin-top: 12px; grid-template-columns: 38px 1.35fr 1fr; } .bt.short .bt-face { width: 38px; height: 38px; } .bt.short .bt-powers { height: 47px; } .bt.short .bt-say { height: 23px; line-height: 23px; } .bt.short .bt-acts, .bt.short .bt-acts .btn { height: 54px; } .bt.short .bt-acts { margin-bottom: 6px; }
 
 /* things that fly, and words that come and go */
-.bt-catch { position: absolute; inset: 0; z-index: 18; display: none; } .bt.playing .bt-catch { display: block; }
+.bt-catch { position: absolute; inset: 0; z-index: 18; display: none; } .bt:is(.playing, .rolling) .bt-catch { display: block; }
 .bt-fx { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
 .bt-float { position: absolute; display: inline-flex; align-items: center; gap: 3px; transform: translate(-50%, -50%); font: 400 25px/1 var(--num); white-space: nowrap; color: #fff; text-shadow: 0 0 3px #000, 0 2px 5px #000, 0 0 10px #000; } .bt-float .ico { filter: drop-shadow(0 0 3px #000); }
 .bt-float.dmg { font-size: 38px; color: #fff; -webkit-text-stroke: 1.2px #7d0b16; text-shadow: 0 0 14px #ff2f3f, 0 3px 6px #000; } .bt-float.spl { font-size: 28px; color: #ffc1e2; } .bt-float.ow { font-size: 32px; color: #ff6a63; } .bt-float.held { font-size: 19px; color: #9fcbff; } .bt-float.stop { font-size: 17px; color: #d8dbe8; } .bt-float.blow { font-size: 34px; } .bt-float.pay { gap: 10px; font-size: 28px; } .bt-float.coin { font-size: 27px; } .bt-float.gain, .bt-float.take { font-size: 23px; }
@@ -134,3 +151,7 @@
 .bt-sheet .strip { max-width: 330px; } .bt-sheet .pay { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } .bt-sheet .pay > span { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border-radius: 10px; background: #0f111c; font-size: 17px; } .bt-sheet .pay > span > b { width: 28px; height: 28px; margin-left: -4px; border-radius: 7px; display: grid; place-items: center; font: 400 17px/1 var(--num); background: linear-gradient(#fdf4de, #e0cb9c); color: #2b1b0c; } .bt-sheet .pay.ruby > span > b { background: linear-gradient(#f43554, #a00a2c); color: #fff; }
 .bt-sheet .rolled { display: flex; align-items: center; gap: 9px; } .bt-sheet .rolled .die { margin: 2px; }
 .bt-sheet .mine { display: grid; gap: 13px; } .bt-sheet .mine > div { display: grid; grid-template-columns: 118px 1fr; gap: 10px; align-items: center; } .mine p { display: flex; flex-direction: column; line-height: 1.2; } .mine small { font-size: 14px; color: var(--dim); }
+.bt-sheet .does { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 400 25px/1 var(--num); } .bt-sheet .word { display: inline-flex; align-items: center; gap: 7px; } .bt-sheet .word { font: 700 17px/1 var(--body); } .bt-sheet .word .amt { font: 400 25px/1 var(--num); } .bt-sheet .word small { font: 700 17px/1 var(--body); margin-left: 4px; } .bt-power .what .amt small { font: 700 13px/1 var(--body); }
+.bt.short .bt-tot b { font-size: 17px; } .bt.short .bt-tot small { font-size: 10.5px; } .bt.short .bt-tot .ico { width: 23px; height: 23px; }
+:is(.bt-wires, .bt-marks, .bt-combos, .bt-sum) { transition: opacity .12s; } .bt.rolling :is(.bt-wires, .bt-marks, .bt-combos, .bt-sum) { opacity: 0; } /* nothing old over dice in the air */
+.bt-mark.E .bt-again { right: auto; left: -5px; } /* the lane's sum sits on the other corner */ .bt.short .bt-powers[data-n="4"] .what b { font-size: 11.5px; letter-spacing: -.035em; }

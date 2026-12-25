@@ -90,7 +90,7 @@ export function roll(s) {
 }
 export const isWebbed = (s, k) => !!s.webbed?.includes(k);
 export function rerollInfo(s) { return s.phase !== 'shape' ? { kind: 'none' } : s.freeLeft > 0 ? { kind: 'free', left: s.freeLeft, perDie: 0 } : s.paidLeft > 0 && s.magic > 0 ? { kind: 'paid', left: s.paidLeft, perDie: 1, most: s.magic } : { kind: 'none' }; }
-export function canReroll(s, slots) { const i = rerollInfo(s); return i.kind !== 'none' && slots.length > 0 && slots.every((k) => s.board[k] && !isWebbed(s, k)) && (i.kind === 'free' || slots.length <= s.magic); }
+export function canReroll(s, slots) { const i = rerollInfo(s); return i.kind !== 'none' && slots.length > 0 && slots.length <= ROLLS.most && slots.every((k) => s.board[k] && !isWebbed(s, k)) && (i.kind === 'free' || slots.length <= s.magic); }
 export function reroll(s, slots) {
   if (!canReroll(s, slots)) return false;
   if (s.freeLeft > 0) s.freeLeft -= 1; else { s.paidLeft -= 1; s.magic -= slots.length; }
@@ -109,7 +109,7 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   const num = (k) => { const d = s.dice[k]; const v = board[k]; return !d || !v || ((d.weapon || d.talent) && facesOf(d)[v - 1].blank) ? 0 : v; }; // a blank is not a number
   for (const k of ['N', 'W', 'E', 'S']) if (board[k]) for (const [sym, n] of Object.entries(FACE_PAY[board[k]])) add(sym, n, k, 'number');
   const hv = board.C; const H = HEART[s.heart];
-  if (hv >= 5) add(HEART_SYM[hv], H.big, 'C', 'heart');
+  if (hv >= 5) add(HEART_SYM[hv], hv + H.plus, 'C', 'heart');
   else if (hv) { const sym = HEART_SYM[hv]; for (const k of ['N', 'W', 'E', 'S']) if (board[k] && FACE_PAY[board[k]][sym]) add(sym, H.amp, k, 'heart'); }
   for (const L of LANES) {
     const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon];

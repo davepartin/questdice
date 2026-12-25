@@ -1,25 +1,29 @@
-// How a die looks, and how it rolls. Flat-shaded SVG shapes coloured by css/dice.css; the rolling moves only transform and opacity.
+// How a die looks, and how it rolls. The real thing is the solid 3D die of dice3d.js; a phone that cannot draw those gets the flat ones made
+// here in SVG (coloured by css/dice.css), which say exactly the same.
 //
-//   dieEl(die, value = null, { px = 64, slot, pay = true })   -> element.  value null: at rest, showing its size ("d8")
+//   await readyDice()                                          -> true when the solid dice are ready. Ask once, at the start
+//   specOf(die, slot)                                          -> what is painted on a die, for dice3d.js
+//   dieEl(die, value = null, { px = 64, slot, pay = true })    -> element.  value null: a solid die shows its best number, a flat one its size ("d8")
 //     .setValue(v)                    show v at once (stops any roll that is going)
 //     .tumble(v, { delay = 0, ms })   roll and land on v; a promise that ends when it has settled. It always ends, and always on v.
 //     A 'die-land' event bubbles from the die the moment it touches down, a little before the promise: { v, blank }. Good for sounds.
-//     Pass the slot: it makes C the ruby heart, puts what each number pays on the head, hands and feet, and names the die for VoiceOver.
-//     slot 'foe' is a monster's die (weathered stone). pay: false leaves the small symbols off a body die.
+//     Pass the slot: it makes C the heart, puts what each number pays on the head, hands and feet, and names the die for VoiceOver.
+//     slot 'foe' is a monster's die (weathered stone). pay: false leaves the symbols off a body die.
 //   faceStrip(die, { compare, slot })  -> every number on the die in small squares (one row; a d10 is 1-5 over 6-10). It fills the width it is given.
 //                                        What differs from the die `compare` is marked: + green for better or new, struck out red for lost
 //   dieName(die, slot)                 -> "Silver Battle Axe"
 //
-// STATES: classes any screen may add to a .die (they mix)
-//   .held     kept: sits low and still with a quiet ivory rim
-//   .picked   chosen to reroll: lifted, with a bright rim and a small reroll badge
-//   .webbed   cannot be rerolled: a web across the corner
-//   .glow     part of a combo: a pulsing halo. Set --glow for its colour (gold if not set; try var(--atk), var(--block))
-//   .dim      not in play just now
+// THE ONE RULE OF THE FACES: a number inside a symbol is how much of that you get. A red burst attacks, a blue shield blocks, and so on.
+//
+// STATES of a flat die (they mix): .held kept, .picked chosen to reroll, .webbed cannot be rerolled, .glow part of a combo (colour: --glow), .dim not in play
 // Also there to style by: [data-blank] when a blank is showing, [data-rolling] while it rolls, [data-mat], [data-metal], [data-size].
 import { h, ICON, calm } from './ui.js';
 import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, FACE_PAY, HEART_SYM, ROLE } from './data.js';
 import { facesOf } from './engine.js';
+
+let solid = null;
+export async function readyDice() { if (!solid) try { const m = await import('./dice3d.js'); await m.boot(); solid = m; } catch (e) { console.warn('Flat dice on this phone:', e?.message || e); } return !!solid; }
+export const solidDice = () => solid;
 
 export const dieName = (die, slot) => (die.weapon ? `${METALS[die.metal || 0]} ${WEAPONS[die.weapon].name}` : die.talent ? TALENTS[die.talent].name : SLOT_NAME[slot] || 'Die');
 
@@ -45,7 +49,6 @@ for (const [size, s] of Object.entries(SHAPE)) {
   s.edge = rounded(out, s.r); s.front = rounded(s.face, s.fr); s.mark = rounded(grow(s.face, 0.56, s.mid), s.fr * 0.7);
   s.sides = sides.map(([pts, tone]) => `<path class="f-${tone}" d="${P(pts)}"/>`).join('');
 }
-const HEARTPATH = 'M50 82C27 66 16 54 16 38 16 26 25 18 35 18c6 0 12 3 15 8 3-5 9-8 15-8 10 0 19 8 19 20 0 16-11 28-34 44z';
 const WEB = (() => { // spun from the top right corner: five threads, and three sagging rings between them
   const at = (deg, r) => [104 - Math.sin(deg * Math.PI / 180) * r, -4 + Math.cos(deg * Math.PI / 180) * r].map((n) => n.toFixed(1)).join(' ');
   const turns = [-4, 21, 45, 69, 94]; const ring = (r) => `M${at(turns[0], r)}` + turns.slice(1).map((t, i) => `Q${at((t + turns[i]) / 2, r * 0.82)} ${at(t, r)}`).join('');
@@ -57,49 +60,60 @@ const WEB = (() => { // spun from the top right corner: five threads, and three 
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const [x, y] = [hex(a), hex(b)]; return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join()})`; };
 const matOf = (die, slot) => (die.weapon ? WEAPONS[die.weapon].job : die.talent ? 'talent' : slot === 'C' ? 'heart' : slot === 'foe' ? 'foe' : 'ivory');
-function tintOf(die) { // a talent die is a gem in its symbol's own colour
-  if (!die.talent) return null; const c = SYMS[TALENTS[die.talent].sym].color; const night = die.talent === 'gold' ? '#5e2600' : '#000000';
-  return { '--f-a': mix(c, '#ffffff', 0.34), '--f-b': c, '--f-hi': mix(c, '#ffffff', 0.72), '--f-lt': mix(c, '#ffffff', 0.12), '--f-md': mix(c, night, 0.36), '--f-dk': mix(c, night, 0.62), '--f-edge': mix(c, '#05060c', 0.74), '--ink': mix(c, '#08060f', 0.88), '--ink-sh': 'rgba(255,255,255,.35)' };
+function tintOf(die) { // a talent die is a deep shade of its symbol's own colour, so the symbol shines on it
+  if (!die.talent) return null; const c = SYMS[TALENTS[die.talent].sym].color; const night = '#0a0610';
+  return { '--f-a': mix(c, night, 0.58), '--f-b': mix(c, night, 0.74), '--f-hi': mix(c, '#ffffff', 0.72), '--f-lt': mix(c, '#ffffff', 0.12), '--f-md': mix(c, night, 0.36), '--f-dk': mix(c, night, 0.62), '--f-edge': mix(c, '#05060c', 0.84), '--ink': '#ffffff', '--ink-sh': 'rgba(0,0,0,.6)' };
 }
-// The symbols that sit on face v: [name, name]
-function symsOn(die, slot, v, pay = true) {
-  const f = facesOf(die)[v - 1]; if (f.blank) return [];
-  if (f.sym) return Array(f.count || 1).fill(f.sym);
-  if (slot === 'C') return HEART_SYM[v] ? [HEART_SYM[v]] : [];
-  return pay && ['body', 'hand'].includes(ROLE[slot]) && !die.weapon ? Object.keys(FACE_PAY[v] || {}) : [];
+// One face: { n, blank, big, bits }. big: the symbol its number stands on (so the number is how much). bits: what else it pays, [[symbol, amount]].
+function faceOf(die, slot, v, pay = true) {
+  const f = facesOf(die)[v - 1];
+  if (die.weapon) { const W = WEAPONS[die.weapon]; return { n: v, blank: !!f.blank, big: W.job, bits: f.blank || !f.sym ? [] : [[f.sym, f.count * W.per]] }; }
+  if (die.talent) return { n: v, blank: !!f.blank, big: TALENTS[die.talent].sym, bits: [] };
+  if (slot === 'C') return { n: v, big: HEART_SYM[v], bits: [] };
+  return { n: v, bits: pay && ['body', 'hand'].includes(ROLE[slot]) ? Object.entries(FACE_PAY[v] || {}) : [] };
 }
-const glyph = (sym, x, y, k) => `<path class="g-${sym}" transform="translate(${(x - k / 2).toFixed(2)} ${(y - k / 2).toFixed(2)}) scale(${(k / 24).toFixed(3)})" d="${ICON[sym]}"/>`;
-function symRow(syms, x, y, k) { // small symbols in a dark socket, so each keeps its own colour on any die
-  if (!syms.length) return ''; const gap = k * 1.12; const w = gap * (syms.length - 1) + k + 9; const x0 = x - gap * (syms.length - 1) / 2;
-  return `<rect class="q-socket" x="${(x - w / 2).toFixed(2)}" y="${(y - k / 2 - 4).toFixed(2)}" width="${w.toFixed(2)}" height="${k + 8}" rx="${k / 2 + 4}"/>` + syms.map((s, i) => glyph(s, x0 + i * gap, y, k)).join('');
-}
+export const specOf = (die, slot, pay = true) => ({ size: die.size, mat: matOf(die, slot), metal: die.metal || 0, tint: die.talent ? TALENTS[die.talent].sym : null, faces: facesOf(die).map((f) => faceOf(die, slot, f.n, pay)) });
+
+const glyph = (sym, x, y, k, cls = '') => `<path class="g-${sym}${cls}" transform="translate(${(x - k / 2).toFixed(2)} ${(y - k / 2).toFixed(2)}) scale(${(k / 24).toFixed(3)})" d="${ICON[sym]}"/>`;
+const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03 }; // where a number sits right in a symbol, down from its middle
 const num = (txt, [x, y], size, cls = '') => `<g class="q-num${cls}" font-size="${size}"><text class="q-sh" x="${x}" y="${(y + size * 0.345 + 1.8).toFixed(2)}">${txt}</text><text x="${x}" y="${(y + size * 0.345).toFixed(2)}">${txt}</text></g>`;
+const inside = (txt, x, y, size) => `<text class="q-in" font-size="${size.toFixed(1)}" stroke-width="${(size * 0.2).toFixed(1)}" x="${x.toFixed(1)}" y="${(y + size * 0.345).toFixed(2)}">${txt}</text>`;
+const badge = (sym, n, x, y, k) => glyph(sym, x, y, k, ' q-badge') + inside(n, x, y + k * (SEAT[sym] || 0), k * (n > 9 ? 0.52 : 0.6)); // a symbol with its amount in it
+const badges = (bits, x, y, k) => bits.map(([sym, n], i) => badge(sym, n, x + (i - (bits.length - 1) / 2) * k * 1.12, y, k)).join('');
 function faceArt(die, slot, v, pay) {
   const s = SHAPE[die.size] || SHAPE[6];
   if (!v) return num(`d${die.size}`, s.mid, s.font * (die.size === 10 ? 0.62 : 0.7), ' q-rest');
-  if (facesOf(die)[v - 1].blank) return `<path class="q-scar q-lo" d="${s.mark}" transform="translate(0 1.6)"/><path class="q-scar" d="${s.mark}"/>`;
-  const syms = symsOn(die, slot, v, pay); return num(v, [s.mid[0], s.mid[1] - (syms.length ? s.lift : 0)], v > 9 ? s.wide : s.font) + symRow(syms, 50, s.sym, slot === 'C' ? 23 : 19);
+  const f = faceOf(die, slot, v, pay); if (f.blank) return `<path class="q-scar q-lo" d="${s.mark}" transform="translate(0 1.6)"/><path class="q-scar" d="${s.mark}"/>`;
+  const [x, y] = s.mid; if (f.big) { const k = s.font * 1.06; const up = f.bits.length ? 6 : 0; return glyph(f.big, x, y, k) + inside(v, x, y - up + k * (SEAT[f.big] || 0) * 0.8, s.font * (v > 9 ? 0.6 : 0.7)) + badges(f.bits, x, s.sym - 6, 27); }
+  return num(v, [x, y - (f.bits.length ? s.lift + 7 : 0)], (v > 9 ? s.wide : s.font) * (f.bits.length ? 0.86 : 1)) + badges(f.bits, x, s.sym - 9, f.bits.length > 1 ? 26 : 31);
 }
-const SYM_WORD = (syms) => { const n = {}; for (const s of syms) n[s] = (n[s] || 0) + 1; return Object.entries(n).map(([s, c]) => (c > 1 ? `${c} ${SYMS[s].name}` : SYMS[s].name)); };
-function label(die, slot, v, pay) {
-  const name = dieName(die, slot); const where = SLOT_NAME[slot] || (slot === 'foe' ? 'Monster' : null);
-  return [where, name !== where ? name : null, !v ? `d${die.size}` : facesOf(die)[v - 1].blank ? 'blank' : [v, ...SYM_WORD(symsOn(die, slot, v, pay))].join(', ')].filter(Boolean).join(', ');
+const SYM_WORD = (f) => [f.big && SYMS[f.big].name, ...f.bits.map(([sym, n]) => `${n} ${SYMS[sym].name}`)].filter(Boolean);
+export function dieLabel(die, slot, v, pay = true) {
+  const name = dieName(die, slot); const where = SLOT_NAME[slot] || (slot === 'foe' ? 'Monster' : null); const f = v ? faceOf(die, slot, v, pay) : null;
+  return [where, name !== where ? name : null, !v ? `d${die.size}` : f.blank ? 'blank' : [v, ...SYM_WORD(f)].join(', ')].filter(Boolean).join(', ');
 }
 
 // ------------------------------------------------------------------ a die
+function solidEl(die, value, { px, slot, pay }) { // a picture of the solid die. Rolling is left to the tray in the fight (dice3d.js), so here it only changes
+  const spec = specOf(die, slot, pay); const el = h('div.die.solid', { role: 'img', 'data-mat': spec.mat, 'data-size': die.size, style: { width: `${px}px`, height: `${px}px` } });
+  el.setValue = (v) => { el.replaceChildren(solid.picture(spec, v, px * 1.34)); el.toggleAttribute('data-blank', !!v && !!spec.faces[v - 1].blank); el.setAttribute('aria-label', dieLabel(die, slot, v, pay)); };
+  el.tumble = (v) => { el.setValue(v); el.dispatchEvent(new CustomEvent('die-land', { bubbles: true, detail: { v, blank: !!spec.faces[v - 1].blank } })); return Promise.resolve(); };
+  el.setValue(value); return el;
+}
 let uid = 0;
 const rolling = new Set(); // dice in the air: if the page is hidden they all land at once
 document.addEventListener('visibilitychange', () => { if (document.hidden) for (const end of [...rolling]) end(); });
 
 export function dieEl(die, value = null, { px = 64, slot = null, pay = true } = {}) {
+  if (solid) return solidEl(die, value, { px, slot, pay });
   const s = SHAPE[die.size] || SHAPE[6]; const id = `qd${++uid}`; const mat = matOf(die, slot); const art = []; // each face is drawn once
   const el = h('div.die', { role: 'img', 'data-mat': mat, 'data-size': die.size, 'data-metal': die.weapon ? die.metal || 0 : null, style: { width: `${px}px`, height: `${px}px`, ...tintOf(die) } });
   el.innerHTML = `<i class="die-halo"></i><i class="die-shade"></i><i class="die-body"><svg viewBox="-4 -4 108 108" aria-hidden="true"><defs><linearGradient id="${id}g" x1=".25" y1="0" x2=".7" y2="1"><stop class="g0" offset="0"/><stop class="g1" offset="1"/></linearGradient><clipPath id="${id}c"><path d="${s.edge}"/></clipPath></defs>`
-    + `<path class="q-ring" d="${s.edge}"/><path class="q-edge" d="${s.edge}"/><g clip-path="url(#${id}c)">${s.sides}<path class="q-lip" d="${s.edge}"/></g><path class="q-front" d="${s.front}" fill="url(#${id}g)"/>${mat === 'heart' ? `<path class="q-lion" d="${HEARTPATH}"/>` : ''}<g class="q-what"></g><g class="q-web">${WEB}</g></svg></i><b class="die-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.reroll}"/></svg></b>`;
+    + `<path class="q-ring" d="${s.edge}"/><path class="q-edge" d="${s.edge}"/><g clip-path="url(#${id}c)">${s.sides}<path class="q-lip" d="${s.edge}"/></g><path class="q-front" d="${s.front}" fill="url(#${id}g)"/><g class="q-what"></g><g class="q-web">${WEB}</g></svg></i><b class="die-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.reroll}"/></svg></b>`;
   const body = el.querySelector('.die-body'); const shadow = el.querySelector('.die-shade'); const what = el.querySelector('.q-what');
   let shown = null; let land = null; // land(true): end the roll that is going, now and without a word, because something newer takes its place
   const show = (v) => { const k = v || 0; if (k === shown) return; shown = k; what.innerHTML = art[k] ??= faceArt(die, slot, v, pay); el.toggleAttribute('data-blank', !!v && !!facesOf(die)[v - 1].blank); };
-  const say = (v) => el.setAttribute('aria-label', label(die, slot, v, pay));
+  const say = (v) => el.setAttribute('aria-label', dieLabel(die, slot, v, pay));
   el.setValue = (v) => { land?.(true); show(v); say(v); };
   el.tumble = (v, { delay = 0, ms = 620 } = {}) => {
     land?.(true); const blank = !!facesOf(die)[v - 1].blank; const tell = () => el.dispatchEvent(new CustomEvent('die-land', { bubbles: true, detail: { v, blank } }));
@@ -149,10 +163,11 @@ export function faceStrip(die, { compare = null, slot = null } = {}) {
         const more = f.sym && (!o.sym || (f.sym === o.sym && (f.count || 0) > (o.count || 0))); mark = more ? 'up' : 'other'; notes.push(more ? `more ${SYMS[f.sym].name} on ${v}` : `${v} changes`);
       }
     }
-    const syms = symsOn(die, slot, v, false); 
-    const inside = f.blank ? `<path class="q-scar" d="M14 11.500h12q2.500 0 2.500 2.500v12q0 2.500-2.500 2.500H14q-2.500 0-2.500-2.500V14q0-2.500 2.500-2.500z"/>${mark === 'down' ? `<g class="q-num q-ghost" font-size="19"><text x="20" y="26.600">${v}</text></g><path class="q-strike" d="M9 31 31 9"/>` : ''}` : num(v, [20, syms.length ? 17 : 20], 25) + symRow(syms, 20, 38, 12);
-    const badge = mark === 'up' ? '<g class="q-plus"><circle cx="35.500" cy="4.500" r="6.500"/><path d="M35.500 1.200v6.600M32.200 4.500h6.600"/></g>' : '';
-    return `<svg class="q-face${f.blank ? ' q-blank' : ''}${mark ? ` q-${mark}` : ''}" viewBox="-2 -3 44 51"><rect class="q-tile" x="1" y="1" width="38" height="38" rx="8"/><rect class="q-shine" x="2.600" y="2.600" width="34.800" height="34.800" rx="6.600"/>${inside}${badge}</svg>`;
+    const F = faceOf(die, slot, v); const lift = F.bits.length ? 3 : 0;
+    const art = f.blank ? `<path class="q-scar" d="M14 11.500h12q2.500 0 2.500 2.500v12q0 2.500-2.500 2.500H14q-2.500 0-2.500-2.500V14q0-2.500 2.500-2.500z"/>${mark === 'down' ? `<g class="q-num q-ghost" font-size="19"><text x="20" y="26.600">${v}</text></g><path class="q-strike" d="M9 31 31 9"/>` : ''}`
+      : F.big ? glyph(F.big, 20, 20 - lift, 33) + inside(v, 20, 20 - lift + 33 * (SEAT[F.big] || 0) * 0.8, v > 9 ? 17 : 21) + badges(F.bits, 20, 37, 20) : num(v, [20, F.bits.length ? 13 : 20], F.bits.length ? 21 : 25) + badges(F.bits, 20, 33, F.bits.length > 1 ? 19 : 22);
+    const plus = mark === 'up' ? '<g class="q-plus"><circle cx="35.500" cy="4.500" r="6.500"/><path d="M35.500 1.200v6.600M32.200 4.500h6.600"/></g>' : '';
+    return `<svg class="q-face${f.blank ? ' q-blank' : ''}${mark ? ` q-${mark}` : ''}" viewBox="-2 -3 44 51"><rect class="q-tile" x="1" y="1" width="38" height="38" rx="8"/><rect class="q-shine" x="2.600" y="2.600" width="34.800" height="34.800" rx="6.600"/>${art}${plus}</svg>`;
   });
   const lost = facesOf(die).filter((f) => f.blank).map((f) => f.n);
   return h('div.faces', { role: 'img', 'data-mat': mat, 'data-metal': die.weapon ? die.metal || 0 : null, 'data-size': die.size, style: { '--n': die.size > 8 ? 5 : die.size, ...tintOf(die) }, html: tiles.join(''),

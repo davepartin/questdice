@@ -67,3 +67,14 @@ Good play matters, a mix of cards beats any one kind, and no weapon is the right
 - Which monsters beat the Knight: most are between half and double a fair share for their level. The Wolf and the Dirge Singer are lower because they make the *others* hit harder. The first monsters beat so few Knights (20 in 1,000 runs) that their shares mean little.
 - To repeat it: `node survivor/tools/sim.mjs 400 '{"play":"ordinary","seed":710000,"turns":3000}'`. To play by hand in the command line: `node survivor/tools/play.mjs`.
 - `survivor/test/balance.test.mjs` is a quick alarm for big drifts. It will not notice small ones, such as a starting weapon 2 rounds too strong.
+
+## Three dice to a reroll
+
+Dave asked for the limit from the original game: a reroll takes three dice at most. At the same time a heart that lands on 5 or 6 began to pay its own number (it used to pay 4 for both), so that the number inside the symbol is always the truth. The same 150 runs, before and after, played by the ordinary computer Knight:
+
+| | Early 10% | Middle | Late 10% | Average round | Turns |
+|---|---|---|---|---|---|
+| Before | 12 | 20 | 24 | 18.8 | 38 |
+| After | 14 | 21 | 25 | 19.8 | 40 |
+
+The two changes balance each other, so monster health stays as it was.
