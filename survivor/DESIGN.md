@@ -13,21 +13,21 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 
 ## The dice rule
 
-**Every die is a normal die, 1 up to its size.** A weapon is different only in which numbers it **never has**, and in the symbol it carries. The missing numbers are the same at every size and always add up to 6, so every weapon is worth exactly the same points and none is simply better.
+**Every die is a normal die, 1 up to its size, and everyone starts plain.** Four white dice (d4), a red **Basic Sword** (d4, every number is Attack), a blue **Basic Shield** (d4, every number is Shields) and the heart (d6). Nothing is blank and nothing carries an extra. Dice cards make a die bigger or add a talent die. Enchanting and special weapons wait until round 7 (`RUN.enchantAt`), when the first idea has settled.
+
+- **The white dice are the same die in all four places.** A big number with its symbol under it, round and round as the die grows: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce. Where it sits decides what it does:
+  - **A hand adds its number to the weapon above it**, in that weapon's colour, shown as a tag on the seam ("+3" and the red star). Put a red weapon on the right and that hand adds Attack too. Its own symbol pays only when the heart matches it.
+  - **Head and feet pay their number in their symbol.** They are also what lines up three the same.
+- **Heart:** pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it **adds its number to every one that matches**, hands included. A 5 adds to a blue weapon and a 6 to a red one.
+- **Enchanting** puts a symbol on a weapon's numbers: Bronze the top one, Silver the top half, Gold every number (the top one twice).
+- **Special weapons** give up some numbers for a stronger symbol. The missing ones are the same at every size and add up to 6. Bigger dice keep every number they had. The first special weapon taken arrives in Bronze.
 
 | Temper | Never has | Feels like | Weapons |
 |---|---|---|---|
-| Steady | 6 | nearly always does something | Dagger (Pierce), Staff (Magic), Round Shield (Heal) |
-| Balanced | 2, 4 | some of each | Sword (Gold); all Talent dice |
+| Plain | nothing missing | always does something | Sword (Gold), Shield (Heal); all Talent dice |
+| Steady | 6 | nearly always does something | Dagger (Pierce), Staff (Magic) |
 | Wild | 1, 2, 3 | misses, or hits big | Battle Axe (Splash), Tower Shield (Attack) |
 
-Bigger dice keep every number they had and add bigger ones. Weapons and talent dice start at d6; the other dice start at d4. **Metal** decides how many numbers carry the symbol: Bronze the top one, Silver the top half, Gold every number (the top one twice).
-
-- **Lanes:** a weapon and the hand below it work together. Attack weapons hit, shields block. A blank leaves only the hand.
-- **The white dice** wear their number large. What it does depends on the part:
-  - **Hands are pure strength.** The number goes to the weapon in that hand, in the weapon's own colour. Empty, the left hand is red (Attack) and the right hand is blue (Shields). Put a red weapon on the right and that hand turns red.
-  - **Head and feet** are for lining up three the same. They also pay their number in its symbol, and the symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce.
-- **Heart:** pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the head and feet; 5 is blue and 6 is red. It **adds its number to every die that matches it**: a gold 4 adds 4 to each die showing gold; a red 6 adds 6 to the sword and 6 to the hand under it
 - **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more.
 - **Two powers are always yours**, as in the original. They take no card and no place, and each costs 2 magic. **Heal** gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.
 - **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight. Blanks never match.
@@ -37,9 +37,11 @@ Bigger dice keep every number they had and add bigger ones. Weapons and talent d
 You should know what a die does before you know what it rolled. The dice are the solid ones from QuestDice RPG, drawn the same way, and four rules hold everywhere (dice, cards, totals, how to play). Anything new follows them.
 
 1. **One symbol, one colour, everywhere:** Attack red burst, Shields blue shield, Pierce orange arrow, Splash pink fork, Heal green plus, Magic purple triangle, Gold yellow disc.
-2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. Only a weapon carries a second, smaller symbol, and only because it pays something different. What the heart adds is written on the dice it adds to. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
+2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. An enchanted weapon carries a second, smaller symbol, only because it pays something different. What a hand adds is written between it and its weapon; what the heart adds is written on the dice it adds to. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
 3. **What belongs together is joined on the board:** a red line across for three the same, a blue line down, a gold glow for a straight, a tinted lane for a weapon and its hand.
 4. **A card never has only a name.** It says what it does in one plain sentence (`how` in `js/data.js`), then the amounts. The first tap on a new power in a fight opens its card instead of using it.
+
+5. **Teach with the player's own dice.** After the first roll of a new player's first fight, five short cards light up the dice they are about: the white dice, the hands, the head and feet, the heart, then rerolls. The sums on them are the real ones on the board. It comes by itself once (`prefs.guide`), can be skipped, and is always in the menu as "Explain this roll".
 
 A die chosen for a reroll turns its whole square bright, with a badge. Nothing else on the board is that bright.
 

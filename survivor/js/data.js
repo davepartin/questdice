@@ -1,9 +1,8 @@
 // QuestDice Survivor: every number in the game. No DOM. The rules that read these are in engine.js.
 //
-// THE DICE RULE (Dave): every die is a normal die, 1 up to its size. A weapon is different only in which numbers it NEVER has, at any
-// size, and in the symbol it carries. The missing numbers always add up to 6 (6, or 2+4, or 1+2+3), so at any size every weapon is worth
-// exactly the same points and none is simply better: steady ones miss once, wild ones miss often and hit big. Because the missing
-// numbers never change, a bigger die keeps every number it had and adds bigger ones. (Weapons and talent dice start at d6.)
+// THE DICE RULE (Dave): every die is a normal die, 1 up to its size, and every new one starts as a d4. You begin with four white dice that are
+// all the same, a red sword, a blue shield and the heart. Later in a run weapons can be enchanted (a symbol on some of their numbers), and
+// special weapons turn up: each has numbers it NEVER rolls, at any size, always adding up to 6, and a stronger symbol to make up for it.
 
 export const SLOTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
 export const SLOT_NAME = { NW: 'Left weapon', N: 'Head', NE: 'Right weapon', W: 'Left hand', C: 'Heart', E: 'Right hand', SW: 'Left talent', S: 'Feet', SE: 'Right talent' };
@@ -11,11 +10,11 @@ export const ROLE = { NW: 'weapon', NE: 'weapon', N: 'body', S: 'body', W: 'hand
 export const LANES = [{ key: 'L', weapon: 'NW', hand: 'W' }, { key: 'R', weapon: 'NE', hand: 'E' }];
 export const SIZES = [4, 6, 8, 10];
 
-// Which numbers are blank, by temper, at every size.
-export const BLANKS = { steady: [6], balanced: [2, 4], wild: [1, 2, 3] };
-export const WEAPON_SIZE = 6; // the size of a new weapon in an empty hand
-export const TEMPER_NAME = { steady: 'Steady', balanced: 'Balanced', wild: 'Wild' };
-export const TEMPER_TEXT = { steady: 'Never a 6. It nearly always does something.', balanced: 'Never a 2 or a 4. Some of each.', wild: 'Never a 1, 2 or 3. It misses, or it hits big.' };
+// Which numbers are blank, by temper, at every size. Plain dice have none.
+export const BLANKS = { plain: [], steady: [6], balanced: [2, 4], wild: [1, 2, 3] };
+export const WEAPON_SIZE = 4; // the size of a new weapon in an empty hand
+export const TEMPER_NAME = { plain: 'Plain', steady: 'Steady', balanced: 'Balanced', wild: 'Wild' };
+export const TEMPER_TEXT = { plain: 'Every number counts.', steady: 'Never a 6. It nearly always does something.', balanced: 'Never a 2 or a 4. Some of each.', wild: 'Never a 1, 2 or 3. It misses, or it hits big.' };
 
 // The symbols, in one place, in the original game's colours (css/base.css has the same seven). Everything a die or a card can pay is one of these.
 export const SYMS = {
@@ -28,38 +27,41 @@ export const SYMS = {
   splash: { name: 'Splash', color: '#ff4fb8', how: 'Hurts every other monster.' },
 };
 
-// Weapons. job: what the lane does (atk or block). A weapon's symbol sits on its top number (Bronze), its top half (Silver), or every
-// number it has, with the top one counting double (Gold). `per` is what one symbol pays.
+// Weapons. job: what the lane does (atk or block). A Basic weapon (metal -1) is only a red or a blue die. Enchanting puts its symbol on its
+// top number (Bronze), its top half (Silver), or every number it has, the top one counting double (Gold). `per` is what one symbol pays.
 export const METALS = ['Bronze', 'Silver', 'Gold'];
+export const BASIC = -1;
+export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 export const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', temper: 'balanced', sym: 'gold', per: 6, art: 'sword', line: 'A bit of everything, and it pays.' },
-  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 3, art: 'dagger', line: 'Small and sure. Slips past armor.' },
-  axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 4, art: 'axe', line: 'Miss, or hit like a falling tree.' },
-  staff: { name: 'Staff', job: 'atk', temper: 'steady', sym: 'magic', per: 2, art: 'staff', line: 'Feeds your powers.' },
-  shield: { name: 'Round Shield', job: 'block', temper: 'steady', sym: 'heal', per: 3, art: 'shield', line: 'Holds the line and patches you up.' },
-  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'atk', per: 4, art: 'tower', line: 'A wall, or nothing. Bashes back.' },
+  sword: { name: 'Sword', job: 'atk', temper: 'plain', sym: 'gold', per: 7, art: 'sword', line: 'A plain red die. Every number is Attack.' },
+  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 5, art: 'dagger', line: 'Small and sure. Slips past armor.' },
+  axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 9, art: 'axe', line: 'Miss, or hit like a falling tree.' },
+  staff: { name: 'Staff', job: 'atk', temper: 'steady', sym: 'magic', per: 4, art: 'staff', line: 'Feeds your powers.' },
+  shield: { name: 'Shield', job: 'block', temper: 'plain', sym: 'heal', per: 3, art: 'shield', line: 'A plain blue die. Every number is Shields.' },
+  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'atk', per: 7, art: 'tower', line: 'A wall, or nothing. Bashes back.' },
 };
 
-// Talent dice (the bottom corners): a normal die that pays its number in one symbol. Balanced blanks. Basic, Better and Best give these sizes.
-export const TALENT_TEMPER = 'balanced';
-export const TALENT_SIZE = [6, 8, 10];
+// Talent dice (the bottom corners): a normal die that pays its number in one symbol. Basic, Better and Best give these sizes.
+export const TALENT_TEMPER = 'plain';
+export const TALENT_SIZE = [4, 6, 8];
 export const TALENTS = {
   magic: { name: 'Magic Die', sym: 'magic' }, gold: { name: 'Gold Die', sym: 'gold' }, heal: { name: 'Healing Die', sym: 'heal' },
   atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },
 };
 
-// The white dice (Dave's rule).
-//   Hands are pure strength: the number goes to the weapon in that hand, in the weapon's own colour. Empty, the left hand hits and the right hand shields.
-//   Head and feet help you line up three the same, and pay their number in its symbol. The symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce...
+// The white dice (Dave's rule): the same die in all four places. Its symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health,
+// 6 pierce, 7 magic, 8 gold... Only the place changes what it does.
+//   Head and feet pay their number in its symbol.
+//   Hands add their number to the weapon above them. Their symbol waits for the heart.
 export const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
-export const BODY = ['N', 'S'];
-export const EMPTY_HAND = { W: 'atk', E: 'block' };
-export const holdsOf = (dice, slot) => { const L = LANES.find((x) => x.hand === slot); const w = L && dice[L.weapon]; return !L ? undefined : w ? WEAPONS[w.weapon].job : EMPTY_HAND[slot]; };
-export const bodySym = (slot, v, holds = EMPTY_HAND[slot]) => (EMPTY_HAND[slot] ? holds : CYCLE[(v - 1) % CYCLE.length]);
-const HELPS = 'Helps line up three the same, and pays its number in its symbol. A matching heart adds more.';
-export const BODY_HOW = { N: HELPS, W: 'Pure strength. It adds to the weapon in this hand.', E: 'Pure strength. It adds to the weapon in this hand.', S: HELPS };
-// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the head and feet; 5 is blue and 6 is red, for the hands and the weapons.
-// It adds its number to every die that shows its symbol or colour. By heart level, `plus` more each time.
+export const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
+export const WHITE = ['N', 'W', 'E', 'S']; export const BODY = ['N', 'S'];
+export const EMPTY_HAND = { W: 'atk', E: 'block' }; // only in runs saved before everyone started with a shield
+export const strengthOf = (dice, L) => (dice[L.weapon] ? WEAPONS[dice[L.weapon].weapon].job : EMPTY_HAND[L.hand]); // what a hand adds to
+const ADDS = 'A hand adds its number to the weapon above it.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
+export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
+// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it adds its number to every one that matches,
+// in all four places. Its 5 is blue and adds to a blue weapon; its 6 is red and adds to a red one. By heart level, `plus` more each time.
 export const HEART = [null, { plus: 0 }, { plus: 2 }, { plus: 4 }];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
@@ -67,7 +69,7 @@ export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
 // spring: magic that comes back every turn, whatever you roll
-export const HERO = { hp: 50, magic: 5, maxMagic: 10, spring: 3, gold: 0, weapon: 'sword', power: 'cleave' };
+export const HERO = { hp: 50, magic: 5, maxMagic: 10, spring: 3, gold: 0, weapons: { NW: 'sword', NE: 'shield' }, power: 'cleave' };
 export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
 // Powers cost magic, once each a turn, after you roll. Three sizes: Basic, Better, Best. how: what it does for you, in one plain sentence.
@@ -99,11 +101,11 @@ export const BOONS = {
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
   purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
-  heart: { name: 'Lion Heart', how: 'The heart adds its number to every die of its color. Now it adds 2 more.', steps: [1], text: () => '+2 to all your heart adds', max: 2 },
+  heart: { name: 'Lion Heart', how: 'The heart adds its number to every die that matches it. Now it adds 2 more.', steps: [1], text: () => '+2 to all your heart adds', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
-export const DECKS = { dice: { name: 'Dice', text: 'A new die, a bigger die, or a weapon' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
+export const DECKS = { dice: { name: 'Dice', text: 'A bigger die, a new die, or a better weapon' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
 export const STEP_NAME = ['Basic', 'Better', 'Best'];
 export const PRICE = [0, 30, 70];
 export const OFFER = 3; // cards dealt from the deck you choose
@@ -117,6 +119,7 @@ export const RUN = {
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   levelAt: [1, 7, 13, 19], // the round each monster deck opens
   meaner: { from: 6, every: 4, late: 22 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
+  enchantAt: 7,      // before this round a Dice card is only ever a bigger die or a new one
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
 export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15 };
@@ -142,41 +145,41 @@ export const TRAITS = {
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
 const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
 export const MONSTERS = Object.fromEntries([
-  m('goblin', 'Goblin Skulker', 1, 66, 4, 1, 7, { thief: 6 }),
-  m('wolf', 'Dire Wolf', 1, 66, 4, 0, 7, { howl: 2 }),
-  m('cultist', 'Ember Mage', 1, 56, 4, 0, 8, { pierce: 1 }),
-  m('shieldbearer', 'Shieldbearer', 1, 77, 4, 1, 8, { taunt: 1 }),
-  m('hedgeboar', 'Razorback', 1, 68, 4, 0, 7, { rage: 1 }),
-  m('magpies', 'Magpie Gang', 1, 66, 6, 0, 5, { bounty: 15 }),
-  m('wisp', 'Will-o’-the-Wisp', 1, 51, 6, 0, 8, { fade: 1 }),
-  m('puffball', 'Puffball', 1, 62, 4, 0, 7, { regrow: 4 }),
+  m('goblin', 'Goblin Skulker', 1, 60, 4, 1, 7, { thief: 6 }),
+  m('wolf', 'Dire Wolf', 1, 60, 4, 0, 7, { howl: 2 }),
+  m('cultist', 'Ember Mage', 1, 51, 4, 0, 8, { pierce: 1 }),
+  m('shieldbearer', 'Shieldbearer', 1, 70, 4, 1, 8, { taunt: 1 }),
+  m('hedgeboar', 'Razorback', 1, 62, 4, 0, 7, { rage: 1 }),
+  m('magpies', 'Magpie Gang', 1, 60, 6, 0, 5, { bounty: 15 }),
+  m('wisp', 'Will-o’-the-Wisp', 1, 46, 6, 0, 8, { fade: 1 }),
+  m('puffball', 'Puffball', 1, 56, 4, 0, 7, { regrow: 4 }),
 
-  m('skeleton', 'Bone Soldier', 2, 84, 6, 1, 10, { armour: 4 }),
-  m('spider', 'Crypt Spider', 2, 107, 6, 1, 10, { web: 1 }),
-  m('wraith', 'Wraith', 2, 98, 6, 2, 11, { drain: 3 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 104, 6, 1, 11, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 110, 6, 3, 10, { thief: 10 }),
-  m('dirgesinger', 'Dirge Singer', 2, 98, 6, 1, 11, { howl: 4 }),
-  m('cinderling', 'Cinderling', 2, 98, 6, 1, 11, { thorns: 2 }),
-  m('nightblade', 'The Nightblade', 2, 94, 6, 0, 12, { pierce: 1 }),
-  m('foxrogue', 'Sir Reginald Brush', 2, 106, 8, 0, 7, { bounty: 25 }),
-  m('hivedrone', 'Glass-Hive Stinger', 2, 87, 6, 1, 11, { rage: 1 }),
+  m('skeleton', 'Bone Soldier', 2, 76, 6, 1, 10, { armour: 4 }),
+  m('spider', 'Crypt Spider', 2, 97, 6, 1, 10, { web: 1 }),
+  m('wraith', 'Wraith', 2, 89, 6, 2, 11, { drain: 3 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 95, 6, 1, 11, { slam: 1 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 100, 6, 3, 10, { thief: 10 }),
+  m('dirgesinger', 'Dirge Singer', 2, 89, 6, 1, 11, { howl: 4 }),
+  m('cinderling', 'Cinderling', 2, 89, 6, 1, 11, { thorns: 2 }),
+  m('nightblade', 'The Nightblade', 2, 86, 6, 0, 12, { pierce: 1 }),
+  m('foxrogue', 'Sir Reginald Brush', 2, 96, 8, 0, 7, { bounty: 25 }),
+  m('hivedrone', 'Glass-Hive Stinger', 2, 79, 6, 1, 11, { rage: 1 }),
 
-  m('ogre', 'Hill Ogre', 3, 155, 10, 1, 18, { slam: 1 }),
-  m('treant', 'The Wrath-Oak', 3, 150, 8, 2, 18, { regrow: 8 }),
-  m('ironwarden', 'Ironclad Warden', 3, 131, 8, 2, 18, { armour: 8 }),
-  m('direbear', 'Gravelhide, the Dire Bear', 3, 141, 8, 2, 18, { rage: 2 }),
-  m('yeti', 'Big Muriel', 3, 174, 8, 3, 18, { taunt: 1 }),
-  m('bonewarden', 'Bone Warden', 3, 146, 8, 2, 20, { call: 1 }, 'skeleton'),
-  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 141, 8, 0, 20, { pierce: 1 }),
-  m('lampsnuffer', 'The Lamp-Snuffer', 3, 160, 8, 4, 18, { drain: 5 }),
+  m('ogre', 'Hill Ogre', 3, 141, 10, 1, 18, { slam: 1 }),
+  m('treant', 'The Wrath-Oak', 3, 137, 8, 2, 18, { regrow: 8 }),
+  m('ironwarden', 'Ironclad Warden', 3, 119, 8, 2, 18, { armour: 8 }),
+  m('direbear', 'Gravelhide, the Dire Bear', 3, 128, 8, 2, 18, { rage: 2 }),
+  m('yeti', 'Big Muriel', 3, 158, 8, 3, 18, { taunt: 1 }),
+  m('bonewarden', 'Bone Warden', 3, 133, 8, 2, 20, { call: 1 }, 'skeleton'),
+  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 128, 8, 0, 20, { pierce: 1 }),
+  m('lampsnuffer', 'The Lamp-Snuffer', 3, 146, 8, 4, 18, { drain: 5 }),
 
-  m('goblinking', 'The Goblin King', 4, 293, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 293, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 257, 10, 1, 36, { armour: 8, slam: 1 }),
-  m('silkwood', 'The Grave-Silk Matriarch', 4, 293, 10, 3, 36, { web: 1, regrow: 12 }),
-  m('hivequeen', 'The Glass-Hive Queen', 4, 262, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 283, 10, 1, 40, { pierce: 1, thorns: 3 }),
-  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 283, 10, 2, 36, { howl: 4, rage: 2 }),
-  m('lich', 'The Hollow Lich', 4, 303, 10, 6, 36, { drain: 6, fade: 1 }),
+  m('goblinking', 'The Goblin King', 4, 267, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 267, 10, 6, 36, { howl: 6, thief: 20 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 234, 10, 1, 36, { armour: 8, slam: 1 }),
+  m('silkwood', 'The Grave-Silk Matriarch', 4, 267, 10, 3, 36, { web: 1, regrow: 12 }),
+  m('hivequeen', 'The Glass-Hive Queen', 4, 238, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
+  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 258, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 258, 10, 2, 36, { howl: 4, rage: 2 }),
+  m('lich', 'The Hollow Lich', 4, 276, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));

@@ -32,7 +32,7 @@ const A = '../assets/';
 export const foeArt = (id) => `${A}miniatures/${id}.webp`;
 export const heroArt = (look = 'knight-blue') => `${A}miniatures/${look}.webp`;
 export const HERO_LOOKS = ['knight-blue', 'knight-crimson', 'knight-green', 'knight'];
-export const weaponArt = (id, metal = 0) => (id === 'staff' ? `${A}cards/weapons/staff-wide.webp` : `${A}cards/weapons/${WEAPONS[id].art}-${METALS[metal].toLowerCase()}-512.webp`); // the staff picture is wide (960 x 420) with its own dark background
+export const weaponArt = (id, metal = 0) => (id === 'staff' ? `${A}cards/weapons/staff-wide.webp` : `${A}cards/weapons/${WEAPONS[id].art}-${METALS[Math.max(0, metal)].toLowerCase()}-512.webp`); // the staff picture is wide (960 x 420) with its own dark background
 export const powerArt = (id) => `${A}cards/magic/${POWERS[id].art}.webp`;
 export const bgArt = (name) => `${A}bg/${name}.webp`;
 

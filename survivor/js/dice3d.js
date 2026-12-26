@@ -28,10 +28,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // ------------------------------------------------------------------ painting the faces
 const INK = '#0b0709'; const paths = new Map(); const pathOf = (sym) => { if (!paths.has(sym)) paths.set(sym, new Path2D(ICON[sym])); return paths.get(sym); };
 const TRIM = { 0: ['#ffd2a8', '#c97f45', '#6e3a17'], 1: ['#ffffff', '#c3cedf', '#5f6b84'], 2: ['#fff3b0', '#f5bd35', '#8a5806'] }; // bronze, silver, gold
+const PLAIN = { atk: ['#ffa49c', '#d92f3c', '#6b0f19'], block: ['#a9d2ff', '#3f86e6', '#143a75'] }; // a Basic weapon is one colour all over
 const mix = (a, b, t) => `#${[1, 3, 5].map((i) => { const x = parseInt(a.slice(i, i + 2), 16); return Math.round(x + (parseInt(b.slice(i, i + 2), 16) - x) * t).toString(16).padStart(2, '0'); }).join('')}`;
 function lookOf(spec) {
-  if (spec.mat === 'atk') return { core: '#9a1a25', mid: '#7a111b', edge: '#3a070c', trim: TRIM[spec.metal || 0], off: ['#2b1518', '#1d0e11'], mark: '#5d2a30' };
-  if (spec.mat === 'block') return { core: '#1f52a3', mid: '#173f80', edge: '#0a1d40', trim: TRIM[spec.metal || 0], off: ['#161f30', '#0e1522'], mark: '#33496e' };
+  if (spec.mat === 'atk') return { core: '#9a1a25', mid: '#7a111b', edge: '#3a070c', trim: TRIM[spec.metal || 0] || PLAIN.atk, off: ['#2b1518', '#1d0e11'], mark: '#5d2a30' };
+  if (spec.mat === 'block') return { core: '#1f52a3', mid: '#173f80', edge: '#0a1d40', trim: TRIM[spec.metal || 0] || PLAIN.block, off: ['#161f30', '#0e1522'], mark: '#33496e' };
   if (spec.mat === 'heart') return { core: '#1b1d27', mid: '#0f1118', edge: '#05060a', trim: ['#fff0b8', '#efb93f', '#8a5a10'] };
   if (spec.mat === 'talent') { const c = SYMS[spec.tint].color; const k = spec.tint === 'gold' ? 0.62 : 0.54; return { core: mix(c, '#0a0610', k), mid: mix(c, '#0a0610', k + 0.12), edge: mix(c, '#000000', 0.88), trim: [mix(c, '#ffffff', 0.8), mix(c, '#ffffff', 0.32), mix(c, '#000000', 0.5)], off: [mix(c, '#07060b', 0.84), mix(c, '#07060b', 0.9)], mark: mix(c, '#07060b', 0.62) }; }
   if (spec.mat === 'foe') return { core: '#6d7690', mid: '#555d76', edge: '#262b3c', trim: ['#e3e8f2', '#97a1b8', '#3f465b'] };
@@ -49,10 +50,10 @@ function digits(g, txt, x, y, high, { ink = false, edge = 0, fill = ink ? INK : 
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03, splash: 0.02 };
 // The places on each shape, in radii of the circle that fits inside the face: [across, down, size]
 const PLACE = {
-  4: { big: [0, 1.6], num: 0.84, numUp: [0, -0.32, 0.86], bit: [0.4, 0.72], ink: [0, -0.56, 1], pay: [0.4, 0.76], hand: [-0.1, 1.3] },
-  6: { big: [0, 1.6], num: 1.02, numUp: [0, -0.27, 0.98], bit: [0.5, 0.68], ink: [0, -0.4, 0.88], pay: [0.47, 0.78], hand: [0, 1.36] },
-  8: { big: [0, 1.7], num: 0.9, numUp: [0, -0.32, 0.9], bit: [0.44, 0.78], ink: [0, -0.57, 1], pay: [0.4, 0.8], hand: [-0.12, 1.34] },
-  10: { big: [0, 1.72], num: 0.98, numUp: [0, -0.3, 0.96], bit: [0.5, 0.78], ink: [0, -0.57, 0.98], pay: [0.4, 0.8], hand: [-0.1, 1.3] },
+  4: { big: [0, 1.6], num: 0.84, numUp: [0, -0.32, 0.86], bit: [0.4, 0.72], ink: [0, -0.56, 1], pay: [0.4, 0.76] },
+  6: { big: [0, 1.6], num: 1.02, numUp: [0, -0.27, 0.98], bit: [0.5, 0.68], ink: [0, -0.4, 0.88], pay: [0.47, 0.78] },
+  8: { big: [0, 1.7], num: 0.9, numUp: [0, -0.32, 0.9], bit: [0.44, 0.78], ink: [0, -0.57, 1], pay: [0.4, 0.8] },
+  10: { big: [0, 1.72], num: 0.98, numUp: [0, -0.3, 0.96], bit: [0.5, 0.78], ink: [0, -0.57, 0.98], pay: [0.4, 0.8] },
 };
 // Where the big symbol stands: [down, size], in the same measure. Each is as large as it can be with its black line whole, clear of the metal rim.
 const LINE = 0.085; const FIT = {
@@ -81,7 +82,6 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
     const [nx, ny, nh] = bits.length ? px(at.numUp) : [0, y + k * (SEAT[f.big] || 0) * 0.85, at.num * R]; digits(g, txt, nx, ny, txt.length > 1 ? nh * 0.86 : nh, { edge });
     bits.forEach(([sym, n], i) => { const [by, bk] = px(at.bit); badge(sym, n, (i - (bits.length - 1) / 2) * bk * 1.1, by, bk); });
   } else if (spec.mat === 'foe') { digits(g, txt, 0, 0, at.num * R, { edge }); } else {
-    if (f.tone) { digits(g, txt, 0, at.hand[0] * R, at.hand[1] * R * (txt.length > 1 ? 0.86 : 1), { edge: Math.max(2, R * LINE) * 0.8, fill: SYMS[f.tone].color }); return; } // a hand: all strength, in the colour of what it adds to
     const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, (bits.length ? k : k * 1.3) * (txt.length > 1 ? 0.92 : 1), { ink: true });
     if (bits.length) { const [by, bk] = px(at.pay); const [sym, n] = bits[0]; symbol(g, sym, 0, by, bk, { edge: Math.max(2, R * LINE) * 0.8 }); if (n != null) badge(sym, n, 0, by, bk); }
   }

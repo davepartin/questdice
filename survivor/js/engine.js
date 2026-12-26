@@ -4,7 +4,7 @@
 //   const s = newRun({ name, look, seed })
 //   s.phase: 'roll' -> roll(s) -> 'shape' -> reroll / usePower / setTarget -> lockIn(s) -> 'deck' (an upgrade is waiting) or 'roll' -> ... -> 'over'
 //   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
-import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, BLANKS, WEAPONS, TALENTS, TALENT_TEMPER, TALENT_SIZE, WEAPON_SIZE, BODY, bodySym, holdsOf, HEART, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, SCORE, MONSTERS, METALS } from './data.js';
+import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, BLANKS, WEAPONS, TALENTS, TALENT_TEMPER, TALENT_SIZE, WEAPON_SIZE, BASIC, WHITE, BODY, whiteSym, strengthOf, HEART, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, SCORE, MONSTERS, METALS } from './data.js';
 
 export const VERSION = 1;
 
@@ -14,12 +14,13 @@ const die = (s, n) => 1 + Math.floor(rand(s) * n);
 function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ------------------------------------------------------------------ a new run
+const basicWeapon = (k) => ({ size: WEAPON_SIZE, weapon: HERO.weapons[k], metal: BASIC });
 export function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
   const s = {
     v: VERSION, id: `${seed.toString(36)}-${Date.now().toString(36)}`, name, look, seed, rng: seed | 0, phase: 'roll',
     turn: 1, round: 0, clock: RUN.clock, hp: HERO.hp, maxHp: HERO.hp, magic: HERO.magic, maxMagic: HERO.maxMagic, gold: HERO.gold, score: 0,
     // the dice on your body; a slot that is not here is still empty
-    dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 }, NW: { size: WEAPON_SIZE, weapon: HERO.weapon, metal: 0 } },
+    dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 }, NW: basicWeapon('NW'), NE: basicWeapon('NE') },
     heart: 1, powers: [{ id: HERO.power, lv: 0 }], boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
     board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
     foes: [], uid: 0, decks: [[], [], [], []], next: null, picks: [], offer: null, killer: null,
@@ -59,6 +60,7 @@ export function setTarget(s, uid) { const f = s.foes.find((x) => x.uid === uid &
 
 export const springOf = (s) => HERO.spring + s.spring; // magic that comes back every turn
 function startTurn(s) {
+  s.dice.NE ||= basicWeapon('NE'); // a run saved before everyone started with a shield picks one up here
   s.board = null; s.used = []; s.mods = {}; s.freeLeft = ROLLS.free + s.quick; s.paidLeft = ROLLS.paid;
   for (const f of s.foes) f.roll = die(s, f.die);
   const webs = s.foes.filter((f) => f.traits.web).length; const slots = shuffle(s, slotsOn(s)); s.webbed = webs ? slots.slice(0, webs) : null;
@@ -79,13 +81,11 @@ function makeFaces(d) {
   if (d.weapon) {
     const live = faces.filter((f) => !f.blank); const metal = d.metal || 0;
     const n = metal >= 2 ? live.length : metal === 1 ? Math.ceil(live.length / 2) : 1;
-    live.slice(-n).forEach((f, i, a) => { f.sym = WEAPONS[d.weapon].sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; });
+    if (metal >= 0) live.slice(-n).forEach((f, i, a) => { f.sym = WEAPONS[d.weapon].sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; });
   }
   return faces;
 }
 export const faceAt = (d, v) => facesOf(d)[v - 1];
-// A die as it looks where it is worn: a hand's colours go with what that hand holds
-export const dieAt = (dice, k) => { const holds = holdsOf(dice, k); return holds && dice[k] ? { ...dice[k], holds } : dice[k]; };
 export function roll(s) {
   if (s.phase !== 'roll') return false;
   s.board = {}; for (const k of slotsOn(s)) s.board[k] = die(s, s.dice[k].size);
@@ -111,12 +111,11 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   if (!board) return { ...T, all: 0, from, lanes, combos };
   const num = (k) => { const d = s.dice[k]; const v = board[k]; return !d || !v || ((d.weapon || d.talent) && facesOf(d)[v - 1].blank) ? 0 : v; }; // a blank is not a number
   const shown = {}; const show = (sym, slot) => (shown[sym] ||= []).push(slot); // which dice show which colour: what the heart can add to
-  for (const k of BODY) if (board[k]) { const sym = bodySym(k, board[k]); add(sym, board[k], k, 'number'); show(sym, k); }
+  for (const k of WHITE) if (board[k]) { const sym = whiteSym(board[k]); show(sym, k); if (BODY.includes(k)) add(sym, board[k], k, 'number'); }
   for (const L of LANES) {
-    const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const holds = holdsOf(s.dice, L.hand); const sym = bodySym(L.hand, hand, holds);
-    add(sym, hand, L.hand, 'strength'); show(sym, L.hand); if (!d) { lanes.push({ key: L.key, job: sym, bare: true }); continue; }
-    const W = WEAPONS[d.weapon]; const f = faceAt(d, board[L.weapon]); lanes.push({ key: L.key, job: W.job, blank: f.blank }); if (f.blank) continue;
-    add(W.job, f.n, L.weapon, 'weapon'); show(W.job, L.weapon); if (f.sym) { add(f.sym, f.count * W.per, L.weapon, 'symbol'); show(f.sym, L.weapon); }
+    const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L); add(job, hand, L.hand, 'strength');
+    const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d, blank: !!f?.blank }); if (!f || f.blank) continue;
+    add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.count * WEAPONS[d.weapon].per, L.weapon, 'symbol'); show(f.sym, L.weapon); }
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
   if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, board.C + HEART[s.heart].plus, k, 'heart'); }
@@ -224,11 +223,11 @@ export function cardPool(s, deck) {
   const out = [];
   if (deck === 'dice') {
     for (const k of SLOTS) { const d = s.dice[k]; if (!d || k === 'C') continue; const room = SIZES.length - 1 - SIZES.indexOf(d.size); if (room > 0) out.push({ key: `grow:${k}`, kind: 'grow', slot: k, w: 1, steps: Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(d.size, i + 1) })) }); }
-    const free = ['NW', 'NE'].filter((k) => !s.dice[k]);
-    for (const id of Object.keys(WEAPONS)) {
+    const free = ['NW', 'NE'].filter((k) => !s.dice[k]); const metalAt = (k) => Math.max(0, s.dice[k].metal || 0); // a special weapon is never plainer than Bronze
+    if (s.round >= RUN.enchantAt || free.length) for (const id of Object.keys(WEAPONS)) {
       const held = ['NW', 'NE'].filter((k) => s.dice[k]?.weapon === id);
       if (held.length) { const k = held.sort((a, b) => (s.dice[a].metal || 0) - (s.dice[b].metal || 0))[0]; const m0 = s.dice[k].metal || 0; if (m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); }
-      else { const from = free.length ? 0 : Math.min(...['NW', 'NE'].map((k) => s.dice[k].metal || 0)); out.push({ key: `weapon:${id}`, kind: 'weapon', id, w: free.length ? 1.2 : 0.8, needsSide: !free.length, slot: free[0] || null, steps: METALS.slice(from).map((_, i) => ({ metal: from + i })) }); }
+      else { const from = free.length ? 0 : Math.min(...['NW', 'NE'].map(metalAt)); out.push({ key: `weapon:${id}`, kind: 'weapon', id, w: free.length ? 1.2 : 0.8, needsSide: !free.length, slot: free[0] || null, steps: METALS.slice(from).map((_, i) => ({ metal: from + i })) }); }
     }
     const corner = ['SW', 'SE'].find((k) => !s.dice[k]);
     if (corner) for (const id of Object.keys(TALENTS)) if (!['SW', 'SE'].some((k) => s.dice[k]?.talent === id)) out.push({ key: `talent:${id}`, kind: 'talent', id, slot: corner, w: 0.8, steps: TALENT_SIZE.map((size) => ({ size })) });
@@ -252,7 +251,7 @@ export function chooseDeck(s, deck) {
 export const weaponSize = (s, side) => s.dice[side]?.size || WEAPON_SIZE; // the size a new weapon will have on that side
 // The weapon you would hold after taking weapon card `c` at this step on this side. A new weapon keeps the size and the metal of the one it
 // replaces, so changing your style costs nothing; Better and Best raise the metal one or two. null: that side is already too fine for this step.
-export function weaponAfter(s, c, step, side) { const k = c.needsSide ? side : c.slot; const metal = (s.dice[k]?.metal || 0) + step; return metal < METALS.length ? { size: weaponSize(s, k), weapon: c.id, metal } : null; }
+export function weaponAfter(s, c, step, side) { const k = c.needsSide ? side : c.slot; const metal = Math.max(0, s.dice[k]?.metal || 0) + step; return metal < METALS.length ? { size: weaponSize(s, k), weapon: c.id, metal } : null; }
 export const priceOf = (step) => PRICE[step];
 export function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || ['NW', 'NE'].includes(side)) && (c.kind !== 'weapon' || !!weaponAfter(s, c, step, side)); }
 export function takeCard(s, i, step = 0, side = null) {

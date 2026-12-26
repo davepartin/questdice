@@ -2,7 +2,7 @@
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
 import { h, icon, amount, foeArt, heroArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './engine.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, RUN, ROLLS, STEP_NAME } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, HEART_SYM, whiteSym, strengthOf, TRIPLE, RUN, ROLLS, STEP_NAME } from './data.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
 import { loadPrefs, savePrefs } from './store.js';
@@ -147,11 +147,11 @@ export function mountBattle(root, ctx) {
   }
 
   // ---------------------------------------------------------------- the dice
-  const dieKey = (d) => (d ? `${d.size}|${d.weapon || ''}|${d.talent || ''}|${d.metal || 0}|${d.holds || ''}` : '');
+  const dieKey = (d) => (d ? `${d.size}|${d.weapon || ''}|${d.talent || ''}|${d.metal || 0}` : '');
   const badge = () => h('b.bt-again', icon('reroll')); const WEBBED = '<path d="M100 2C78 6 66 12 58 28M100 34C88 34 78 32 58 28M66 2C66 14 64 20 58 28M100 2 44 58M100 2 34 24M100 2 78 66M34 24Q46 40 44 58M44 58Q60 56 78 66M34 24 20 6M78 66 98 82"/>';
   function buildBoard() {
     for (const k of SLOTS) {
-      const d = E.dieAt(run.dice, k); let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` }), h('span.bt-gift')) }; c.gift = c.top.lastChild; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
+      const d = run.dice[k]; let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` }), h('span.bt-gift'), h('b.bt-str')) }; c.str = c.top.lastChild; c.gift = c.str.previousSibling; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
       const key = tray ? dieKey(d) : `${dieKey(d)}|${px}`; if (c.key === key) continue; const grew = c.key && c.px === px; c.key = key; c.px = px; const v = V.board?.[k] ?? c.val ?? null; c.val = v;
       if (tray) { const spec = d ? specOf(d, k) : null; const show = d && v <= d.size ? v : null; tray.put(k, spec, show); c.die = d ? { setValue: (n) => n && tray.show(k, n) } : null; } else c.die = d ? dieEl(d, V.board?.[k] ?? null, { px, slot: k }) : null;
       c.el.replaceChildren(...(!d ? [h('span.sock', ROLE[k] === 'weapon' ? icon('atk') : ROLE[k] === 'talent' ? icon('magic') : null)] : tray ? [] : [c.die]));
@@ -182,10 +182,12 @@ export function mountBattle(root, ctx) {
       const more = T?.from.filter((x) => x.why === 'heart' && x.slot === k) || []; const tag = more.map((x) => `${x.sym}${x.n}`).join(); if (c.tag !== tag) { c.tag = tag; c.gift.replaceChildren(...more.map((x) => h('b', { class: `c-${x.sym}` }, `+${x.n}`, icon(x.sym)))); if (tag && !busy) pop(c.gift, 1.25); }
       const idle = k === 'C' && !!plan && !lit.length && !T.from.some((x) => x.why === 'heart'); C.toggle('idle', idle); if (tray) tray.idle(k, idle);
       if (tray) tray.lift(k, on); else if (c.die) { c.die.classList.toggle('picked', on); c.die.classList.toggle('glow', lit.length > 0); c.die.style.setProperty('--glow', lit.length ? `var(--${lit[0].sym})` : 'transparent'); }
-      c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(E.dieAt(V.dice, k), k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
+      c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(V.dice[k], k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
     }
     drawWires((T?.combos || []).filter((x) => x.kind === 'triple'));
-    for (const L of LANES) { const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}` : ''}`; }
+    for (const L of LANES) { // what the hand adds is written on its weapon, in the weapon's colour
+      const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}` : ''}`; const s = cells[L.weapon].str; const is = x ? `${x.job}${x.hand}` : ''; if (s.dataset.is !== is) { s.dataset.is = is; s.className = `bt-str${x ? ` on c-${x.job}` : ''}`; s.replaceChildren(...(x ? [`+${x.hand}`, icon(x.job)] : [])); if (x && !busy) pop(s, 1.25); }
+    }
     const words = (T?.combos || []).map((x) => `${x.kind}${x.sym}${x.of || x.length}`).join(); if (combos.dataset.is !== words) { combos.dataset.is = words; const many = T?.combos.length || 0; combos.className = `bt-combos${many > 1 ? ' many' : ''}${many > 2 ? ' lots' : ''}`; combos.replaceChildren(...(T?.combos || []).map((x) => h('span', { class: `c-${x.sym}` }, x.kind === 'triple' ? `Three ${x.of}s` : `${x.length} in a row`, h('b', ` +${x.n}`), icon(x.sym)))); if (words) { play('synergy'); for (const el of combos.children) pop(el, 1.2); } }
     screen.classList.toggle('picking', picks.size > 0);
     for (const k of TOTALS) { const t = tot[k]; const n = T ? T[k] : 0; if (t.n !== n) { t.n = n; t.b.textContent = n; t.el.classList.toggle('long', n > 99); if (T) pop(t.b, 1.4); } t.el.classList.toggle('none', !n); }
@@ -203,7 +205,7 @@ export function mountBattle(root, ctx) {
     const land = Object.fromEntries(slots.map((k) => [k, run.board[k]])); for (const k of slots) cells[k].val = run.board[k]; tray?.dim(false);
     const flat = (k, i) => { const c = cells[k]; c.rolling = true; return Promise.resolve(c.die.tumble(run.board[k], { delay: calm() ? 0 : i * 38, ms: calm() ? 0 : 440 })).then(() => { c.rolling = false; }); };
     const all = !tray ? slots.map(flat) : calm() ? slots.map((k) => tray.show(k, land[k])) : [tray.roll(land, { toss: again })];
-    paintActs(); await Promise.race([Promise.all(all), new Promise((r) => later(3200, r))]); if (dead) return; play('dieSettle'); busy = false; screen.classList.remove('rolling'); armedAt = performance.now() + 260; refresh();
+    paintActs(); await Promise.race([Promise.all(all), new Promise((r) => later(3200, r))]); if (dead) return; play('dieSettle'); busy = false; screen.classList.remove('rolling'); armedAt = performance.now() + 260; refresh(); if (!again && !loadPrefs().guide) guide();
   }
   function doRoll() { if (busy || !E.roll(run)) return; ctx.save(); picks.clear(); sure = false; screen.classList.add('shape'); tumble(E.slotsOn(run)); }
   function doReroll() {
@@ -366,15 +368,16 @@ export function mountBattle(root, ctx) {
   }
   function nextSheet() { if (busy) return; const M = MONSTERS[run.next]; const full = run.foes.length >= RUN.cap; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${M.hp}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : `Comes in ${when}, or at once if you clear the table.`))), full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function dieSheet(k) {
-    const d = E.dieAt(run.dice, k); if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } let text = '';
-    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} ${W.job === 'atk' ? 'Attacks' : 'Shields you'} for its number, and the hand below adds to it. Each small symbol pays ${W.per} ${SYMS[W.sym].name}.`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. It adds its number${HEART[run.heart].plus ? ` and ${HEART[run.heart].plus} more` : ''} to every die that matches it. 1, 2, 3 and 4 match the symbols on your head and feet. 5 matches everything blue, 6 everything red.`;
-    else if (d.holds) { const w = run.dice[LANES.find((L) => L.hand === k).weapon]; const does = d.holds === 'atk' ? 'Attack' : 'Shields'; text = w ? `Pure strength. Its number adds ${does} to your ${WEAPONS[w.weapon].name}.` : `Pure strength. This hand is empty, so its number is ${does}. Give it a weapon and it adds to that instead, in the weapon's color.`; } else text = 'Helps you line up three the same. It also pays its number in its symbol: 1 health, 2 pierce, 3 magic, 4 gold, then round again. When the heart shows the same symbol, it adds its number too.';
-    open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? 'A' : `${SLOT_NAME[k]}, a`} d${d.size}.${d.weapon ? ` ${TEMPER_TEXT[WEAPONS[d.weapon].temper]}` : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
+    const d = run.dice[k]; if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } let text = '';
+    const more = HEART[run.heart].plus ? ` and ${HEART[run.heart].plus} more` : ''; const L = LANES.find((x) => x.hand === k);
+    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} The hand below adds its number to it.${d.metal >= 0 ? ` Each small symbol pays ${W.per} ${SYMS[W.sym].name}.` : ''}`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. It looks for its symbol on your white dice and adds its number${more} to every one that matches. A 5 adds to your blue weapon, a 6 to your red one.`;
+    else if (L) { const w = run.dice[L.weapon]; const v = run.phase === 'shape' && run.board?.[k]; const does = strengthOf(run.dice, L) === 'atk' ? 'Attack' : 'Shields'; text = `A hand adds its number to the weapon above it${w ? `, your ${WEAPONS[w.weapon].name}` : ''}. ${v ? `This ${v} is +${v} ${does}.` : `Every number here is ${does}.`} Its symbol waits for the heart: when they match, you get that too.`; } else text = 'Pays its number in its symbol. When the heart shows the same symbol, it adds its number too.';
+    open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? (k === 'C' ? 'A' : 'A white') : `${SLOT_NAME[k]}, a`} d${d.size}.${d.weapon && WEAPONS[d.weapon].temper !== 'plain' ? ` ${TEMPER_TEXT[WEAPONS[d.weapon].temper]}` : ''}${ROLE[k] === 'body' || ROLE[k] === 'hand' ? ' The same die in all four places.' : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
   function mendSheet() { const i = E.basicInfo(run, 'mend'); open((close) => [h('h2', i.name), h('p.does', h('span.word.s-magic', amount('magic', i.cost), 'Magic'), h('span.word.s-heal', amount('heal', `+${BASICS.mend.heal}`), 'health')), h('p', BASICS.mend.how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapMend(powers.querySelector('.bt-base.mend'), true); } }, 'Heal') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   // Down on the left, up on the right, and under each what it would change
   function heartSheet() {
-    const i = E.basicInfo(run, 'heart'); const now = run.board?.C; const T = now ? E.tally(run) : null; const die = E.dieAt(run.dice, 'C');
+    const i = E.basicInfo(run, 'heart'); const now = run.board?.C; const T = now ? E.tally(run) : null; const die = run.dice['C'];
     const way = (dir, close) => {
       const v = E.heartTo(run, dir); const word = dir > 0 ? 'Up' : 'Down'; if (v == null) return h('div.way.none', h('b', word), h('p', now ? `${now} is the ${dir > 0 ? 'top' : 'lowest'}` : ''));
       const N = E.tally(run, { ...run.board, C: v }); const diff = TOTALS.map((k) => [k, N[k] - T[k]]).filter(([, n]) => n);
@@ -388,10 +391,36 @@ export function mountBattle(root, ctx) {
     if (busy || !plan) return; const T = plan.T; const rows = TOTALS.filter((k) => T[k]).map((k) => { const by = new Map(); for (const x of T.from) if (x.sym === k) { const w = x.why === 'heart' ? 'Heart' : x.slot ? (ROLE[x.slot] === 'weapon' || ROLE[x.slot] === 'talent' ? dieName(run.dice[x.slot], x.slot) : SLOT_NAME[x.slot]) : WHY[x.why] || x.why; by.set(w, (by.get(w) || 0) + x.n); } return h('li', h('i', amount(k, T[k])), h('div', h('b', SYMS[k].name), h('p', [...by].map(([w, n]) => `${w} ${n}`).join(', ')))); });
     open((close) => [h('h2', 'What your dice pay'), h('ul.traits.wide', rows), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
-  function diceSheet() { open((close) => [h('h2', 'My dice'), h('div.mine', E.slotsOn(run).map((k) => { const d = E.dieAt(run.dice, k); const n = dieName(d, k); return h('div', h('p', h('b', n), h('small', `${n === SLOT_NAME[k] ? '' : `${SLOT_NAME[k]}, `}d${d.size}`)), faceStrip(d, { slot: k })); })), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function diceSheet() { open((close) => [h('h2', 'My dice'), h('div.mine', E.slotsOn(run).map((k) => { const d = run.dice[k]; const n = dieName(d, k); return h('div', h('p', h('b', n), h('small', `${n === SLOT_NAME[k] ? '' : `${SLOT_NAME[k]}, `}d${d.size}`)), faceStrip(d, { slot: k })); })), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function menuSheet() {
     if (busy) return; const label = () => (isMuted() ? 'Sound is off' : 'Sound is on'); const snd = h('button.btn', { type: 'button', onclick: () => { setMuted(!isMuted()); snd.textContent = label(); play('click'); mood(); } }, label());
-    open((close) => [h('h2', 'Pause'), snd, h('button.btn', { type: 'button', onclick: () => { close(); diceSheet(); } }, 'My dice'), h('button.btn', { type: 'button', onclick: () => { play('click'); ctx.home(); } }, 'Save and leave'), h('button.btn.main', { type: 'button', onclick: close }, 'Back to the fight')]);
+    open((close) => [h('h2', 'Pause'), snd, h('button.btn', { type: 'button', onclick: () => { close(); diceSheet(); } }, 'My dice'), run.phase === 'shape' ? h('button.btn', { type: 'button', onclick: () => { close(); guide(); } }, 'Explain this roll') : null, h('button.btn', { type: 'button', onclick: () => { play('click'); ctx.home(); } }, 'Save and leave'), h('button.btn.main', { type: 'button', onclick: close }, 'Back to the fight')]);
+  }
+
+  // ---------------------------------------------------------------- the first roll, explained with the numbers that were really rolled
+  // One thing at a time: the rest of the screen goes dark, and the sum is his own. It comes by itself once; after that it is in the menu.
+  function guide() {
+    if (busy || !plan || run.phase !== 'shape' || screen.querySelector('.bt-guide')) return; const B = run.board; const T = plan.T; const part = (word, n, sym) => h('span.part', h('small', word), amount(sym, n)); const heart = B.C; const hs = HEART_SYM[heart]; const adds = heart + HEART[run.heart].plus;
+    const sumOf = (L) => { const d = run.dice[L.weapon]; const x = T.lanes.find((y) => y.key === L.key); const v = x.blank || !d ? 0 : B[L.weapon]; return h('div.sum', part(d ? WEAPONS[d.weapon].name : 'Empty', v, x.job), h('i', '+'), part('Hand', x.hand, x.job), h('i', '='), h('span.part.all', h('small', SYMS[x.job].name), amount(x.job, v + x.hand))); };
+    const body = ['N', 'S'].map((k) => h('div.sum', h('span.part', h('small', SLOT_NAME[k]), h('span.amt', String(B[k]))), h('i', '='), h('span.part.all', h('small', SYMS[whiteSym(B[k])].name), amount(whiteSym(B[k]), B[k]))));
+    const hits = T.from.filter((x) => x.why === 'heart').map((x) => x.slot); const names = hits.map((k) => (ROLE[k] === 'weapon' || ROLE[k] === 'talent' ? dieName(run.dice[k], k) : SLOT_NAME[k]).toLowerCase()); const colour = heart > 4;
+    const steps = [
+      { at: ['W', 'E', 'N', 'S'], name: 'Your white dice', say: 'All four are the same die. Where it sits decides what it does.', el: h('div.strip', faceStrip({ size: 4 }, { slot: 'N' })) },
+      { at: LANES.map((L) => [L.weapon, L.hand]), name: 'Hands add to weapons', say: 'A hand adds its number to the weapon above it.', el: h('div.sums', LANES.map(sumOf)) },
+      { at: ['N', 'S'], name: 'Head and feet pay their symbol', say: 'The number is how much you get.', el: h('div.sums', body) },
+      { at: ['C', ...hits], name: 'The heart looks for a match', say: hits.length ? `It is a ${heart}, ${colour ? (hs === 'atk' ? 'red' : 'blue') : SYMS[hs].name.toLowerCase()}. It matches your ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.` : `It is a ${heart}, ${colour ? (hs === 'atk' ? 'red' : 'blue') : SYMS[hs].name.toLowerCase()}. Nothing matches this time. When a die shows the same symbol, the heart adds its number to it.`, el: hits.length ? h('div.sum', part(hits.length > 1 ? `${hits.length} matches` : '1 match', `+${adds}`, hs), hits.length > 1 ? [h('i', 'each'), h('i', '='), h('span.part.all', h('small', SYMS[hs].name), amount(hs, `+${adds * hits.length}`))] : null) : null },
+      { at: ['NW', 'N', 'NE', 'W', 'C', 'E', 'S'], name: 'Now make it better', say: `Tap up to ${ROLLS.most} dice and roll them again, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`} for free. Line up three the same for ${TRIPLE} more.`, el: null },
+    ];
+    let at = 0; const card = h('div.card'); const dark = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dark.setAttribute('aria-hidden', 'true'); const el = h('div.bt-guide', { role: 'dialog', 'aria-label': 'Your dice, explained' }, dark, card);
+    const done = () => { savePrefs({ guide: true }); play('click'); el.remove(); delete screen.dataset.guide; };
+    const draw = () => {
+      const s = steps[at]; const S = screen.getBoundingClientRect(); const rect = (k) => { const r = cells[k].el.getBoundingClientRect(); return [r.left - S.left, r.top - S.top, r.right - S.left, r.bottom - S.top]; }; const join = (a) => a.reduce((x, y) => [Math.min(x[0], y[0]), Math.min(x[1], y[1]), Math.max(x[2], y[2]), Math.max(x[3], y[3])]); const o = 4; const r = 14; screen.dataset.guide = at;
+      const all = at === steps.length - 1 ? [join(s.at.map(rect))] : s.at.map((k) => (Array.isArray(k) ? join(k.map(rect)) : at === 3 && (k === 'N' || k === 'S') ? [...rect(k).slice(0, 2), rect(k)[2] + 20, rect(k)[3]] : rect(k))); /* room for the tag that hangs off the head and feet */ const low = Math.max(...SLOTS.map((k) => rect(k)[3])); const high = rect('N')[1];
+      const holes = all.map(([x, y, x2, y2]) => `M${x - o + r} ${y - o}H${x2 + o - r}q${r} 0 ${r} ${r}V${y2 + o - r}q0 ${r} ${-r} ${r}H${x - o + r}q${-r} 0 ${-r} ${-r}V${y - o + r}q0 ${-r} ${r} ${-r}z`);
+      dark.innerHTML = `<mask id="g-see" maskUnits="userSpaceOnUse" x="0" y="0" width="${S.width}" height="${S.height}"><rect width="100%" height="100%" fill="#fff"/><path d="${holes.join('')}"/></mask><rect width="100%" height="100%" fill="rgba(5,3,10,.82)" mask="url(#g-see)"/>${holes.map((d) => `<path class="ring" d="${d}"/>`).join('')}`; el.style.setProperty('--low', `${low + 12}px`); el.style.setProperty('--high', `${high - 12}px`); card.classList.toggle('up', high > S.height - low); // above the dice or below them, wherever there is more room
+      card.replaceChildren(h('h3', s.name), ...[s.el].filter(Boolean), h('p', s.say), h('div.go', at < steps.length - 1 ? h('button.skip', { type: 'button', onclick: done }, 'Skip') : h('span'), h('span.dots', steps.map((_, i) => h('i', { class: i === at ? 'on' : '' }))), h('button.btn.main', { type: 'button', onclick: () => { if (at === steps.length - 1) return done(); at += 1; play('click'); draw(); } }, at === steps.length - 1 ? 'Got it' : 'Next')));
+    };
+    screen.append(el); draw();
   }
 
   // ---------------------------------------------------------------- begin, or carry on

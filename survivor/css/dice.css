@@ -3,6 +3,7 @@
 .die, .faces { --f-a: #fdf4de; --f-b: #e8d5ac; --f-hi: #fffbef; --f-lt: #eedcb6; --f-md: #c4a977; --f-dk: #947548; --f-edge: #3a2a16; --ink: #2b1b0c; --ink-sh: rgba(255, 255, 255, .7); --ring: transparent; }
 [data-mat="atk"] { --f-a: #b3222f; --f-b: #64101c; --f-edge: #24060a; --ink: #fff4e4; --ink-sh: rgba(30, 0, 4, .7); }
 [data-mat="block"] { --f-a: #2a63b8; --f-b: #122f63; --f-edge: #060f24; --ink: #f3f8ff; --ink-sh: rgba(0, 6, 28, .7); }
+[data-mat="atk"][data-metal="-1"] { --f-hi: #ff9c94; --f-lt: #e2444d; --f-md: #a11a27; --f-dk: #640d17; } [data-mat="block"][data-metal="-1"] { --f-hi: #a8d0ff; --f-lt: #4d8ce6; --f-md: #2458a8; --f-dk: #123368; } /* a Basic weapon is one colour all over */
 [data-metal="0"] { --f-hi: #f0b78a; --f-lt: #c9844f; --f-md: #96582d; --f-dk: #5c3216; }
 [data-metal="1"] { --f-hi: #ffffff; --f-lt: #d5deea; --f-md: #909db3; --f-dk: #56617a; }
 [data-metal="2"] { --f-hi: #fff6c8; --f-lt: #fbd361; --f-md: #cb931f; --f-dk: #85590a; }
@@ -23,8 +24,6 @@
 .die .q-front { stroke: var(--f-edge); stroke-width: 1.8; stroke-opacity: .55; }
 .die .q-ring { fill: none; stroke: var(--ring); stroke-width: 9; stroke-linejoin: round; }
 .q-num text { font-family: var(--num); font-weight: 400; text-anchor: middle; letter-spacing: -.04em; fill: var(--ink); } .q-num .q-sh { fill: var(--ink-sh); } .q-num.q-rest { opacity: .62; }
-/* A hand's number is strength: it wears the colour of what it adds to */
-.q-num.q-tone text { fill: var(--atk); stroke: #0b0709; stroke-width: .1em; paint-order: stroke; stroke-linejoin: round; } .q-num.q-tone.q-block text { fill: var(--block); } .q-num.q-tone .q-sh { display: none; }
 .q-in { font-family: var(--num); text-anchor: middle; letter-spacing: -.04em; fill: #fff; stroke: #07060a; stroke-linejoin: round; paint-order: stroke; }
 .q-big { stroke: #0a0508; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; } /* every symbol has a dark line round it, so it stands off the die */
 .q-badge { stroke: #0a0508; stroke-width: 2.6; stroke-linejoin: round; paint-order: stroke; } .q-badge.g-splash { stroke: #fff; }

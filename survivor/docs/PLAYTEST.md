@@ -146,3 +146,21 @@ Two things moved to keep the runs the same length. The feet find magic about hal
 | Careful | 13 / 26 / 42, 26.5 | 13 / 26 / 43, 27.2 |
 | Careless | 7 / 9 / 12, 9.1 | 7 / 9 / 11, 9.0 |
 | Monsters felled from full health in one turn | 7% | 6 to 7% |
+
+## One white die, and a plain start
+
+Dave: "The white dice should be the same in all 4 locations. But they do different things... The hands add to the weapons. You should start with a basic sword in top left and basic shield in top right... Help player understand hands and dice." Before this the hands wore red or blue numbers with no symbol, the sword never rolled a 2 or a 4, and the Knight had no shield at the start.
+
+Now one white die sits in all four places, the sword and shield are plain four-sided dice, and extras wait until round 7. Because a hand keeps its symbol, the heart can match it too. Everyone rolls three the same or a long run more often, about once a turn (it was two turns in three).
+
+Smaller weapons make the Knight weaker at first and the shield makes the start safer, so monster health came down by 9 in a hundred, on all of them:
+
+| | Before | Now |
+|---|---|---|
+| Ordinary (early, middle, late, average) | 10 / 20 / 24, 18.2 | 12 / 21 / 26, 19.8 (130 runs) |
+| Careful | 13 / 26 / 43, 27.2 | 17 / 26 / 45, 28.5 (45 runs) |
+| Careless | 7 / 9 / 11, 9.0 | 8 / 11 / 14, 11.3 (120 runs) |
+| Monsters felled from full health in one turn | 6 to 7% | 2% |
+| Careless Knights gone by round 5 | 1.3% | 0% |
+
+The start is gentler on a new player, a monster hardly ever falls to one blow, and good play still goes much further.
