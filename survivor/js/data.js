@@ -1,8 +1,8 @@
 // QuestDice Survivor: every number in the game. No DOM. The rules that read these are in engine.js.
 //
 // THE DICE RULE (Dave): every die is a normal die, 1 up to its size, and every new one starts as a d4. You begin with four white dice that are
-// all the same, a red sword, a blue shield and the heart. Later in a run weapons can be enchanted (a symbol on some of their numbers), and
-// special weapons turn up: each has numbers it NEVER rolls, at any size, always adding up to 6, and a stronger symbol to make up for it.
+// all the same, a red sword, a blue shield and the heart. A weapon's sides are red (Attack) or blue (Shields). A weapon for attack always has more
+// red than blue, a shield more blue than red, and at any size every weapon is worth exactly the same points: only the colours differ.
 
 export const SLOTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
 export const SLOT_NAME = { NW: 'Left weapon', N: 'Head', NE: 'Right weapon', W: 'Left hand', C: 'Heart', E: 'Right hand', SW: 'Left talent', S: 'Feet', SE: 'Right talent' };
@@ -10,11 +10,7 @@ export const ROLE = { NW: 'weapon', NE: 'weapon', N: 'body', S: 'body', W: 'hand
 export const LANES = [{ key: 'L', weapon: 'NW', hand: 'W' }, { key: 'R', weapon: 'NE', hand: 'E' }];
 export const SIZES = [4, 6, 8, 10];
 
-// Which numbers are blank, by temper, at every size. Plain dice have none.
-export const BLANKS = { plain: [], steady: [6], balanced: [2, 4], wild: [1, 2, 3] };
 export const WEAPON_SIZE = 4; // the size of a new weapon in an empty hand
-export const TEMPER_NAME = { plain: 'Plain', steady: 'Steady', balanced: 'Balanced', wild: 'Wild' };
-export const TEMPER_TEXT = { plain: 'Every number counts.', steady: 'Never a 6. It nearly always does something.', balanced: 'Never a 2 or a 4. Some of each.', wild: 'Never a 1, 2 or 3. It misses, or it hits big.' };
 
 // The symbols, in one place, in the original game's colours (css/base.css has the same seven). Everything a die or a card can pay is one of these.
 export const SYMS = {
@@ -27,23 +23,23 @@ export const SYMS = {
   splash: { name: 'Splash', color: '#ff4fb8', how: 'Hurts every other monster.' },
 };
 
-// Weapons. job: what the lane does (atk or block). A Basic weapon (metal -1) is only a red or a blue die. Better metal puts its symbol on its
-// top number (Bronze), its top half (Silver), or every number it has, the top one counting double (Gold). `per` is what one symbol pays.
-// per 0 is a side that does both, for the number on it: the Sword's side also blocks, the Shield's side also hits. Gold is every side, once each.
+// Weapons. job: its main colour (atk is red, block is blue). turns: the numbers that wear the other colour, the same at every size, so a growing
+// weapon keeps every side it had. A small Sword or Shield is all one colour; the first mixed side comes with the d6.
+// Later in a run a weapon can carry a bonus icon: on its top number (Bronze), its top half (Silver), or every number, the top one counting
+// double (Gold). `per` is what one icon pays. Basic (metal -1) has none.
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const BASIC = -1;
 export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 export const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', temper: 'plain', sym: 'block', per: 0, art: 'sword', line: 'A plain red die. Every number is Attack.' },
-  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 5, art: 'dagger', line: 'Small and sure. Slips past armor.' },
-  axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 9, art: 'axe', line: 'Miss, or hit like a falling tree.' },
-  staff: { name: 'Staff', job: 'atk', temper: 'steady', sym: 'magic', per: 4, art: 'staff', line: 'Feeds your powers.' },
-  shield: { name: 'Shield', job: 'block', temper: 'plain', sym: 'atk', per: 0, art: 'shield', line: 'A plain blue die. Every number is Shields.' },
-  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'heal', per: 6, art: 'tower', line: 'A wall, or nothing. You catch your breath behind it.' },
+  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'gold', per: 8, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
+  dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue: it slips in and slips away.' },
+  axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
+  staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
+  shield: { name: 'Shield', job: 'block', turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
+  tower: { name: 'Tower Shield', job: 'block', turns: [], sym: 'atk', per: 5, art: 'tower', line: 'All blue. A wall.' },
 };
 
 // Talent dice (the bottom corners): a normal die that pays its number in one symbol. Basic, Better and Best give these sizes.
-export const TALENT_TEMPER = 'plain';
 export const TALENT_SIZE = [4, 6, 8];
 export const TALENTS = {
   magic: { name: 'Magic Die', sym: 'magic' }, gold: { name: 'Gold Die', sym: 'gold' }, heal: { name: 'Healing Die', sym: 'heal' },
@@ -58,13 +54,14 @@ export const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
 export const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
 export const WHITE = ['N', 'W', 'E', 'S']; export const BODY = ['N', 'S'];
 export const EMPTY_HAND = { W: 'atk', E: 'block' }; // only in runs saved before everyone started with a shield
-export const strengthOf = (dice, L) => (dice[L.weapon] ? WEAPONS[dice[L.weapon].weapon].job : EMPTY_HAND[L.hand]); // what a hand adds to
-const ADDS = 'A hand adds its number to the weapon above it.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
+export const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includes(n) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
+export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? EMPTY_HAND[L.hand] : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled
+const ADDS = 'A hand adds its number to the weapon above it, in the color it rolled.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
-// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it adds its number to every one that matches,
-// in all four places. Its 5 is blue: it adds to every blue die, and to a red die showing a blue side. Its 6 is red: every red die. Two swords
-// make a 6 worth twice as much, and leave a 5 with nothing to do until something is blue again. By heart level, `plus` more each time.
-export const HEART = [null, { plus: 0 }, { plus: 2 }, { plus: 4 }];
+// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
+// defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing. By heart level.
+export const HEART = [null, { white: 2, colour: 4 }, { white: 4, colour: 8 }, { white: 6, colour: 12 }];
+export const heartAdds = (level, v) => HEART[level][v > 4 ? 'colour' : 'white'];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
 export const TRIPLE = 10; // three the same: across = Attack, down = Shields
@@ -103,7 +100,7 @@ export const BOONS = {
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
   purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
-  heart: { name: 'Lion Heart', how: 'The heart adds its number to every die that matches it. Now it adds 2 more.', steps: [1], text: () => '+2 to all your heart adds', max: 2 },
+  heart: { name: 'Lion Heart', how: 'Your heart adds more to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
@@ -121,7 +118,7 @@ export const RUN = {
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   levelAt: [1, 7, 13, 19], // the round each monster deck opens
   meaner: { from: 6, every: 4, late: 22 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
-  specialAt: 7,      // special weapons turn up from this round on
+  specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
 export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15 };

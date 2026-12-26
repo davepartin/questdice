@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, BODY, whiteSym, strengthOf, HEART, HEART_SYM, WEAPONS, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, BODY, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -12,13 +12,13 @@ const LINES = [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE'], ['NW', 'W'
 const RUNS = Array.from({ length: 1 << 11 }, (_, m) => { let best = 0; let now = 0; for (let v = 1; v <= 10; v++) { now = m >> v & 1 ? now + 1 : 0; if (now > best) best = now; } return best; });
 const SYM = ['atk', 'block', 'pierce', 'magic', 'heal', 'gold', 'splash']; const AT = Object.fromEntries(SYM.map((x, i) => [x, i]));
 export function table(s) {
-  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, has: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: HEART[s.heart], edge: s.edge, skin: s.skin };
+  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, has: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: s.heart, lanes: LANES.filter((L) => s.dice[L.hand]).map((L) => ({ w: L.weapon, h: L.hand, red: [strengthOf(s.dice, L) === 'atk', ...Array.from({ length: s.dice[L.weapon]?.size || 0 }, (_, i) => strengthOf(s.dice, L, i + 1) === 'atk')] })), edge: s.edge, skin: s.skin };
   for (const k of on) { const d = s.dice[k]; t.pay[k] = [null]; t.num[k] = [0]; t.has[k] = [0];
     for (let v = 1; v <= d.size; v++) {
-      const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = f.blank ? 0 : v; t.pay[k][v] = a; let has = 0; const show = (x) => { has |= 1 << AT[x]; };
-      if (WHITE.includes(k)) { const x = whiteSym(v); show(x); a[AT[BODY.includes(k) ? x : strengthOf(s.dice, LANES.find((L) => L.hand === k))]] += v; }
-      if (d.weapon && !f.blank) { a[AT[WEAPONS[d.weapon].job]] += v; show(WEAPONS[d.weapon].job); if (f.sym) { a[AT[f.sym]] += f.pays; show(f.sym); } }
-      if (d.talent && !f.blank) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
+      const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = v; t.pay[k][v] = a; let has = 0; const show = (x) => { has |= 1 << AT[x]; };
+      if (WHITE.includes(k)) { const x = whiteSym(v); show(x); if (BODY.includes(k)) a[AT[x]] += v; } // a hand's own number depends on what its weapon rolled: see count
+      if (d.weapon) { a[AT[f.side]] += v; show(f.side); if (f.sym) { a[AT[f.sym]] += f.pays; show(f.sym); } }
+      if (d.talent) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
       t.has[k][v] = has;
     } }
   return t;
@@ -26,8 +26,9 @@ export function table(s) {
 export function count(t, b) {
   let atk = t.edge; let block = t.skin; let pierce = 0; let magic = 0; let heal = 0; let gold = 0; let splash = 0; let mask = 0;
   for (const k of t.on) { const v = b[k]; const a = t.pay[k][v]; atk += a[0]; block += a[1]; pierce += a[2]; magic += a[3]; heal += a[4]; gold += a[5]; splash += a[6]; const n = t.num[k][v]; if (n) mask |= 1 << n; }
+  for (const L of t.lanes) if (L.red[b[L.w] || 0]) atk += b[L.h]; else block += b[L.h];
   const T = { atk, block, pierce, magic, heal, gold, splash, all: 0 }; const h = b.C;
-  if (h) { const x = HEART_SYM[h]; const bit = 1 << AT[x]; let n = 0; for (const k of t.on) if (t.has[k][b[k]] & bit) n += 1; T[x] += n * (h + t.heart.plus); }
+  if (h) { const x = HEART_SYM[h]; const bit = 1 << AT[x]; let n = 0; for (const k of t.on) if (t.has[k][b[k]] & bit) n += 1; T[x] += n * heartAdds(t.heart, h); }
   for (const [l, down] of t.lines) { const n = t.num[l[0]][b[l[0]]]; if (n && n === t.num[l[1]][b[l[1]]] && n === t.num[l[2]][b[l[2]]]) { if (down) T.block += TRIPLE; else T.atk += TRIPLE; } }
   T.atk += STRAIGHT[RUNS[mask]] || 0; return T;
 }
@@ -72,8 +73,8 @@ function planHeart(s) {
   for (const dir of [1, -1]) { const v = E.heartTo(s, dir); if (v == null) continue; const p = planPowers(s, { ...s.board, C: v }, BASICS.heart.cost).v; if (p > bestV) { bestV = p; best = dir; } } return best;
 }
 // ----- rerolls
-const shows = (s, k, v) => { const f = E.faceAt(s.dice[k], v); return f.blank ? 0 : v; };
-const canShow = (s, k, v) => v <= s.dice[k].size && !E.faceAt(s.dice[k], v).blank;
+const shows = (s, k, v) => v;
+const canShow = (s, k, v) => v <= s.dice[k].size;
 // Goals worth chasing from this board: each is a map of slot -> number wanted, the likeliest few first.
 function goals(s, tries) {
   const on = E.slotsOn(s); const got = (k, v) => shows(s, k, s.board[k]) === v; const p1 = (k) => 1 - (1 - 1 / s.dice[k].size) ** tries; const out = [];

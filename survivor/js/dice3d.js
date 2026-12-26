@@ -8,7 +8,7 @@
 //     .put(slot, spec | null, v)  .show(slot, v)  .lift(slot, on)  .hop(slot)  .dim(on)
 //     .roll({ NW: 3, ... }, { toss }) -> a promise that ends when all have settled        .hurry()  .destroy()
 //
-// A spec says what is on a die: { size, mat, metal, tint, faces: [{ n, blank, big, both, bits: [[symbol, amount]] }] }
+// A spec says what is on a die: { size, mat, metal, tint, faces: [{ n, blank, big, side, bits: [[symbol, amount]] }] }
 //   mat   'atk' | 'block' | 'talent' | 'heart' | 'ivory' | 'foe'       big: the symbol the number stands on       bits: what else it pays
 // One rule everywhere: a number inside a symbol is how much of that you get.
 import * as THREE from 'three';
@@ -63,14 +63,11 @@ const LINE = 0.085; const FIT = {
   10: { block: [0.17, 1.42], pierce: [-0.08, 1.76], magic: [-0.24, 1.95], splash: [-0.08, 1.85] },
 };
 function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the radius of its inner circle
-  const L = lookOf(spec); const at = PLACE[spec.size]; const px = (a) => a.map((n) => n * R);
+  const L = lookOf(f.side ? { ...spec, mat: f.side } : spec); const at = PLACE[spec.size]; const px = (a) => a.map((n) => n * R);
   const shape = () => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
   let far = 0; for (const [x, y] of pts) far = Math.max(far, Math.hypot(x, y));
   const shade = g.createRadialGradient(0, -R * 0.15, 0, 0, 0, far * 1.02); const [a, b] = f.blank ? L.off || [L.mid, L.edge] : [L.core, L.mid]; shade.addColorStop(0, a); shade.addColorStop(0.78, b); shade.addColorStop(1, f.blank ? '#060508' : L.edge);
   g.fillStyle = shade; shape(); g.fill(); g.save(); shape(); g.clip(); g.lineWidth = R * 0.1; g.strokeStyle = 'rgba(0,0,0,.2)'; shape(); g.stroke(); g.restore();
-  if (f.both) { // it hits and blocks: the lower half in the other colour, a thin dark seam between
-    const O = lookOf({ mat: f.both, metal: spec.metal }); const y = (at.bit[0] - 0.34) * R; g.save(); shape(); g.clip(); const half = g.createLinearGradient(0, y, 0, far); half.addColorStop(0, O.core); half.addColorStop(1, O.mid); g.fillStyle = half; g.fillRect(-far, y, far * 2, far * 2); g.fillStyle = 'rgba(8,5,10,.75)'; g.fillRect(-far, y - R * 0.02, far * 2, R * 0.045); g.restore();
-  }
   if (f.blank) { // nothing here: only the ghost of its symbol, struck through
     const s = f.big || 'atk'; const [y, k] = px(at.big); const x = 0; g.save(); g.translate(x - k * 0.36, y - k * 0.36); g.scale(k * 0.72 / 24, k * 0.72 / 24); g.lineJoin = 'round'; g.lineWidth = 1.5; g.strokeStyle = L.mark; g.stroke(pathOf(s)); g.restore();
     g.lineCap = 'round'; g.lineWidth = R * 0.1; g.strokeStyle = L.mark; g.beginPath(); g.moveTo(-k * 0.3, y + k * 0.3); g.lineTo(k * 0.3, y - k * 0.3); g.stroke(); return;

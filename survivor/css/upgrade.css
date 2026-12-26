@@ -48,7 +48,6 @@
 .up-front { position: relative; height: 100%; overflow: hidden; display: grid; grid-template: "art say" minmax(0, 1fr) "base base" auto "more more" auto / 34% minmax(0, 1fr); gap: 4px 12px; padding: 9px 12px 10px 8px; border-radius: 16px; border: 2px solid var(--fr); background: radial-gradient(90% 120% at 12% 20%, color-mix(in srgb, var(--fr) 20%, transparent), transparent 62%), linear-gradient(#20273f, #12162a); box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .06); transition: border-color .15s; }
 .up-art { grid-area: art; position: relative; min-height: 0; display: grid; place-items: center; } .up-say { grid-area: say; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; font-size: 15px; line-height: 1.28; } .up-base { grid-area: base; } .up-more { grid-area: more; } .up-more:empty { display: none; }
 .up-kick { font: 700 13px/1.1 var(--body); letter-spacing: .02em; color: var(--deck); } .up-say h3 { font-size: 21px; color: #fff; }
-.up-temper { color: var(--gold-hi); } .up-temper.wild { color: #ff9a7a; } .up-temper.steady { color: #9ed8ff; }
 .up-change { font-size: 16px; } .up-change b { font: 400 17px/1 var(--num); color: var(--dim); } .up-change b.new { color: var(--good); font-size: 20px; }
 .up-quiet { color: var(--dim); } .up-how { color: #cfd6ea; font-size: 15px; line-height: 1.27; } .up-amt { display: inline-flex; align-items: center; } .upgrade .up-amt small { font-weight: 700; color: color-mix(in srgb, currentColor 65%, #fff); } .up-old small { display: none; } .up-power .up-how { flex: 1 0 100%; } .up-word { font-weight: 700; } .up-word .ico { margin-left: .2em; }
 .up-weapon, .up-pic, .up-grow { position: absolute; inset: 0; display: grid; place-items: center; } .up-weapon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7)); }
@@ -80,7 +79,7 @@
 /* less room: first one line goes, then everything but the name and the numbers */
 .up-card:not(.on) { container-type: size; }
 @container (min-height: 200px) { .up-say { font-size: 16px; } .up-say h3 { font-size: 23px; } .up-big { font-size: 21px; } }
-@container (max-height: 182px) { .up-kick, .up-tt { display: none; } .up-front { padding-block: 7px 8px; gap: 2px 12px; } .up-say { gap: 2px; } .up-base .faces { max-width: calc(var(--n) * 36px); } .up-does, .up-big { min-height: 34px; } }
+@container (max-height: 182px) { .up-kick { display: none; } .up-front { padding-block: 7px 8px; gap: 2px 12px; } .up-say { gap: 2px; } .up-base .faces { max-width: calc(var(--n) * 36px); } .up-does, .up-big { min-height: 34px; } }
 
 @container (max-height: 160px) { .up-say h3 { font-size: 18px; } .up-say p { line-height: 1.2; } .up-say .up-how { font-size: 14px; line-height: 1.2; } .cards.dice .up-say .up-how { display: none; } .up-front { padding-block: 6px; } .up-does, .up-big { min-height: 28px; } }
 @container (max-height: 128px) { .up-say .up-how { display: none; } }
@@ -106,6 +105,7 @@
 @media (max-height: 700px) {
   .upgrade { gap: 6px; padding-top: calc(var(--st) + 4px); padding-bottom: calc(var(--sb) + 8px); } .up-foes { height: 44px; } .up-title { min-height: 26px; } .up-title h2 { font-size: 21px; } .upgrade .up-stage { gap: 7px; } .up-stage.decks { gap: 16px; } .up-foot { height: 52px; } .up-take { height: 52px; min-height: 0; }
   .up-card.on .up-art { min-height: 84px; } .up-card.on .up-front { gap: 5px 12px; } .up-size { min-height: 66px; gap: 3px; } .up-say h3 { font-size: 19px; } .up-label h3 { font-size: 27px; } .up-gain:not(.up-stay) { display: none !important; }
-  .swapping .up-title { display: none; } .up-card.on.swap :is(.up-kick, .up-tt) { display: none; } .up-card.on.swap .up-art { min-height: 46px; } .up-card.on.swap .up-base .faces { max-width: calc(var(--n) * 35px); } .up-hand .up-strip .faces { max-width: calc(var(--n) * 27px); } .up-hands { gap: 5px; margin-bottom: 5px; } .up-hand { min-height: 50px; padding-block: 3px; }
+  .swapping .up-title { display: none; } .up-card.on.swap .up-kick { display: none; } .up-card.on.swap .up-art { min-height: 46px; } .up-card.on.swap .up-base .faces { max-width: calc(var(--n) * 35px); } .up-hand .up-strip .faces { max-width: calc(var(--n) * 27px); } .up-hands { gap: 5px; margin-bottom: 5px; } .up-hand { min-height: 50px; padding-block: 3px; }
 }
 .up-word { white-space: nowrap; }
+.up-mix { display: flex; gap: 10px; } .up-mix b { font-weight: 800; }

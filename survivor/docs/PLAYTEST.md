@@ -182,3 +182,21 @@ Three directions come with it, from the first Dice card: bigger, a trade for a s
 | Monsters felled from full health in one turn | 2% | 2 to 3%, with two swords 5% |
 
 Two swords come out about two rounds ahead for this player when it has them from the start. Taken blind as a card, the trade is worth about one round less than the average card (give or take 0.8). So it is a style, not the answer. The longest ordinary run was 69 rounds; every run ended. The careless figure was measured just before Gold's top number stopped counting twice, which moved the ordinary average by half a round.
+
+## Red sides and blue sides
+
+Dave: "The balance is heart die +2 for heart roll 1-4. Heart 5-6 is +4 to defense and attacks. A weapon can have blue and red sides but offense has more red sides than blue. You can make the weapons balanced and make sense. Colors and sizes. And even add bonus icons as the game builds."
+
+Every side of every weapon counts now; the numbers a special weapon could never roll are gone, and its mix of colours is its character instead. The side that did both (red and blue at once) is gone too. A flat +2 or +4 made the Knight weaker and the extra sides made it stronger, and the two cancelled out: monsters are unchanged.
+
+| Ordinary Knight, starting with | Average round |
+|---|---|
+| Sword and Shield | 20.6 (130 runs) |
+| Dagger and Shield | 20.5 (90 runs) |
+| Battle Axe and Shield | 20.7 (90 runs) |
+| Staff and Shield | 20.7 (90 runs) |
+| Sword and Tower Shield | 22.2 (90 runs) |
+| Two Swords | 23.0 (90 runs, other seeds) |
+
+These started without icons. Careful Knights averaged 32.3 (50 runs; the best games run past 55 rounds) and careless ones 11.1 (120 runs). About 2 monsters in 100 fall from full health in one turn. Taken blind (260 runs), no Dice card is worth more than about a round either way. After that the Tower Shield's icon went from 6 to 5 and the Sword's gold from 7 to 8.
+

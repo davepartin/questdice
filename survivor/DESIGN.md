@@ -15,32 +15,35 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 
 **Every die is a normal die, 1 up to its size, and everyone starts plain.** Four white dice (d4), a red **Basic Sword** (d4, every number is Attack), a blue **Basic Shield** (d4, every number is Shields) and the heart (d6). Nothing is blank and nothing carries an extra. 
 
-**Dice cards then offer a direction, from the first one:** go bigger (any die, hands too), **trade** (the Shield for a second Sword, or back again; the new weapon is a size bigger and keeps its metal), or **better a side** so that it does both. Talent dice fill the bottom corners. Special weapons wait until round 7 (`RUN.specialAt`), when the first ideas have settled.
+**A weapon's sides are red (Attack) or blue (Shields).** A weapon for attack always has more red, a shield always has more blue. Every weapon of the same size is worth exactly the same points; only the mix differs, and a growing weapon keeps every side it had.
+
+| Weapon | Other colour on | d4 | d6 | d8 | d10 | Bonus icon |
+|---|---|---|---|---|---|---|
+| Sword | 5, 8 | 4 red | 5 red, 1 blue | 6 red, 2 blue | 8 red, 2 blue | Gold |
+| Dagger | 2, 5, 8 | 3 red, 1 blue | 4 red, 2 blue | 5 red, 3 blue | 7 red, 3 blue | Pierce |
+| Staff | 3, 6, 9 | 3 red, 1 blue | 4 red, 2 blue | 6 red, 2 blue | 7 red, 3 blue | Magic |
+| Battle Axe | none | all red | all red | all red | all red | Splash |
+| Shield | 6, 8 | 4 blue | 5 blue, 1 red | 6 blue, 2 red | 8 blue, 2 red | Heal |
+| Tower Shield | none | all blue | all blue | all blue | all blue | Attack |
+
+**The game builds in three steps.** You start with two dice of one colour. Dice cards make any die bigger (hands too), trade the Shield for a second Sword or back (a size bigger, same metal), or add a talent die; the first mixed sides come with the d6. From round 7 (`RUN.specialAt`) there are bonus icons and special weapons.
 
 - **The white dice are the same die in all four places.** A big number with its symbol under it, round and round as the die grows: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce. Where it sits decides what it does:
-  - **A hand adds its number to the weapon above it**, in that weapon's colour, shown as a tag on the seam ("+3" and the red star). Put a red weapon on the right and that hand adds Attack too. Its own symbol pays only when the heart matches it.
+  - **A hand adds its number to the weapon above it, in the colour that weapon rolled**, shown as a tag on the seam ("+3" and a red star or a blue shield). The whole side of the board turns that colour. Its own symbol pays only when the heart matches it.
   - **Head and feet pay their number in their symbol.** They are also what lines up three the same.
-- **Heart:** pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it **adds its number to every one that matches**, hands included. **A 5 is defense: it adds to every blue die. A 6 is attack: it adds to every red die.** The colour of the die is what counts, so hands (white) are not helped by either, while a Guard Die or a Battle Die is. At the start every number on the heart is worth its own number on average. Two swords make a 6 pay 12 and leave a 5 with nothing; a side that does both, a Guard Die or the Shield gives the 5 something to help again.
-- **A side that does both** is painted half red and half blue. On a Sword it also blocks, on a Shield it also hits, for the number on it, and the heart's 5 and 6 both help it. Bronze is the top side, Silver the top half, Gold every side.
-- **Special weapons' symbols** climb with the metal the same way, except that Gold's top number counts twice.
-- **Special weapons** give up some numbers for a stronger symbol. The missing ones are the same at every size and add up to 6. Bigger dice keep every number they had. The first special weapon taken arrives in Bronze.
-
-| Temper | Never has | Feels like | Weapons |
-|---|---|---|---|
-| Plain | nothing missing | always does something | Sword (also blocks), Shield (also hits); all Talent dice |
-| Steady | 6 | nearly always does something | Dagger (Pierce), Staff (Magic) |
-| Wild | 1, 2, 3 | misses, or hits big | Battle Axe (Splash), Tower Shield (Heal) |
+- **Heart:** pays nothing itself. On a **1 to 4 it adds 2 to every die showing that symbol**, hands included. On a **5 it adds 4 to every blue side showing (defense), on a 6 it adds 4 to every red side showing (attack)**. Two swords can both be helped by a 6, and by a 5 only when one rolls blue. Lion Heart adds the same again each time.
+- **Bonus icons** come with the metal: Bronze on the top number, Silver on the top half, Gold on every number (the top one twice).
 
 - **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more.
 - **Two powers are always yours**, as in the original. They take no card and no place, and each costs 2 magic. **Heal** gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.
-- **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight. Blanks never match.
+- **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight.
 
 ## Reading a die
 
 You should know what a die does before you know what it rolled. The dice are the solid ones from QuestDice RPG, drawn the same way, and four rules hold everywhere (dice, cards, totals, how to play). Anything new follows them.
 
 1. **One symbol, one colour, everywhere:** Attack red burst, Shields blue shield, Pierce orange arrow, Splash pink fork, Heal green plus, Magic purple triangle, Gold yellow disc.
-2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. An enchanted weapon carries a second, smaller symbol, only because it pays something different. What a hand adds is written between it and its weapon; what the heart adds is written on the dice it adds to. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
+2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. A weapon with a bonus icon carries a second, smaller symbol, only because it pays something different. What a hand adds is written between it and its weapon; what the heart adds is written on the dice it adds to. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
 3. **What belongs together is joined on the board:** a red line across for three the same, a blue line down, a gold glow for a straight, a tinted lane for a weapon and its hand.
 4. **A card never has only a name.** It says what it does in one plain sentence (`how` in `js/data.js`), then the amounts. The first tap on a new power in a fight opens its card instead of using it.
 
@@ -76,7 +79,7 @@ Plain ES modules, no build step. Everything Survivor owns is in `survivor/`; it 
 
 ### What each part promises the others
 
-- `dice.js`: `dieEl(die, value = null, { px = 64, slot })` returns an element with `.setValue(v)` and `.tumble(v, { delay = 0, ms })` (a promise that ends when it has landed on `v`; resolves at once for reduced motion). `value` null shows the die at rest (its size). `faceStrip(die, { compare })` shows every number on the die, blanks as empty faces, symbols where they sit; `compare` is another die, and the faces that differ from it are marked. `dieName(die, slot)` is its name ("Silver Battle Axe").
+- `dice.js`: `dieEl(die, value = null, { px = 64, slot })` returns an element with `.setValue(v)` and `.tumble(v, { delay = 0, ms })` (a promise that ends when it has landed on `v`; resolves at once for reduced motion). `value` null shows the die at rest (its size). `faceStrip(die, { compare })` shows every number on the die in its own colour, symbols where they sit; `compare` is another die, and the faces that differ from it are marked. `dieName(die, slot)` is its name ("Silver Battle Axe").
 - `battle.js`: `mountBattle(root, ctx)` returns `{ destroy() }`. It owns the turn, calls `openUpgrade` when the phase is `deck` or `card`, and `ctx.finish()` when it is `over`.
 - `upgrade.js`: `openUpgrade(root, run, { save })` returns a promise that ends when `run.phase` is `roll`. It must work when it opens part way (phase `card`, after a reload).
 - `home.js`: `mountHome(root, ctx)` and `mountOver(root, ctx, { slot, end, place })`, each returning `{ destroy() }`.

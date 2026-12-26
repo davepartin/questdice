@@ -4,7 +4,7 @@
 //   const s = newRun({ name, look, seed })
 //   s.phase: 'roll' -> roll(s) -> 'shape' -> reroll / usePower / setTarget -> lockIn(s) -> 'deck' (an upgrade is waiting) or 'roll' -> ... -> 'over'
 //   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
-import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, BLANKS, WEAPONS, TALENTS, TALENT_TEMPER, TALENT_SIZE, WEAPON_SIZE, BASIC, WHITE, BODY, whiteSym, strengthOf, HEART, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, SCORE, MONSTERS, METALS } from './data.js';
+import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, WEAPONS, TALENTS, TALENT_SIZE, WEAPON_SIZE, BASIC, WHITE, BODY, whiteSym, strengthOf, sideOf, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, SCORE, MONSTERS, METALS } from './data.js';
 
 export const VERSION = 1;
 
@@ -70,18 +70,15 @@ function startTurn(s) {
 
 // ------------------------------------------------------------------ dice
 export const slotsOn = (s) => SLOTS.filter((k) => s.dice[k]);
-export const temperOf = (d) => (d.weapon ? WEAPONS[d.weapon].temper : d.talent ? TALENT_TEMPER : null);
-// Every face of a die, 1 to its size: { n, blank, sym, count } (count: how many of the weapon's symbol sit on that number)
+// Every face of a die, 1 to its size: { n, side, sym, count, pays } (side: a weapon side's colour. sym: its bonus icon, how many, and what they pay)
 const FACES = new Map(); // the same die always has the same faces, so each is worked out once
 export function facesOf(d) { const id = d.weapon || d.talent || 'body'; let row = FACES.get(id); if (!row) FACES.set(id, row = []); const i = d.size * 4 + (d.metal || 0); return row[i] || (row[i] = makeFaces(d)); }
 function makeFaces(d) {
-  const temper = temperOf(d); const blanks = temper ? BLANKS[temper] : [];
-  const faces = Array.from({ length: d.size }, (_, i) => ({ n: i + 1, blank: blanks.includes(i + 1) }));
-  if (d.talent) for (const f of faces) if (!f.blank) f.sym = TALENTS[d.talent].sym;
+  const faces = Array.from({ length: d.size }, (_, i) => ({ n: i + 1 })); if (d.talent) for (const f of faces) f.sym = TALENTS[d.talent].sym;
   if (d.weapon) {
-    const live = faces.filter((f) => !f.blank); const metal = d.metal || 0;
-    const n = metal >= 2 ? live.length : metal === 1 ? Math.ceil(live.length / 2) : 1;
-    if (metal >= 0) live.slice(-n).forEach((f, i, a) => { f.sym = WEAPONS[d.weapon].sym; f.count = metal >= 2 && i === a.length - 1 && WEAPONS[d.weapon].per ? 2 : 1; f.pays = f.count * (WEAPONS[d.weapon].per || f.n); });
+    const W = WEAPONS[d.weapon]; const metal = d.metal || 0; for (const f of faces) f.side = sideOf(d.weapon, f.n);
+    const n = metal >= 2 ? d.size : metal === 1 ? d.size / 2 : 1;
+    if (metal >= 0) faces.slice(-n).forEach((f, i, a) => { f.sym = W.sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; f.pays = f.count * W.per; });
   }
   return faces;
 }
@@ -109,16 +106,16 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   const T = ZERO(); const from = []; const lanes = []; const combos = [];
   const add = (sym, n, slot, why) => { if (!n) return; T[sym] += n; if (trace) from.push({ slot, sym, n, why }); };
   if (!board) return { ...T, all: 0, from, lanes, combos };
-  const num = (k) => { const d = s.dice[k]; const v = board[k]; return !d || !v || ((d.weapon || d.talent) && facesOf(d)[v - 1].blank) ? 0 : v; }; // a blank is not a number
+  const num = (k) => { const d = s.dice[k]; const v = board[k]; return d && v ? v : 0; };
   const shown = {}; const show = (sym, slot) => (shown[sym] ||= []).push(slot); // which dice show which colour: what the heart can add to
   for (const k of WHITE) if (board[k]) { const sym = whiteSym(board[k]); show(sym, k); if (BODY.includes(k)) add(sym, board[k], k, 'number'); }
   for (const L of LANES) {
-    const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L); add(job, hand, L.hand, 'strength');
-    const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d, blank: !!f?.blank }); if (!f || f.blank) continue;
+    const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L, board[L.weapon]); add(job, hand, L.hand, 'strength');
+    const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d }); if (!f) continue;
     add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); show(f.sym, L.weapon); }
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
-  if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, board.C + HEART[s.heart].plus, k, 'heart'); }
+  if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, heartAdds(s.heart, board.C), k, 'heart'); }
   if (s.edge) add('atk', s.edge, null, 'Keen Edge'); if (s.skin) add('block', s.skin, null, 'Thick Skin');
   for (const [set, sym] of LINES) for (const l of set) { const a = l.map(num); if (a[0] && a[0] === a[1] && a[1] === a[2]) { combos.push({ kind: 'triple', sym, n: TRIPLE, slots: l, of: a[0] }); add(sym, TRIPLE, null, 'triple'); } }
   const seen = new Map(); for (const k of SLOTS) { const v = num(k); if (v && !seen.has(v)) seen.set(v, k); }
@@ -228,7 +225,7 @@ export function cardPool(s, deck) {
     const side = (job) => ['NW', 'NE'].filter((k) => s.dice[k] && WEAPONS[s.dice[k].weapon].job === job); const red = side('atk'); const blue = side('block');
     if (!free.length) { const id = blue.length ? 'sword' : 'shield'; const k = !red.length ? 'NW' : blue[0] || 'NE'; const at = s.dice[k].size; const room = SIZES.length - 1 - SIZES.indexOf(at); out.push({ key: `swap:${id}`, kind: 'swap', id, slot: k, w: 1.2, steps: room ? Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(at, i + 1) })) : [{ size: at }] }); }
     for (const id of Object.keys(WEAPONS)) {
-      const held = ['NW', 'NE'].filter((k) => s.dice[k]?.weapon === id); const plain = WEAPONS[id].temper === 'plain'; if (!held.length && (plain || (s.round < RUN.specialAt && !free.length))) continue;
+      const held = ['NW', 'NE'].filter((k) => s.dice[k]?.weapon === id); if (s.round < RUN.specialAt && !free.length) break; if (!held.length && (id === 'sword' || id === 'shield')) continue; // those two come by trading
       if (held.length) { for (const k of held) { const m0 = s.dice[k].metal ?? 0; if (m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); } }
       else { const from = free.length ? 0 : Math.min(...['NW', 'NE'].map(metalAt)); out.push({ key: `weapon:${id}`, kind: 'weapon', id, w: free.length ? 1.2 : 0.8, needsSide: !free.length, slot: free[0] || null, steps: METALS.slice(from).map((_, i) => ({ metal: from + i })) }); }
     }

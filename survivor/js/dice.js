@@ -66,11 +66,11 @@ function tintOf(die) { // a talent die is a deep shade of its symbol's own colou
   return { '--f-a': mix(c, night, 0.58), '--f-b': mix(c, night, 0.74), '--f-hi': mix(c, '#ffffff', 0.72), '--f-lt': mix(c, '#ffffff', 0.12), '--f-md': mix(c, night, 0.36), '--f-dk': mix(c, night, 0.62), '--f-edge': mix(c, '#05060c', 0.84), '--ink': '#ffffff', '--ink-sh': 'rgba(0,0,0,.6)' };
 }
 // One face: { n, blank, big, bits }. big: the symbol its number stands on (so the number is how much). bits: what else it pays, [[symbol, amount]];
-// no amount means the number itself. both: a side that hits and blocks wears this other colour on its lower half.
+// no amount means the number itself. side: a weapon side's own colour, atk (red) or block (blue).
 function faceOf(die, slot, v, pay = true) {
   const f = facesOf(die)[v - 1];
-  if (die.weapon) { const W = WEAPONS[die.weapon]; return { n: v, blank: !!f.blank, big: W.job, both: f.sym && !W.per ? f.sym : null, bits: f.blank || !f.sym ? [] : [[f.sym, f.pays]] }; }
-  if (die.talent) return { n: v, blank: !!f.blank, big: TALENTS[die.talent].sym, bits: [] };
+  if (die.weapon) return { n: v, big: f.side, side: f.side, bits: f.sym ? [[f.sym, f.pays]] : [] };
+  if (die.talent) return { n: v, big: TALENTS[die.talent].sym, bits: [] };
   if (slot === 'C') return { n: v, big: HEART_SYM[v], bits: [] };
   return { n: v, big: null, bits: pay && WHITE.includes(slot) ? [[whiteSym(v), null]] : [] };
 }
@@ -110,11 +110,11 @@ export function dieEl(die, value = null, { px = 64, slot = null, pay = true } = 
   if (solid) return solidEl(die, value, { px, slot, pay });
   const s = SHAPE[die.size] || SHAPE[6]; const id = `qd${++uid}`; const mat = matOf(die, slot); const art = []; // each face is drawn once
   const el = h('div.die', { role: 'img', 'data-mat': mat, 'data-size': die.size, 'data-metal': die.weapon ? die.metal || 0 : null, style: { width: `${px}px`, height: `${px}px`, ...tintOf(die) } });
-  el.innerHTML = `<i class="die-halo"></i><i class="die-shade"></i><i class="die-body"><svg viewBox="-4 -4 108 108" aria-hidden="true"><defs><linearGradient id="${id}g" x1=".25" y1="0" x2=".7" y2="1"><stop class="g0" offset="0"/><stop class="g1" offset="1"/></linearGradient><clipPath id="${id}c"><path d="${s.edge}"/></clipPath><clipPath id="${id}f"><path d="${s.front}"/></clipPath></defs>`
-    + `<path class="q-ring" d="${s.edge}"/><path class="q-edge" d="${s.edge}"/><g clip-path="url(#${id}c)">${s.sides}<path class="q-lip" d="${s.edge}"/></g><path class="q-front" d="${s.front}" fill="url(#${id}g)"/><g class="q-both" clip-path="url(#${id}f)"></g><g class="q-what"></g><g class="q-web">${WEB}</g></svg></i><b class="die-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.reroll}"/></svg></b>`;
-  const body = el.querySelector('.die-body'); const shadow = el.querySelector('.die-shade'); const what = el.querySelector('.q-what'); const half = el.querySelector('.q-both');
+  el.innerHTML = `<i class="die-halo"></i><i class="die-shade"></i><i class="die-body"><svg viewBox="-4 -4 108 108" aria-hidden="true"><defs><linearGradient id="${id}g" x1=".25" y1="0" x2=".7" y2="1"><stop class="g0" offset="0"/><stop class="g1" offset="1"/></linearGradient><clipPath id="${id}c"><path d="${s.edge}"/></clipPath></defs>`
+    + `<path class="q-ring" d="${s.edge}"/><path class="q-edge" d="${s.edge}"/><g clip-path="url(#${id}c)">${s.sides}<path class="q-lip" d="${s.edge}"/></g><path class="q-front" d="${s.front}" fill="url(#${id}g)"/><g class="q-what"></g><g class="q-web">${WEB}</g></svg></i><b class="die-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.reroll}"/></svg></b>`;
+  const body = el.querySelector('.die-body'); const shadow = el.querySelector('.die-shade'); const what = el.querySelector('.q-what');
   let shown = null; let land = null; // land(true): end the roll that is going, now and without a word, because something newer takes its place
-  const show = (v) => { const k = v || 0; if (k === shown) return; shown = k; what.innerHTML = art[k] ??= faceArt(die, slot, v, pay); const other = v ? faceOf(die, slot, v, pay).both : null; half.innerHTML = other ? `<path class="q-half c-${other}" d="M-10 ${s.sym - 22}H110V110H-10z"/>` : ''; el.toggleAttribute('data-blank', !!v && !!facesOf(die)[v - 1].blank); };
+  const show = (v) => { const k = v || 0; if (k === shown) return; shown = k; what.innerHTML = art[k] ??= faceArt(die, slot, v, pay); if (die.weapon) el.setAttribute('data-side', (v && facesOf(die)[v - 1].side) || WEAPONS[die.weapon].job); el.toggleAttribute('data-blank', !!v && !!facesOf(die)[v - 1].blank); };
   const say = (v) => el.setAttribute('aria-label', dieLabel(die, slot, v, pay));
   el.setValue = (v) => { land?.(true); show(v); say(v); };
   el.tumble = (v, { delay = 0, ms = 620 } = {}) => {
@@ -169,9 +169,9 @@ export function faceStrip(die, { compare = null, slot = null } = {}) {
     const art = f.blank ? `<path class="q-scar" d="M14 11.500h12q2.500 0 2.500 2.500v12q0 2.500-2.500 2.500H14q-2.500 0-2.500-2.500V14q0-2.500 2.500-2.500z"/>${mark === 'down' ? `<g class="q-num q-ghost" font-size="19"><text x="20" y="26.600">${v}</text></g><path class="q-strike" d="M9 31 31 9"/>` : ''}`
       : F.big ? glyph(F.big, 20, 20 - lift, 31, ' q-big') + inside(v, 20, 20 - lift + 33 * (SEAT[F.big] || 0) * 0.8, v > 9 ? 17 : 21) + badges(F.bits, 20, 37, 20) : num(v, [20, F.bits.length ? 12.5 : 20], F.bits.length ? 22 : 27) + badges(F.bits, 20, 33, F.bits.length > 1 ? 19 : 22);
     const plus = mark === 'up' ? '<g class="q-plus"><circle cx="35.500" cy="4.500" r="6.500"/><path d="M35.500 1.200v6.600M32.200 4.500h6.600"/></g>' : '';
-    return `<svg class="q-face${f.blank ? ' q-blank' : ''}${mark ? ` q-${mark}` : ''}" viewBox="-2 -3 44 51"><rect class="q-tile" x="1" y="1" width="38" height="38" rx="8"/>${F.both ? `<path class="q-half c-${F.both}" d="M1 24H39V31q0 8-8 8H9q-8 0-8-8z"/>` : ''}<rect class="q-shine" x="2.600" y="2.600" width="34.800" height="34.800" rx="6.600"/>${art}${plus}</svg>`;
+    return `<svg class="q-face${f.blank ? ' q-blank' : ''}${F.side ? ` is-${F.side}` : ''}${mark ? ` q-${mark}` : ''}" viewBox="-2 -3 44 51"><rect class="q-tile" x="1" y="1" width="38" height="38" rx="8"/><rect class="q-shine" x="2.600" y="2.600" width="34.800" height="34.800" rx="6.600"/>${art}${plus}</svg>`;
   });
-  const lost = facesOf(die).filter((f) => f.blank).map((f) => f.n);
+  const mix = die.weapon ? ['atk', 'block'].map((c) => [facesOf(die).filter((f) => f.side === c).length, c === 'atk' ? 'red' : 'blue']).filter(([n]) => n).map(([n, c]) => `${n} ${c}`).join(', ') : '';
   return h('div.faces', { role: 'img', 'data-mat': mat, 'data-metal': die.weapon ? die.metal || 0 : null, 'data-size': die.size, style: { '--n': die.size > 8 ? 5 : die.size, ...tintOf(die) }, html: tiles.join(''),
-    'aria-label': `${dieName(die, slot)}, numbers 1 to ${die.size}. ${lost.length ? `Blank: ${lost.join(', ')}.` : 'No blanks.'}${notes.length ? ` ${notes.join(', ')}.` : ''}` });
+    'aria-label': `${dieName(die, slot)}, numbers 1 to ${die.size}.${mix ? ` ${mix}.` : ''}${notes.length ? ` ${notes.join(', ')}.` : ''}` });
 }
