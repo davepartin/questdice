@@ -111,7 +111,7 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   if (!board) return { ...T, all: 0, from, lanes, combos };
   const num = (k) => { const d = s.dice[k]; const v = board[k]; return !d || !v || ((d.weapon || d.talent) && facesOf(d)[v - 1].blank) ? 0 : v; }; // a blank is not a number
   const shown = {}; const show = (sym, slot) => (shown[sym] ||= []).push(slot); // which dice show which colour: what the heart can add to
-  for (const k of Object.keys(BODY)) if (board[k]) { const sym = bodySym(k, board[k]); add(sym, board[k], k, 'number'); show(sym, k); }
+  for (const k of BODY) if (board[k]) { const sym = bodySym(k, board[k]); add(sym, board[k], k, 'number'); show(sym, k); }
   for (const L of LANES) {
     const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const holds = holdsOf(s.dice, L.hand); const sym = bodySym(L.hand, hand, holds);
     add(sym, hand, L.hand, 'strength'); show(sym, L.hand); if (!d) { lanes.push({ key: L.key, job: sym, bare: true }); continue; }

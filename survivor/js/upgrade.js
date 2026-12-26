@@ -2,7 +2,7 @@
 //   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, HERO, BODY_HOW, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, HERO, BODY_HOW, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
 import * as E from './engine.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
@@ -51,7 +51,7 @@ function say(run, c, step, side) {
       art: [`g${after.size}`, () => h('div.up-grow', dieEl(before, null, { px: 38, slot: c.slot }), h('i', '›'), dieEl(after, null, { px: 62, slot: c.slot }))],
       kick: 'Bigger die', name: role === 'weapon' || role === 'talent' ? dieName(before, c.slot) : SLOT_NAME[c.slot],
       lines: [h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`), h('span', ` adds ${more.length > 3 && more.at(-1) - more[0] === more.length - 1 ? `${more[0]} to ${more.at(-1)}` : andList(more)}`)),
-        BODY_HOW[c.slot] ? how(after.holds === 'bare' ? 'Your strength. Empty for now, so it shields or attacks.' : BODY_HOW[c.slot]) : null],
+        BODY_HOW[c.slot] ? how(BODY_HOW[c.slot]) : null],
       base: strip(),
     };
   }
@@ -250,13 +250,13 @@ export function openUpgrade(root, run, { save } = {}) {
     // ---- looking without choosing
     function open(name, make) { if (busy) return; play('uiOpen'); sheet(el, (close) => { const shut = h('button.up-shut', { onclick: close, 'aria-label': 'Close' }, icon('close')); return [h('div.up-sheet-top', h('h2', name), shut), ...make()]; }, { onclose: () => play('uiClose') }); }
     function showDice() {
-      const on = SLOTS.filter((k) => run.dice[k]); const job = { N: 'shields and healing', S: 'magic and gold' }; const holds = (k) => { const w = run.dice[k === 'W' ? 'NW' : 'NE']; return w ? `adds to your ${WEAPONS[w.weapon].name}` : 'empty for now'; }; const H = HEART[run.heart];
+      const on = SLOTS.filter((k) => run.dice[k]); const job = (k) => { const L = LANES.find((x) => x.hand === k); if (!L) return 'its number in its symbol'; const w = run.dice[L.weapon]; return w ? `adds to your ${WEAPONS[w.weapon].name}` : `empty: ${E.dieAt(run.dice, k).holds === 'atk' ? 'Attack' : 'Shields'}`; }; const H = HEART[run.heart];
       const row = (name, side, ...rest) => h('div.up-row', h('p', h('b', name), h('span', side)), ...rest); const strip = (k) => h('div.up-strip', faceStrip(E.dieAt(run.dice, k), { slot: k }));
       open('My dice', () => [
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(E.dieAt(run.dice, k), null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
         ...on.filter((k) => !BODY_HOW[k] && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
         row(SLOT_NAME.C, `adds its number${H.plus ? ` +${H.plus}` : ''}`, strip('C')),
-        ...['N', 'W', 'E', 'S'].map((k) => row(SLOT_NAME[k], job[k] || holds(k), strip(k))),
+        ...['N', 'W', 'E', 'S'].map((k) => row(SLOT_NAME[k], job(k), strip(k))),
         h('h3.up-sub', 'Always yours'), h('div.up-power', h('b', BASICS.mend.name), h('span', amount('magic', BASICS.mend.cost)), h('span.up-now', amount('heal', `+${BASICS.mend.heal}`)), how(BASICS.mend.how)), h('div.up-power', h('b', BASICS.heart.name), h('span', amount('magic', BASICS.heart.cost)), h('span.up-now', '±1'), how('One up or one down, once a turn.')),
         h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),

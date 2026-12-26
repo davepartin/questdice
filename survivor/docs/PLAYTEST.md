@@ -131,3 +131,18 @@ It costs 2: a real choice, and the same as healing. Both powers made the Knight 
 | Careless, after | 7 | 9 | 12 | 9.1 | 0% | 1.3% |
 
 A second set of ordinary games came out at 12, 20, 24, average 18.8. Beginners gain the most, because healing gives them something to lean on. Careful players range wider: planning pays off more, and the unluckiest of their 60 runs ended sooner.
+
+## Matching symbols, and hands that are only strength
+
+Dave: "The power of the hands is only the power of strength of that weapon... if there is no weapon, it is just the default blue for the right side and default red for the left side... the threes are magic, the twos are pierce, the one is health... it keeps rotating through those levels." Before this the head only healed or shielded, the feet only found magic or gold, and a hand holding a sword paid Pierce on its even numbers.
+
+Now a hand's number always goes to its weapon in the weapon's colour, and the head and feet carry the heart's own first four symbols, round and round as the die grows. He says the head and feet are "just" for lining up threes and matching the heart. They still pay their own number too, as they do in the original game.
+
+Two things moved to keep the runs the same length. The feet find magic about half as often, so 3 magic comes back a turn, not 2. Hands hit harder, so monster health went up: levels 1 to 4 by 10, 9, 3 and 2 in a hundred.
+
+| | Before | Now |
+|---|---|---|
+| Ordinary (early, middle, late, average) | 14 / 21 / 25, 19.6 | 10 / 20 / 24, 18.2 (300 runs) |
+| Careful | 13 / 26 / 42, 26.5 | 13 / 26 / 43, 27.2 |
+| Careless | 7 / 9 / 12, 9.1 | 7 / 9 / 11, 9.0 |
+| Monsters felled from full health in one turn | 7% | 6 to 7% |

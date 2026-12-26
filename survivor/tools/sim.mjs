@@ -8,7 +8,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 const merge = (a, b) => { for (const k in b) if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) merge(a[k], b[k]); else a[k] = b[k]; };
 export function applyChange(change) {
   for (const k in change) if (k !== 'hp' && k !== 'hit') merge(D[k], change[k]);
-  if (change.hp) for (const m of Object.values(D.MONSTERS)) m.hp = Math.round(m.hp * change.hp[m.lv - 1]); if (change.hit) for (const m of Object.values(D.MONSTERS)) m.hit += change.hit[m.lv - 1];
+  if (change.hp) for (const m of Object.values(D.MONSTERS)) m.hp = Math.round(m.hp * change.hp[m.lv - 1]); if (change.hit) for (const m of Object.values(D.MONSTERS)) m.hit = Math.max(0, m.hit + change.hit[m.lv - 1]);
 }
 const nameOf = (c) => (c.kind === 'grow' ? `grow ${{ weapon: 'weapon', hand: 'hand', body: 'body', talent: 'talent' }[D.ROLE[c.slot]]}` : `${c.kind} ${c.id}`);
 // Play one run and write down everything the reports need.

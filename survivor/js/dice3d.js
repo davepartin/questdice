@@ -41,18 +41,18 @@ function symbol(g, sym, x, y, size, { edge = 0, fill = SYMS[sym].color, line = '
   g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24); const p = pathOf(sym); g.lineJoin = 'round';
   if (edge) { g.lineWidth = edge * 48 / size; g.strokeStyle = line; g.stroke(p); } g.fillStyle = fill; g.fill(p, 'evenodd'); g.restore();
 }
-function digits(g, txt, x, y, high, { ink = false, edge = 0 } = {}) {
+function digits(g, txt, x, y, high, { ink = false, edge = 0, fill = ink ? INK : '#ffffff' } = {}) {
   if (!ink) { g.strokeStyle = g.fillStyle = '#07060a'; drawNumeral(g, txt, x, y, high, { grow: edge * 2, cap: 'round', under: false }); }
-  g.strokeStyle = g.fillStyle = ink ? INK : '#ffffff'; drawNumeral(g, txt, x, y, high, { cap: ink ? 'butt' : 'round', under: false });
+  g.strokeStyle = g.fillStyle = fill; drawNumeral(g, txt, x, y, high, { cap: ink ? 'butt' : 'round', under: false });
 }
 // Where the middle of a number looks right inside each symbol, down from the symbol's own middle, as a share of its size
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03, splash: 0.02 };
 // The places on each shape, in radii of the circle that fits inside the face: [across, down, size]
 const PLACE = {
-  4: { big: [0, 1.6], num: 0.84, numUp: [0, -0.32, 0.86], bit: [0.4, 0.72], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
-  6: { big: [0, 1.6], num: 1.02, numUp: [0, -0.27, 0.98], bit: [0.5, 0.68], ink: [0, -0.4, 0.84], pay: [0.46, 0.92], two: [0.44, 0.8, 0.45] },
-  8: { big: [0, 1.7], num: 0.9, numUp: [0, -0.32, 0.9], bit: [0.44, 0.78], ink: [0, -0.56, 0.92], pay: [0.4, 1.06], two: [0.44, 0.74, 0.46] },
-  10: { big: [0, 1.72], num: 0.98, numUp: [0, -0.3, 0.96], bit: [0.5, 0.78], ink: [0, -0.58, 0.92], pay: [0.38, 1.04], two: [0.32, 0.92, 0.49] },
+  4: { big: [0, 1.6], num: 0.84, numUp: [0, -0.32, 0.86], bit: [0.4, 0.72], ink: [0, -0.56, 1], pay: [0.4, 0.76], hand: [-0.1, 1.3] },
+  6: { big: [0, 1.6], num: 1.02, numUp: [0, -0.27, 0.98], bit: [0.5, 0.68], ink: [0, -0.4, 0.88], pay: [0.47, 0.78], hand: [0, 1.36] },
+  8: { big: [0, 1.7], num: 0.9, numUp: [0, -0.32, 0.9], bit: [0.44, 0.78], ink: [0, -0.57, 1], pay: [0.4, 0.8], hand: [-0.12, 1.34] },
+  10: { big: [0, 1.72], num: 0.98, numUp: [0, -0.3, 0.96], bit: [0.5, 0.78], ink: [0, -0.57, 0.98], pay: [0.4, 0.8], hand: [-0.1, 1.3] },
 };
 // Where the big symbol stands: [down, size], in the same measure. Each is as large as it can be with its black line whole, clear of the metal rim.
 const LINE = 0.085; const FIT = {
@@ -81,8 +81,9 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
     const [nx, ny, nh] = bits.length ? px(at.numUp) : [0, y + k * (SEAT[f.big] || 0) * 0.85, at.num * R]; digits(g, txt, nx, ny, txt.length > 1 ? nh * 0.86 : nh, { edge });
     bits.forEach(([sym, n], i) => { const [by, bk] = px(at.bit); badge(sym, n, (i - (bits.length - 1) / 2) * bk * 1.1, by, bk); });
   } else if (spec.mat === 'foe') { digits(g, txt, 0, 0, at.num * R, { edge }); } else {
-    const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, bits.length ? k : k * 1.3, { ink: true });
-    if (bits.length === 1) { const [by, bk] = px(at.pay); badge(bits[0][0], bits[0][1], 0, by, bk); } else if (bits.length) { const [by, bk, gap] = px(at.two); bits.forEach(([sym, n], i) => badge(sym, n, (i ? 1 : -1) * gap, by, bk)); }
+    if (f.tone) { digits(g, txt, 0, at.hand[0] * R, at.hand[1] * R * (txt.length > 1 ? 0.86 : 1), { edge: Math.max(2, R * LINE) * 0.8, fill: SYMS[f.tone].color }); return; } // a hand: all strength, in the colour of what it adds to
+    const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, (bits.length ? k : k * 1.3) * (txt.length > 1 ? 0.92 : 1), { ink: true });
+    if (bits.length) { const [by, bk] = px(at.pay); const [sym, n] = bits[0]; symbol(g, sym, 0, by, bk, { edge: Math.max(2, R * LINE) * 0.8 }); if (n != null) badge(sym, n, 0, by, bk); }
   }
 }
 

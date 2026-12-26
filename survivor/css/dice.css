@@ -23,6 +23,8 @@
 .die .q-front { stroke: var(--f-edge); stroke-width: 1.8; stroke-opacity: .55; }
 .die .q-ring { fill: none; stroke: var(--ring); stroke-width: 9; stroke-linejoin: round; }
 .q-num text { font-family: var(--num); font-weight: 400; text-anchor: middle; letter-spacing: -.04em; fill: var(--ink); } .q-num .q-sh { fill: var(--ink-sh); } .q-num.q-rest { opacity: .62; }
+/* A hand's number is strength: it wears the colour of what it adds to */
+.q-num.q-tone text { fill: var(--atk); stroke: #0b0709; stroke-width: .1em; paint-order: stroke; stroke-linejoin: round; } .q-num.q-tone.q-block text { fill: var(--block); } .q-num.q-tone .q-sh { display: none; }
 .q-in { font-family: var(--num); text-anchor: middle; letter-spacing: -.04em; fill: #fff; stroke: #07060a; stroke-linejoin: round; paint-order: stroke; }
 .q-big { stroke: #0a0508; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; } /* every symbol has a dark line round it, so it stands off the die */
 .q-badge { stroke: #0a0508; stroke-width: 2.6; stroke-linejoin: round; paint-order: stroke; } .q-badge.g-splash { stroke: #fff; }

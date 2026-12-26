@@ -13,12 +13,13 @@
 //                                        What differs from the die `compare` is marked: + green for better or new, struck out red for lost
 //   dieName(die, slot)                 -> "Silver Battle Axe"
 //
-// THE ONE RULE OF THE FACES: a number inside a symbol is how much of that you get. A red burst attacks, a blue shield blocks, and so on.
+// THE RULE OF THE FACES: a number inside a symbol is how much of that you get. A red burst attacks, a blue shield blocks, and so on.
+// The white dice wear their number large. Under a head's or foot's number stands its symbol; a hand's number is all strength, in the colour of what it adds to.
 //
 // STATES of a flat die (they mix): .held kept, .picked chosen to reroll, .webbed cannot be rerolled, .glow part of a combo (colour: --glow), .dim not in play
 // Also there to style by: [data-blank] when a blank is showing, [data-rolling] while it rolls, [data-mat], [data-metal], [data-size].
 import { h, ICON, calm } from './ui.js';
-import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, bodySym, HEART_SYM, ROLE } from './data.js';
+import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, bodySym, HEART_SYM, EMPTY_HAND, BODY } from './data.js';
 import { facesOf } from './engine.js';
 
 let solid = null;
@@ -64,13 +65,15 @@ function tintOf(die) { // a talent die is a deep shade of its symbol's own colou
   if (!die.talent) return null; const c = SYMS[TALENTS[die.talent].sym].color; const night = '#0a0610';
   return { '--f-a': mix(c, night, 0.58), '--f-b': mix(c, night, 0.74), '--f-hi': mix(c, '#ffffff', 0.72), '--f-lt': mix(c, '#ffffff', 0.12), '--f-md': mix(c, night, 0.36), '--f-dk': mix(c, night, 0.62), '--f-edge': mix(c, '#05060c', 0.84), '--ink': '#ffffff', '--ink-sh': 'rgba(0,0,0,.6)' };
 }
-// One face: { n, blank, big, bits }. big: the symbol its number stands on (so the number is how much). bits: what else it pays, [[symbol, amount]].
+// One face: { n, blank, big, bits, tone }. big: the symbol its number stands on (so the number is how much). bits: what else it pays, [[symbol, amount]];
+// no amount means the number itself. tone: the symbol whose colour the number wears.
 function faceOf(die, slot, v, pay = true) {
   const f = facesOf(die)[v - 1];
   if (die.weapon) { const W = WEAPONS[die.weapon]; return { n: v, blank: !!f.blank, big: W.job, bits: f.blank || !f.sym ? [] : [[f.sym, f.count * W.per]] }; }
   if (die.talent) return { n: v, blank: !!f.blank, big: TALENTS[die.talent].sym, bits: [] };
   if (slot === 'C') return { n: v, big: HEART_SYM[v], bits: [] };
-  return { n: v, big: pay && ['body', 'hand'].includes(ROLE[slot]) ? bodySym(slot, v, die.holds) : null, bits: [] };
+  if (pay && EMPTY_HAND[slot]) return { n: v, big: null, bits: [], tone: bodySym(slot, v, die.holds) };
+  return { n: v, big: null, bits: pay && BODY.includes(slot) ? [[bodySym(slot, v), null]] : [] };
 }
 export const specOf = (die, slot, pay = true) => ({ size: die.size, mat: matOf(die, slot), metal: die.metal || 0, tint: die.talent ? TALENTS[die.talent].sym : null, faces: facesOf(die).map((f) => faceOf(die, slot, f.n, pay)) });
 
@@ -78,16 +81,16 @@ const glyph = (sym, x, y, k, cls = '') => `<path class="g-${sym}${cls}" transfor
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03 }; // where a number sits right in a symbol, down from its middle
 const num = (txt, [x, y], size, cls = '') => `<g class="q-num${cls}" font-size="${size}"><text class="q-sh" x="${x}" y="${(y + size * 0.345 + 1.8).toFixed(2)}">${txt}</text><text x="${x}" y="${(y + size * 0.345).toFixed(2)}">${txt}</text></g>`;
 const inside = (txt, x, y, size) => `<text class="q-in" font-size="${size.toFixed(1)}" stroke-width="${(size * 0.2).toFixed(1)}" x="${x.toFixed(1)}" y="${(y + size * 0.345).toFixed(2)}">${txt}</text>`;
-const badge = (sym, n, x, y, k) => glyph(sym, x, y, k, ' q-badge') + inside(n, x, y + k * (SEAT[sym] || 0), k * (String(n).length > 1 ? 0.52 : 0.6)); // a symbol with its amount in it
+const badge = (sym, n, x, y, k) => glyph(sym, x, y, k, ' q-badge') + (n == null ? '' : inside(n, x, y + k * (SEAT[sym] || 0), k * (String(n).length > 1 ? 0.52 : 0.6))); // a symbol with its amount in it
 const badges = (bits, x, y, k) => bits.map(([sym, n], i) => badge(sym, n, x + (i - (bits.length - 1) / 2) * k * 1.12, y, k)).join('');
 function faceArt(die, slot, v, pay) {
   const s = SHAPE[die.size] || SHAPE[6];
   if (!v) return num(`d${die.size}`, s.mid, s.font * (die.size === 10 ? 0.62 : 0.7), ' q-rest');
   const f = faceOf(die, slot, v, pay); if (f.blank) return `<path class="q-scar q-lo" d="${s.mark}" transform="translate(0 1.6)"/><path class="q-scar" d="${s.mark}"/>`;
   const [x, y] = s.mid; if (f.big) { const k = s.font * 1.06; const up = f.bits.length ? 6 : 0; return glyph(f.big, x, y, k, ' q-big') + inside(v, x, y - up + k * (SEAT[f.big] || 0) * 0.8, s.font * (v > 9 ? 0.6 : 0.7)) + badges(f.bits, x, s.sym - 6, 27); }
-  return num(v, [x, y - (f.bits.length ? s.lift + 7 : 0)], (v > 9 ? s.wide : s.font) * (f.bits.length ? 0.86 : 1)) + badges(f.bits, x, s.sym - 9, f.bits.length > 1 ? 26 : 31);
+  return num(v, [x, y - (f.bits.length ? s.lift + 7 : 0)], (v > 9 ? s.wide || s.font : s.font) * (f.bits.length ? 0.86 : 1), f.tone ? ` q-tone q-${f.tone}` : '') + badges(f.bits, x, s.sym - 9, f.bits.length > 1 ? 26 : 31);
 }
-const SYM_WORD = (f) => [f.big && SYMS[f.big].name, ...f.bits.map(([sym, n]) => `${n} ${SYMS[sym].name}`)].filter(Boolean);
+const SYM_WORD = (f) => [f.big && SYMS[f.big].name, f.tone && `strength, ${SYMS[f.tone].name}`, ...f.bits.map(([sym, n]) => (n == null ? SYMS[sym].name : `${n} ${SYMS[sym].name}`))].filter(Boolean);
 export function dieLabel(die, slot, v, pay = true) {
   const name = dieName(die, slot); const where = SLOT_NAME[slot] || (slot === 'foe' ? 'Monster' : null); const f = v ? faceOf(die, slot, v, pay) : null;
   return [where, name !== where ? name : null, !v ? `d${die.size}` : f.blank ? 'blank' : [v, ...SYM_WORD(f)].join(', ')].filter(Boolean).join(', ');
@@ -165,7 +168,7 @@ export function faceStrip(die, { compare = null, slot = null } = {}) {
     }
     const F = faceOf(die, slot, v); const lift = F.bits.length ? 3 : 0;
     const art = f.blank ? `<path class="q-scar" d="M14 11.500h12q2.500 0 2.500 2.500v12q0 2.500-2.500 2.500H14q-2.500 0-2.500-2.500V14q0-2.500 2.500-2.500z"/>${mark === 'down' ? `<g class="q-num q-ghost" font-size="19"><text x="20" y="26.600">${v}</text></g><path class="q-strike" d="M9 31 31 9"/>` : ''}`
-      : F.big ? glyph(F.big, 20, 20 - lift, 31, ' q-big') + inside(v, 20, 20 - lift + 33 * (SEAT[F.big] || 0) * 0.8, v > 9 ? 17 : 21) + badges(F.bits, 20, 37, 20) : num(v, [20, F.bits.length ? 13 : 20], F.bits.length ? 21 : 25) + badges(F.bits, 20, 33, F.bits.length > 1 ? 19 : 22);
+      : F.big ? glyph(F.big, 20, 20 - lift, 31, ' q-big') + inside(v, 20, 20 - lift + 33 * (SEAT[F.big] || 0) * 0.8, v > 9 ? 17 : 21) + badges(F.bits, 20, 37, 20) : num(v, [20, F.bits.length ? 12.5 : 20], F.bits.length ? 22 : 27, F.tone ? ` q-tone q-${F.tone}` : '') + badges(F.bits, 20, 33, F.bits.length > 1 ? 19 : 22);
     const plus = mark === 'up' ? '<g class="q-plus"><circle cx="35.500" cy="4.500" r="6.500"/><path d="M35.500 1.200v6.600M32.200 4.500h6.600"/></g>' : '';
     return `<svg class="q-face${f.blank ? ' q-blank' : ''}${mark ? ` q-${mark}` : ''}" viewBox="-2 -3 44 51"><rect class="q-tile" x="1" y="1" width="38" height="38" rx="8"/><rect class="q-shine" x="2.600" y="2.600" width="34.800" height="34.800" rx="6.600"/>${art}${plus}</svg>`;
   });

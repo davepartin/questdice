@@ -24,12 +24,11 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 Bigger dice keep every number they had and add bigger ones. Weapons and talent dice start at d6; the other dice start at d4. **Metal** decides how many numbers carry the symbol: Bronze the top one, Silver the top half, Gold every number (the top one twice).
 
 - **Lanes:** a weapon and the hand below it work together. Attack weapons hit, shields block. A blank leaves only the hand.
-- **Your body** (the white dice): **one number, one colour,** and each part has one job. The number is how much, the colour is of what. Odd and even decide which of its two colours a part shows.
-  - **Head, the helmet:** defense. Odd heals, even shields.
-  - **Hands, strength:** they add to what they hold. With an attacking weapon, odd is Attack and even is Pierce. With a shield, every number shields. Empty, odd shields and even attacks.
-  - **Feet:** odd finds magic, even finds gold.
-- **Heart:** pays nothing itself. It **adds its number to every die of its colour**: 1 heal and 5 Shields (defense), 2 Pierce and 6 Attack (strength), 3 magic and 4 gold (feet). A gold 4 adds 4 to each die showing gold; a red 6 adds 6 to the sword and 6 to the hand under it if both show red. If nothing matches, the heart goes dark.
-- **Magic comes back:** 2 every turn, whatever you roll. Only the feet and magic weapons find more.
+- **The white dice** wear their number large. What it does depends on the part:
+  - **Hands are pure strength.** The number goes to the weapon in that hand, in the weapon's own colour. Empty, the left hand is red (Attack) and the right hand is blue (Shields). Put a red weapon on the right and that hand turns red.
+  - **Head and feet** are for lining up three the same. They also pay their number in its symbol, and the symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce.
+- **Heart:** pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the head and feet; 5 is blue and 6 is red. It **adds its number to every die that matches it**: a gold 4 adds 4 to each die showing gold; a red 6 adds 6 to the sword and 6 to the hand under it
+- **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more.
 - **Two powers are always yours**, as in the original. They take no card and no place, and each costs 2 magic. **Heal** gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.
 - **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight. Blanks never match.
 

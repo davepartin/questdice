@@ -165,5 +165,6 @@
 .bt-gift { position: absolute; right: -3px; bottom: -3px; display: flex; gap: 2px; } .bt-mark:is(.NE, .E, .SE) .bt-gift { right: auto; left: -3px; } .bt-mark:is(.SW, .S, .SE) .bt-gift { bottom: 2px; } /* below the number, above the ribbon */
 .bt-mark.d4 .bt-gift { inset: -4px auto auto -4px; } /* a four-sided die has its number low and its top corner empty */
 .bt:not(.solid) .bt-mark:is(.NW, .NE) .bt-gift { inset: -5px auto auto -5px; } /* a flat weapon die keeps its small symbol at the bottom */
+.bt-mark:is(.N, .S) .bt-gift { inset: auto -21px -5px auto; } .bt-mark.S .bt-gift { bottom: 1px; } /* the head and feet have a number and a symbol to keep clear */
 .bt-gift b { display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 6px; border-radius: 11px; background: #14101a; box-shadow: 0 0 0 2px var(--g), 0 2px 6px rgba(0, 0, 0, .7); color: #fff; font: 400 15px/1 var(--num); } .bt-gift .ico { width: 13px; height: 13px; color: var(--g); }
 .bt-gift .c-atk { --g: var(--atk); } .bt-gift .c-block { --g: var(--block); } .bt-gift .c-pierce { --g: var(--pierce); } .bt-gift .c-magic { --g: var(--magic); } .bt-gift .c-heal { --g: var(--heal); } .bt-gift .c-gold { --g: var(--coin); }
