@@ -39,6 +39,8 @@ You should know what a die does before you know what it rolled. The dice are the
 
 A die chosen for a reroll turns its whole square bright, with a badge. Nothing else on the board is that bright.
 
+**The table is kept clean.** The board holds dice and only what joins them. The seven stats sit in one clear row under it, the powers in a column beside it (three places, a fourth once you learn a fourth), and a lane shows its colour, never a second total. The heart's small tag sits in the empty top corner of a die, so it never covers a number.
+
 ## Growing
 
 Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **Basic is free, Better is 30 gold, Best is 70.** Kills decide how many upgrades you get; gold decides how big each one is. A new weapon keeps the size and metal of the one it replaces, so changing your style is always free.

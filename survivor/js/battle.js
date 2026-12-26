@@ -51,10 +51,10 @@ export function mountBattle(root, ctx) {
   const nextImg = h('img', { alt: '' }); const nextWhen = h('b'); const nextWho = h('span');
   const nextBtn = h('button.bt-next', { type: 'button', onclick: () => nextSheet() }, h('i', nextImg), h('span', nextWhen, nextWho));
   const top = h('header.bt-top', h('div.bt-round', roundB, scoreB), h('div.bt-gold', icon('gold'), goldB), nextBtn, h('button.bt-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => menuSheet() }, h('i'), h('i'), h('i')));
-  const lanes = Object.fromEntries(LANES.map((L) => { const b = h('b'); const i = h('span'); return [L.key, { el: h('div.bt-lane'), sum: h('div.bt-sum', b, i), b, i }]; }));
+  const lanes = Object.fromEntries(LANES.map((L) => { return [L.key, h('div.bt-lane')]; }));
   const grid = h('div.bt-grid'); const marks = h('div.bt-marks'); const combos = h('div.bt-combos'); const felt = solidDice() ? h('canvas.bt-felt', { 'aria-hidden': 'true' }) : null; // the solid dice are drawn on one clear sheet laid over the board
   const wires = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); wires.setAttribute('class', 'bt-wires'); wires.setAttribute('aria-hidden', 'true');
-  const board = h('div.bt-board', lanes.L.el, lanes.R.el, grid, felt, wires, marks, lanes.L.sum, lanes.R.sum, combos);
+  const board = h('div.bt-board', lanes.L, lanes.R, grid, felt, wires, marks, combos);
   const tot = Object.fromEntries(TOTALS.map((k) => { const b = h('b', '0'); return [k, { el: h('div.bt-tot', { class: `s-${k}` }, icon(k), b, h('small', SYMS[k].name)), b, n: 0 }]; }));
   const totals = h('button.bt-totals', { type: 'button', 'aria-label': 'What your dice pay', onclick: () => totalsSheet() }, TOTALS.map((k) => tot[k].el));
   const bar = (cls, sym) => { const now = h('b'); const then = h('em'); const fill = h('i.fill'); const diff = h('i.diff'); return { el: h(`div.bt-bar.${cls}`, fill, diff, h('span', icon(sym), now, then)), now, then, fill, diff }; };
@@ -65,7 +65,7 @@ export function mountBattle(root, ctx) {
   const reBig = h('b'); const reSmall = h('span'); const reBtn = h('button.btn.bt-re', { type: 'button', onclick: doReroll }, reBig, reSmall);
   const lkBig = h('b'); const lkSmall = h('span'); const lockBtn = h('button.btn.bt-lock', { type: 'button', onclick: doLock }, lkBig, lkSmall);
   acts.append(rollBtn, reBtn, lockBtn);
-  const screen = h('div.screen.bt', bg, hurtGlow, top, stage, h('div.bt-table', board, totals), hero, powers, say, acts, fx, catcher);
+  const screen = h('div.screen.bt', bg, hurtGlow, top, stage, h('div.bt-table', board, powers), totals, hero, say, acts, fx, catcher);
   root.append(screen);
   screen.addEventListener('contextmenu', (e) => e.preventDefault()); grid.addEventListener('die-land', (e) => { if (!dead) play('dieHit', e.detail.blank ? 0.35 : 0.8); });
   const tray = felt && solidDice().createTray(felt, { onLand: ({ hard }) => { if (!dead) play('dieHit', 0.25 + hard * 0.75); } }); if (tray) screen.classList.add('solid');
@@ -185,10 +185,10 @@ export function mountBattle(root, ctx) {
       c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(V.dice[k], k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
     }
     drawWires((T?.combos || []).filter((x) => x.kind === 'triple'));
-    for (const L of LANES) { const l = lanes[L.key]; const x = T?.lanes.find((y) => y.key === L.key); const how = `${L.key}${x ? ` on ${x.job}` : ''}`; l.el.className = `bt-lane ${how}`; l.sum.className = `bt-sum ${how}`; if (x) { if (l.n !== x.n) pop(l.b, 1.3); l.n = x.n; l.b.textContent = x.n; if (l.job !== x.job) { l.job = x.job; l.i.replaceChildren(icon(x.job)); } } else l.n = null; }
-    const words = (T?.combos || []).map((x) => `${x.kind}${x.sym}${x.of || x.length}`).join(); if (combos.dataset.is !== words) { combos.dataset.is = words; combos.replaceChildren(...(T?.combos || []).map((x) => h('span', { class: `c-${x.sym}` }, x.kind === 'triple' ? `Three ${x.of}s` : `${x.length} in a row`, h('b', ` +${x.n}`), icon(x.sym)))); if (words) { play('synergy'); for (const el of combos.children) pop(el, 1.2); } }
+    for (const L of LANES) { const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}` : ''}`; }
+    const words = (T?.combos || []).map((x) => `${x.kind}${x.sym}${x.of || x.length}`).join(); if (combos.dataset.is !== words) { combos.dataset.is = words; const many = T?.combos.length || 0; combos.className = `bt-combos${many > 1 ? ' many' : ''}${many > 2 ? ' lots' : ''}`; combos.replaceChildren(...(T?.combos || []).map((x) => h('span', { class: `c-${x.sym}` }, x.kind === 'triple' ? `Three ${x.of}s` : `${x.length} in a row`, h('b', ` +${x.n}`), icon(x.sym)))); if (words) { play('synergy'); for (const el of combos.children) pop(el, 1.2); } }
     screen.classList.toggle('picking', picks.size > 0);
-    for (const k of TOTALS) { const t = tot[k]; const n = T ? T[k] : 0; if (t.n !== n) { t.n = n; t.b.textContent = n; if (T) pop(t.b, 1.4); } t.el.classList.toggle('none', !n); }
+    for (const k of TOTALS) { const t = tot[k]; const n = T ? T[k] : 0; if (t.n !== n) { t.n = n; t.b.textContent = n; t.el.classList.toggle('long', n > 99); if (T) pop(t.b, 1.4); } t.el.classList.toggle('none', !n); }
   }
   function tapDie(k) {
     if (busy) return;
@@ -220,12 +220,12 @@ export function mountBattle(root, ctx) {
   }
   const payEls = (i, words) => [...Object.entries(i.pay).map(([k, n]) => { const el = k === 'reroll' ? h('span.amt.s-reroll', `+${n}`, icon('reroll')) : k === 'all' ? h('span.amt.s-atk', `${n}`, icon('atk'), h('small', 'to all')) : amount(k, n); return words ? h('span', { class: `word s-${k === 'all' ? 'atk' : k}` }, el, k === 'reroll' ? (n > 1 ? 'free rerolls' : 'free reroll') : k === 'all' ? '' : SYMS[k].name) : el; }), i.counter && !words ? h('span.amt.s-block', mark('counter')) : null];
   function paintPowers() {
-    powers.dataset.n = V.powers.length;
+    const room = Math.max(3, V.powers.length); powers.dataset.n = room; // an empty place looks like an empty square on the board
     powers.replaceChildren(...V.powers.map((p) => {
       const i = E.powerInfo(run, p.id); const used = V.used.includes(p.id); const short = i.cost - V.magic; const off = busy || !i.ok;
-      const el = h('button.bt-power', { type: 'button', class: `${used ? 'used' : off ? 'off' : ''} lv${p.lv}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('i.art', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.what', h('b', i.name), h('span', payEls(i))), h(`span.cost${!used && V.phase === 'shape' && short > 0 ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')]));
+      const el = h('button.bt-power', { type: 'button', class: `${used ? 'used' : off ? 'off' : ''} lv${p.lv}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('i.art', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.face', h('b.nm', i.name), h('span.does', payEls(i)), h(`span.cost${!used && V.phase === 'shape' && short > 0 ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')])));
       press(el, () => tapPower(p.id, el), () => !busy && powerSheet(p.id)); return el;
-    }));
+    }), ...Array.from({ length: room - V.powers.length }, () => h('button.bt-power.empty', { type: 'button', 'aria-label': 'Room for a power', onclick: () => { if (!busy) { play('click'); toast('Room for a power. Power cards fill it.'); } } }, icon('magic'))));
   }
   // The first time you reach for a power, or when you cannot use it yet, its card opens and says what it does. After that, one tap uses it.
   function tapPower(id, el, sure = false) {
@@ -268,8 +268,8 @@ export function mountBattle(root, ctx) {
   function refresh() { if (dead) return; think(); if (!busy) { V = run; for (const c of cards.values()) c.badge.classList.remove('spent'); } buildBoard(); syncFoes(V.foes); paintTop(); paintFoes(); paintBoard(); paintHero(); paintPowers(); paintSay(); paintActs(); screen.classList.toggle('playing', busy && V !== run); }
   function fitScreen() {
     const W = screen.clientWidth; const H = screen.clientHeight; if (!W || `${W}x${H}` === size) return; size = `${W}x${H}`; screen.classList.toggle('short', H < 720); screen.classList.toggle('tall', H >= 760);
-    const cs = getComputedStyle(screen); const inner = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); const rest = [top, hero, powers, say, acts].reduce((a, el) => a + el.offsetHeight, 0) + (H < 720 ? 28 : 36);
-    const byW = (W - 16 - 84 - 8 - 14 - 16) / 3; const byH = ((inner - rest) * (H < 720 ? 0.63 : 0.565) - 14 - 16) / 3; px = Math.floor(Math.max(54, Math.min(104, byW, byH))); screen.style.setProperty('--px', `${px}px`); buildBoard(); layTray(); wires.dataset.is = ''; if (plan) paintBoard(); paintSay();
+    const cs = getComputedStyle(screen); const inner = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); const rest = [top, totals, hero, say, acts].reduce((a, el) => a + el.offsetHeight, 0) + (H < 720 ? 28 : 36);
+    const byW = (W - 16 - 100 - 8 - 14 - 16) / 3; const byH = ((inner - rest) * (H < 720 ? 0.63 : 0.565) - 14 - 16) / 3; px = Math.floor(Math.max(54, Math.min(104, byW, byH))); screen.style.setProperty('--px', `${px}px`); buildBoard(); layTray(); wires.dataset.is = ''; if (plan) paintBoard(); paintSay();
   }
   function mood() { if (!heard || dead || isMuted()) return; const want = run.foes.some((f) => f.lv === 4) ? 'boss' : 'battle'; if (!music.playing) music.start(want); else if (music.mood !== want) music.setMood(want); }
   function shake(el, amp = 8, ms = 260) { move(el, [0, -1, 0.8, -0.6, 0.4, -0.2, 0].map((k) => ({ transform: `translateX(${k * amp}px)` })), { duration: ms }); }
