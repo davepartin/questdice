@@ -130,3 +130,4 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .reads b.in { display: inline; font: inherit; font-weight: 800; }
 .reads b.in.s-block { color: #3aa4ff; } .reads b.in.s-atk { color: #ff4a4a; }
 .reads.tight { gap: clamp(5px, 1.2cqh, 14px); } .reads.tight > div { padding: 4px 10px; gap: 10px; }
+.reads img.foe { width: 58px; height: 58px; object-fit: contain; }

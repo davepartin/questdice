@@ -29,8 +29,8 @@
 .q-badge { stroke: #0a0508; stroke-width: 2.6; stroke-linejoin: round; paint-order: stroke; } .q-badge.g-splash { stroke: #fff; }
 .g-atk { fill: var(--atk); } .g-block { fill: var(--block); } .g-pierce { fill: var(--pierce); } .g-magic { fill: var(--magic); } .g-heal { fill: var(--heal); } .g-gold { fill: var(--coin); } .g-splash { fill: var(--splash); }
 
-/* A white die is quiet: its symbol is only a hint of colour, until the heart matches it and the whole die lights up */
-.die[data-mat="ivory"] .q-badge { stroke: #857c6b; stroke-width: 1.6; } .die[data-mat="ivory"] .g-heal { fill: #83c294; } .die[data-mat="ivory"] .g-pierce { fill: #d09d6b; } .die[data-mat="ivory"] .g-magic { fill: #b392c0; } .die[data-mat="ivory"] .g-gold { fill: #d0b968; }
+/* A white die is quiet: its symbol is soft, because it always pays. When the heart matches it the whole die lights up and pays more */
+.die[data-mat="ivory"] .q-badge { stroke: #5b5346; stroke-width: 1.8; } .die[data-mat="ivory"] .g-heal { fill: #55cc84; } .die[data-mat="ivory"] .g-pierce { fill: #ee9544; } .die[data-mat="ivory"] .g-magic { fill: #b574e2; } .die[data-mat="ivory"] .g-gold { fill: #edc642; }
 .die[data-lit] .q-num text { stroke: #07060a; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; } .die[data-lit] .q-num .q-sh { display: none; } .die[data-mat="ivory"][data-lit] .q-badge { stroke: none; fill: rgba(20, 4, 8, .32); }
 .die[data-lit="heal"] .g-heal, .die[data-lit="pierce"] .g-pierce, .die[data-lit="magic"] .g-magic, .die[data-lit="gold"] .g-gold { fill: #fffbe8 !important; stroke: #0a0508 !important; stroke-width: 2.6; }
 

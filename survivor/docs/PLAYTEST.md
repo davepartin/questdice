@@ -214,3 +214,42 @@ The first opponent is a Training Dummy with 25 health and no clock. An ordinary 
 | Shield | 22.5 | 31.1 | 10.3 |
 
 A run is about as long as before (ordinary was 20 to 21, careful 32, careless 11), and nobody was gone by round 5. About 4 monsters in 100 fall from full health in one turn. Careful figures come from few games and can be off by three rounds or so.
+
+## Every white die pays, and who to hit first
+
+Dave, after a whole run: "the number two should give you two pierce, the number three should give you three magic... the heart dice is what does the multiplier." And: "the magic max can be higher... maybe make it like 20." And: "Is there a reason in the game to choose which enemy to attack?"
+
+**White dice.** Hands now pay their symbol as well as adding to the weapon. That made the Knight a good deal stronger (an ordinary run went from about 21 rounds to 31), so the monsters grew with it.
+
+**Magic.** The same Knight, before the monsters grew, with a different limit on magic (60 runs each):
+
+| Most magic you can hold | Ordinary run, average round |
+|---|---|
+| 10 | 30.7 |
+| 15 | 46.9 |
+| 20 | 54.7 |
+| No limit | 72.4 |
+
+So the limit stays, at 20. A run that began with 10 gets the extra room when it carries on.
+
+**Monsters.** Health is up by about a quarter (23, 26, 25 and 20 in a hundred, by level). They start to hit harder from round 6 instead of 7, every 3 rounds instead of 4, and every round from 21 instead of 23. Where that landed:
+
+| | Average round | |
+|---|---|---|
+| Ordinary | 21.8 to 22.1 | 150 runs |
+| Careful | about 29 | 33 runs, can be off by three rounds |
+| Careless | 10.6 | 100 runs |
+| Sword first, Shield first | 20.8, 21.9 | 50 runs each |
+
+Nobody was gone by round 5, and 1 or 2 monsters in 100 fall from full health in one turn. A player who never rerolls and never heals reaches round 6, as before.
+
+**Who to hit.** The same Knight with the same cards, choosing in different ways (90 runs each):
+
+| How it chooses | Average round |
+|---|---|
+| Thinks about each monster | 21.8 |
+| Leaves it to the game (starts on the weakest, stays on it) | 20.3 |
+| Always the biggest hitter | 17.8 |
+| Always the most health | 14.4 |
+
+So it matters, mostly because a monster you finish never hits back, and the game's own first choice is a good one. Making the traits stronger was tried and did not make choosing matter more. Letting the monster you attack hit back half as hard was tried as well: thinking was then worth about three rounds instead of two. That is not in the game.

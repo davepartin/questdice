@@ -12,7 +12,7 @@
 // A spec says what is on a die: { size, mat, metal, tint, faces: [{ n, blank, big, side, bits: [[symbol, amount]] }] }
 //   mat   'atk' | 'block' | 'talent' | 'heart' | 'ivory' | 'foe'       big: the symbol the number stands on       bits: what else it pays
 // One rule everywhere: a number inside a symbol is how much of that you get.
-// A white die is quiet: its symbols are only a hint of colour. When the heart helps it, the whole die turns the heart's colour (spec.lit, or .light).
+// A white die is quiet: its symbols are soft. When the heart helps it, the whole die turns the heart's colour (spec.lit, or .light).
 import * as THREE from 'three';
 import { makePoly, roundedGeometry, restQuat, leanQuat, d4Lift } from '../../js/gfx/dice/poly.js';
 import { drawNumeral } from '../../js/gfx/dice/faces.js';
@@ -86,7 +86,7 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
     bits.forEach(([sym, n], i) => { const [by, bk] = px(at.bit); badge(sym, n, (i - (bits.length - 1) / 2) * bk * 1.1, by, bk); });
   } else if (spec.mat === 'foe') { digits(g, txt, 0, 0, at.num * R, { edge }); } else {
     const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, (bits.length ? k : k * 1.3) * (txt.length > 1 ? 0.92 : 1), spec.lit ? { edge: edge * 1.1 } : { ink: true });
-    if (bits.length) { const [by, bk] = px(at.pay); const [sym] = bits[0]; const c = SYMS[sym].color; const line = Math.max(2, R * LINE) * 0.8; symbol(g, sym, 0, by, bk, spec.lit === sym ? { edge: line, fill: mix(c, '#ffffff', 0.8) } : spec.lit ? { fill: 'rgba(20,4,8,.32)' } : { edge: line * 0.6, fill: mix(c, '#b3aa98', 0.62), line: '#857c6b' }); }
+    if (bits.length) { const [by, bk] = px(at.pay); const [sym] = bits[0]; const c = SYMS[sym].color; const line = Math.max(2, R * LINE) * 0.8; symbol(g, sym, 0, by, bk, spec.lit === sym ? { edge: line, fill: mix(c, '#ffffff', 0.8) } : spec.lit ? { fill: 'rgba(20,4,8,.32)' } : { edge: line * 0.6, fill: mix(c, '#d8cfbc', 0.28), line: '#5b5346' }); }
   }
 }
 

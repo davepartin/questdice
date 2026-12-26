@@ -13,7 +13,7 @@ const armed = (seed) => { const s = E.newRun({ seed }); s.dice.NW = { size: 4, w
 const deal = (s, deck, key) => { s.phase = 'card'; s.picks = [{ from: 1 }]; const c = E.cardPool(s, deck).find((x) => x.key === key); assert.ok(c, `there is a ${key}`); s.offer = { deck, cards: [c] }; return c; };
 test('everyone starts with nothing but four white dice that are all the same and a d6 heart, and bare hands punch', () => {
   const s = E.newRun({ seed: 1 }); assert.deepEqual(s.dice, { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } }); assert.deepEqual([s.powers, s.basics], [[], []]);
-  set(s, { W: 3, E: 2, N: 2, C: 4, S: 2 }); let T = E.tally(s); assert.deepEqual([T.atk, T.block, T.pierce, T.magic], [3 + 2, 0, 4, 0], 'both hands hit; a 3 on a hand is not magic by itself');
+  set(s, { W: 3, E: 2, N: 2, C: 4, S: 2 }); let T = E.tally(s); assert.deepEqual([T.atk, T.block, T.pierce, T.magic], [3 + 2, 0, 2 + 2 + 2, 3], 'both hands hit, and pay their symbols as well');
   set(s, { W: 3, E: 2, N: 2, C: 6, S: 1 }); T = E.tally(s); assert.equal(T.atk, 5 + 2 * D.HEART[1].colour, 'a 6 helps every bare hand'); set(s, { W: 3, E: 2, N: 2, C: 5, S: 1 }); T = E.tally(s); assert.deepEqual([T.atk, T.block], [5, 0], 'a 5 has nothing blue to help yet');
   set(s, { W: 3, E: 2, N: 4, C: 3, S: 1 }); T = E.tally(s); assert.deepEqual(T.from.filter((x) => x.why === 'heart').map((x) => [x.slot, x.sym, x.n]), [['W', 'magic', D.HEART[1].white]], 'the board lights up exactly the dice the heart helps');
   for (const [id, W] of [['sword', 'atk'], ['shield', 'block']]) { const d = E.dieAfter(s, { kind: 'weapon', id }, 0, 'NW'); assert.deepEqual(E.facesOf(d).slice(0, 4).map((f) => [f.n, f.side, f.sym]), [1, 2, 3, 4].map((n) => [n, W, undefined])); }
@@ -35,19 +35,19 @@ test('a run saved before all this carries on with everything it had', () => {
   const old = armed(5); delete old.basics; delete old.dice.NE; old.round = 9; old.clock = 1; old.phase = 'card'; old.picks = [{ from: 1 }]; old.offer = { deck: 'dice', cards: [{ key: 'swap:sword', kind: 'swap', slot: 'NE', id: 'sword', steps: [{ size: 6 }] }] };
   const s = E.carryOn(JSON.parse(JSON.stringify(old))); assert.deepEqual([...s.basics].sort(), ['heart', 'mend']); assert.equal(s.dice.NE.weapon, 'shield'); assert.deepEqual([s.phase, s.offer], ['deck', null]); assert.ok(E.chooseDeck(s, 'dice').cards.every((c) => c.kind !== 'swap')); const now = armed(5); assert.deepEqual(E.carryOn(structuredClone(now)), now, 'a new save is left alone');
 });
-test('a hand adds its number to the weapon above it, in that weapon\'s colour, and its symbol waits for the heart', () => {
-  const s = armed(1); set(s, { NW: 4, W: 3, NE: 2, E: 1, N: 2, C: 4, S: 2 }); let T = E.tally(s); assert.equal(T.atk, 4 + 3); assert.equal(T.block, 2 + 1); assert.equal(T.magic, 0, 'a 3 on a hand is not magic by itself'); assert.equal(T.heal, 0); assert.equal(T.pierce, 4);
-  set(s, { NW: 4, W: 3, NE: 2, E: 1, N: 2, C: 3, S: 2 }); T = E.tally(s); assert.equal(T.atk, 7); assert.equal(T.magic, D.HEART[1].white, 'until the heart matches it');
+test('a hand pays its symbol, and adds its number to the weapon above it in that weapon\'s colour', () => {
+  const s = armed(1); set(s, { NW: 4, W: 3, NE: 2, E: 1, N: 2, C: 4, S: 2 }); let T = E.tally(s); assert.equal(T.atk, 4 + 3); assert.equal(T.block, 2 + 1); assert.equal(T.magic, 3, 'a 3 on a hand is 3 magic too'); assert.equal(T.heal, 1); assert.equal(T.pierce, 4);
+  set(s, { NW: 4, W: 3, NE: 2, E: 1, N: 2, C: 3, S: 2 }); T = E.tally(s); assert.equal(T.atk, 7); assert.equal(T.magic, 3 + D.HEART[1].white, 'and more when the heart matches it');
   s.dice.NE = { size: 4, weapon: 'axe', metal: 0 }; set(s, { NW: 1, W: 1, NE: 4, E: 2, N: 2, C: 4, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 1 + 4 + 2, 'a red weapon on the right: that hand attacks too'); assert.equal(T.block, 0);
   s.dice.NE = { size: 6, weapon: 'shield', metal: -1 }; set(s, { NW: 1, W: 1, NE: 6, E: 2, N: 2, C: 4, S: 2 }); T = E.tally(s); assert.deepEqual([T.atk, T.block, T.lanes[1].job], [1 + 1 + 6 + 2, 0, 'atk'], 'a shield that rolls its red 6 hits, and so does its hand');
 });
 test('the white dice show the same symbols as the heart, round and round, and the heart adds to every one that matches', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(D.whiteSym), ['heal', 'pierce', 'magic', 'gold', 'heal', 'pierce', 'magic', 'gold', 'heal', 'pierce']); for (let n = 1; n <= 4; n++) assert.equal(D.HEART_SYM[n], D.whiteSym(n), `${n} is the same on the heart and the white dice`);
-  const s = armed(1); set(s, { NW: 2, W: 2, NE: 1, N: 1, C: 4, E: 3, S: 1 }); let T = E.tally(s); assert.equal(T.gold, 0); assert.equal(T.heal, 2); assert.ok(!T.from.some((x) => x.why === 'heart'), 'no match, nothing from the heart');
-  set(s, { NW: 2, W: 4, NE: 1, N: 4, C: 4, E: 4, S: 4 }); T = E.tally(s); assert.equal(T.gold, 4 + 4 + 4 * 2, 'all four places match'); s.heart = 2; assert.equal(E.tally(s).gold, 8 + 4 * D.HEART[2].white); s.heart = 1;
+  const s = armed(1); set(s, { NW: 2, W: 2, NE: 1, N: 1, C: 4, E: 3, S: 1 }); let T = E.tally(s); assert.deepEqual([T.heal, T.pierce, T.magic, T.gold], [1 + 1, 2, 3, 0], 'every place pays its number in its symbol'); assert.ok(!T.from.some((x) => x.why === 'heart'), 'no match, nothing from the heart');
+  set(s, { NW: 2, W: 4, NE: 1, N: 4, C: 4, E: 4, S: 4 }); T = E.tally(s); assert.equal(T.gold, 4 * 4 + 4 * D.HEART[1].white, 'all four places match'); s.heart = 2; assert.equal(E.tally(s).gold, 16 + 4 * D.HEART[2].white); s.heart = 1;
   s.dice.N = { size: 6 }; set(s, { NW: 2, W: 2, NE: 1, N: 5, C: 1, E: 3, S: 2 }); assert.equal(E.tally(s).heal, 5 + 2, 'a 5 is health too, so a heart of 1 backs it');
   set(s, { NW: 1, W: 3, NE: 4, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 4, 'a 6 is attack: once for the red weapon'); set(s, { NW: 1, W: 3, NE: 4, N: 1, C: 5, E: 1, S: 2 }); assert.equal(E.tally(s).block, 4 + 1 + 4);
-  for (const x of E.slotsOn(s)) assert.ok(E.tally(s).from.filter((f) => f.slot === x && f.why !== 'heart' && f.why !== 'symbol').length <= 1, `${x} pays once`);
+  for (const x of E.slotsOn(s)) assert.equal(E.tally(s).from.filter((f) => f.slot === x && f.why === 'number' && f.sym === D.whiteSym(s.board[x])).length, D.WHITE.includes(x) ? 1 : 0, `${x} pays its symbol once`);
 });
 test('the heart adds 2 for every match on a 1 to 4, and 4 to every blue side on a 5 or red side on a 6', () => {
   const s = armed(1); const heart = (C, more = {}) => { set(s, { NW: 2, W: 1, NE: 3, E: 2, N: 1, C, S: 3, ...more }); const T = E.tally(s); return [T.from.filter((x) => x.why === 'heart').map((x) => [x.slot, x.n]), T.atk, T.block]; }; const { white, colour } = D.HEART[1]; assert.deepEqual([white, colour], [2, 4]);
@@ -74,9 +74,9 @@ test('every power has four levels, named by number, each one better than the las
   deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 1, null)); assert.equal(E.powerInfo(s, ids[0]).name, D.powerName(ids[0], 2)); deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 0, null)); assert.equal(E.cardPool(s, 'power').some((c) => c.id === ids[0]), false, 'level 4 is the last');
 });
 test('healing with magic, once it opens: as often as you can pay, never past full, and never when the dice already do it', () => {
-  const s = armed(1); assert.equal(E.mend(s), 0, 'not before the roll'); set(s, { NW: 1, W: 1, N: 2, C: 6, E: 1, S: 2 }); s.magic = 5; s.hp = s.maxHp; assert.equal(E.mend(s), 0, 'not at full health'); assert.equal(s.magic, 5);
+  const s = armed(1); assert.equal(E.mend(s), 0, 'not before the roll'); set(s, { NW: 1, W: 2, N: 2, C: 6, E: 2, S: 2 }); s.magic = 5; s.hp = s.maxHp; assert.equal(E.mend(s), 0, 'not at full health'); assert.equal(s.magic, 5);
   s.hp = 40; const { cost, heal } = D.BASICS.mend; assert.equal(E.mend(s), heal); assert.equal(E.mend(s), heal); assert.equal(s.hp, 40 + heal * 2); assert.equal(s.magic, 5 - cost * 2); assert.equal(E.mend(s), 0, 'not without the magic');
-  s.magic = 9; s.hp = s.maxHp - 1; assert.equal(E.mend(s), 1); set(s, { NW: 1, W: 1, N: 1, C: 1, E: 1, S: 2 }); s.hp = s.maxHp - 2; assert.equal(E.mend(s), 0, 'the head and the heart already heal 2'); assert.equal(s.magic, 9 - cost);
+  s.magic = 9; s.hp = s.maxHp - 1; assert.equal(E.mend(s), 1); set(s, { NW: 1, W: 1, N: 1, C: 6, E: 2, S: 2 }); s.hp = s.maxHp - 2; assert.equal(E.mend(s), 0, 'the head and a hand already heal 2'); assert.equal(s.magic, 9 - cost);
 });
 test('the heart turns one up or one down, once a turn, and stops at the ends of the die', () => {
   const s = armed(1); set(s, { NW: 2, W: 3, NE: 1, N: 4, C: 5, E: 3, S: 4 }); s.magic = 9; const { cost } = D.BASICS.heart; assert.equal(E.heartTo(s, 1), 6); assert.ok(E.turnHeart(s, -1)); assert.equal(s.board.C, 4); assert.equal(s.magic, 9 - cost); assert.ok(E.tally(s).combos.some((x) => x.kind === 'triple' && x.of === 4));
@@ -129,4 +129,15 @@ test('the screens only ask the engine and the rules for things that are there', 
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) { const code = readFileSync(new URL(f, dir), 'utf8');
     if (/import \* as E from '\.\/engine\.js/.test(code)) for (const m of code.matchAll(/\bE\.(\w+)/g)) assert.ok(m[1] in E, `${f} asks for E.${m[1]}`);
     for (const m of code.matchAll(/import \{([^}]*)\} from '\.\/data\.js/g)) for (const n of m[1].split(',').map((x) => x.trim().split(' ')[0]).filter(Boolean)) assert.ok(n in D, `${f} asks for ${n}`); }
+});
+test('magic saves up to 20, and a run begun when it was 10 gets the room when it carries on', () => {
+  const s = armed(3); assert.deepEqual([D.HERO.maxMagic, s.maxMagic], [20, 20]); const board = { NW: 1, W: 3, N: 3, C: 6, E: 3, S: 3 }; set(s, board); s.hp = s.maxHp = 9999; s.magic = 15; E.lockIn(s); assert.equal(s.magic, 20, 'never past the limit');
+  for (const extra of [0, 5]) { const old = armed(3); delete old.magicBase; old.maxMagic = 10 + extra; old.magic = 7; const now = E.carryOn(JSON.parse(JSON.stringify(old))); assert.deepEqual([now.maxMagic, now.magic], [20 + extra, 7]); assert.equal(E.carryOn(now).maxMagic, 20 + extra, 'only once'); }
+});
+test('every trait says what it does and why it matters when you choose who to hit', () => {
+  for (const [id, t] of Object.entries(D.TRAITS)) { assert.ok(t.name && t.text(3), id); assert.ok(typeof t.aim === 'string' && t.aim.length > 12 && t.aim.length < 62, `${id}: a short reason`); }
+  for (const k of Object.values(D.SYMS)) assert.equal(k.aim, undefined); for (const M of Object.values(D.MONSTERS)) for (const id of Object.keys(M.traits)) assert.ok(D.TRAITS[id], `${M.name}: ${id}`);
+});
+test('a monster you finish does not hit back that turn', () => {
+  const s = armed(4); set(s, { NW: 4, W: 4, N: 1, C: 5, E: 1, S: 1, NE: 1 }); s.foes[0].hp = 1; s.foes[0].traits = {}; const hp = s.hp = 30; E.setTarget(s, s.foes[0].uid); const P = E.preview(s); assert.equal(P.taken, 0); E.lockIn(s); assert.ok(s.hp >= hp);
 });

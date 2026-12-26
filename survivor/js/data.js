@@ -48,15 +48,14 @@ export const TALENTS = {
 };
 
 // The white dice (Dave's rule): the same die in all four places. Its symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health,
-// 6 pierce, 7 magic, 8 gold... Only the place changes what it does.
-//   Head and feet pay their number in its symbol.
-//   Hands add their number to the weapon above them. A bare hand punches: its number is Attack. Their symbol waits for the heart.
+// 6 pierce, 7 magic, 8 gold... Every one of them pays its number in its symbol, wherever it sits.
+//   Hands also add their number to the weapon above them. A bare hand punches: its number is Attack.
 export const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
 export const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
-export const WHITE = ['N', 'W', 'E', 'S']; export const BODY = ['N', 'S'];
+export const WHITE = ['N', 'W', 'E', 'S'];
 export const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includes(n) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
 export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
-const ADDS = 'Adds its number to the weapon above it. A bare hand punches.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
+const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
 // The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
 // defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing, and to every bare hand. By heart level.
@@ -68,7 +67,7 @@ export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
 // spring: magic that comes back every turn, whatever you roll
-export const HERO = { hp: 50, magic: 5, maxMagic: 10, spring: 3, gold: 0 };
+export const HERO = { hp: 50, magic: 5, maxMagic: 20, spring: 3, gold: 0 };
 export const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
 export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
@@ -123,28 +122,29 @@ export const RUN = {
   angry: 2,
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   levelAt: [1, 8, 14, 20], // the round each monster deck opens
-  meaner: { from: 7, every: 4, late: 23 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
+  meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
 export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15 };
 
 // Traits: one sentence each, and each one a reason to hit (or leave) that monster.
+// text: what it does. aim: why that matters when you choose who to hit.
 export const TRAITS = {
-  thief: { name: 'Thief', text: (n) => `When it hurts you, it steals ${n} gold. Beat it to get it back.` },
-  howl: { name: 'Howl', text: (n) => `Every other monster hits ${n} harder.` },
-  pierce: { name: 'Piercing', text: () => 'Your shields do not stop it.' },
-  armour: { name: 'Armor', text: (n) => `Stops ${n} of your attack. Pierce gets through.` },
-  rage: { name: 'Rage', text: (n) => `Hits ${n} harder every turn it lives.` },
-  drain: { name: 'Drain', text: (n) => `When it hurts you, you lose ${n} magic.` },
-  web: { name: 'Web', text: () => 'One of your dice cannot be rerolled each turn.' },
-  regrow: { name: 'Regrow', text: (n) => `Heals ${n} at the end of every turn.` },
-  fade: { name: 'Fade', text: () => 'Every other turn, only pierce can hurt it.' },
-  slam: { name: 'Slam', text: () => 'Every third turn it hits double.' },
-  call: { name: 'Call', text: () => 'Every third turn it calls a helper. Helpers pay nothing.' },
-  bounty: { name: 'Bounty', text: (n) => `Beat it within 2 turns for ${n} extra gold.` },
-  thorns: { name: 'Thorns', text: (n) => `Hurts you ${n} whenever you attack it.` },
-  taunt: { name: 'Guard', text: () => 'You must attack it first. Splash still gets past.' },
+  thief: { name: 'Thief', aim: 'Block it or beat it soon, and your gold stays yours.', text: (n) => `When it hurts you, it steals ${n} gold. Beat it to get it back.` },
+  howl: { name: 'Howl', aim: 'Beat it first, and the rest hit softer.', text: (n) => `Every other monster hits ${n} harder.` },
+  pierce: { name: 'Piercing', aim: 'The only way to stop it is to beat it.', text: () => 'Your shields do not stop it.' },
+  armour: { name: 'Armor', aim: 'Hit it when you roll pierce. If not, hit someone else.', text: (n) => `Stops ${n} of your attack. Pierce gets through.` },
+  rage: { name: 'Rage', aim: 'It only gets worse, so beat it early.', text: (n) => `Hits ${n} harder every turn it lives.` },
+  drain: { name: 'Drain', aim: 'Block it or beat it soon, and keep your magic.', text: (n) => `When it hurts you, you lose ${n} magic.` },
+  web: { name: 'Web', aim: 'Beat it to free your dice.', text: () => 'One of your dice cannot be rerolled each turn.' },
+  regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} at the end of every turn.` },
+  fade: { name: 'Fade', aim: 'On the turns it fades, hit someone else.', text: () => 'Every other turn, only pierce can hurt it.' },
+  slam: { name: 'Slam', aim: 'Beat it before the big one, or save shields for it.', text: () => 'Every third turn it hits double.' },
+  call: { name: 'Call', aim: 'Beat it before more of them come.', text: () => 'Every third turn it calls a helper. Helpers pay nothing.' },
+  bounty: { name: 'Bounty', aim: 'Go now, or let the gold go.', text: (n) => `Beat it within 2 turns for ${n} extra gold.` },
+  thorns: { name: 'Thorns', aim: 'A few big blows hurt you less than many small ones.', text: (n) => `Hurts you ${n} whenever you attack it.` },
+  taunt: { name: 'Guard', aim: 'Put everything into it, and the others open up.', text: () => 'You must attack it first. Splash still gets past.' },
 };
 
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
@@ -152,41 +152,41 @@ const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv,
 export const MONSTERS = Object.fromEntries([
   { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first
 
-  m('goblin', 'Goblin Skulker', 1, 60, 4, 1, 7, { thief: 6 }),
-  m('wolf', 'Dire Wolf', 1, 60, 4, 0, 7, { howl: 2 }),
-  m('cultist', 'Ember Mage', 1, 51, 4, 0, 8, { pierce: 1 }),
-  m('shieldbearer', 'Shieldbearer', 1, 70, 4, 1, 8, { taunt: 1 }),
-  m('hedgeboar', 'Razorback', 1, 62, 4, 0, 7, { rage: 1 }),
-  m('magpies', 'Magpie Gang', 1, 60, 6, 0, 5, { bounty: 15 }),
-  m('wisp', 'Will-o’-the-Wisp', 1, 46, 6, 0, 8, { fade: 1 }),
-  m('puffball', 'Puffball', 1, 56, 4, 0, 7, { regrow: 4 }),
+  m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { thief: 6 }),
+  m('wolf', 'Dire Wolf', 1, 74, 4, 0, 7, { howl: 2 }),
+  m('cultist', 'Ember Mage', 1, 63, 4, 0, 8, { pierce: 1 }),
+  m('shieldbearer', 'Shieldbearer', 1, 86, 4, 1, 8, { taunt: 1 }),
+  m('hedgeboar', 'Razorback', 1, 76, 4, 0, 7, { rage: 1 }),
+  m('magpies', 'Magpie Gang', 1, 74, 6, 0, 5, { bounty: 15 }),
+  m('wisp', 'Will-o’-the-Wisp', 1, 57, 6, 0, 8, { fade: 1 }),
+  m('puffball', 'Puffball', 1, 69, 4, 0, 7, { regrow: 4 }),
 
-  m('skeleton', 'Bone Soldier', 2, 76, 6, 1, 10, { armour: 4 }),
-  m('spider', 'Crypt Spider', 2, 97, 6, 1, 10, { web: 1 }),
-  m('wraith', 'Wraith', 2, 89, 6, 2, 11, { drain: 3 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 95, 6, 1, 11, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 100, 6, 3, 10, { thief: 10 }),
-  m('dirgesinger', 'Dirge Singer', 2, 89, 6, 1, 11, { howl: 4 }),
-  m('cinderling', 'Cinderling', 2, 89, 6, 1, 11, { thorns: 2 }),
-  m('nightblade', 'The Nightblade', 2, 86, 6, 0, 12, { pierce: 1 }),
-  m('foxrogue', 'Sir Reginald Brush', 2, 96, 8, 0, 7, { bounty: 25 }),
-  m('hivedrone', 'Glass-Hive Stinger', 2, 79, 6, 1, 11, { rage: 1 }),
+  m('skeleton', 'Bone Soldier', 2, 96, 6, 1, 10, { armour: 4 }),
+  m('spider', 'Crypt Spider', 2, 123, 6, 1, 10, { web: 1 }),
+  m('wraith', 'Wraith', 2, 112, 6, 2, 11, { drain: 3 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 120, 6, 1, 11, { slam: 1 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 127, 6, 3, 10, { thief: 10 }),
+  m('dirgesinger', 'Dirge Singer', 2, 112, 6, 1, 11, { howl: 4 }),
+  m('cinderling', 'Cinderling', 2, 112, 6, 1, 11, { thorns: 2 }),
+  m('nightblade', 'The Nightblade', 2, 109, 6, 0, 12, { pierce: 1 }),
+  m('foxrogue', 'Sir Reginald Brush', 2, 121, 8, 0, 7, { bounty: 25 }),
+  m('hivedrone', 'Glass-Hive Stinger', 2, 100, 6, 1, 11, { rage: 1 }),
 
-  m('ogre', 'Hill Ogre', 3, 141, 10, 1, 18, { slam: 1 }),
-  m('treant', 'The Wrath-Oak', 3, 137, 8, 2, 18, { regrow: 8 }),
-  m('ironwarden', 'Ironclad Warden', 3, 119, 8, 2, 18, { armour: 8 }),
-  m('direbear', 'Gravelhide, the Dire Bear', 3, 128, 8, 2, 18, { rage: 2 }),
-  m('yeti', 'Big Muriel', 3, 158, 8, 3, 18, { taunt: 1 }),
-  m('bonewarden', 'Bone Warden', 3, 133, 8, 2, 20, { call: 1 }, 'skeleton'),
-  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 128, 8, 0, 20, { pierce: 1 }),
-  m('lampsnuffer', 'The Lamp-Snuffer', 3, 146, 8, 4, 18, { drain: 5 }),
+  m('ogre', 'Hill Ogre', 3, 176, 10, 1, 18, { slam: 1 }),
+  m('treant', 'The Wrath-Oak', 3, 171, 8, 2, 18, { regrow: 8 }),
+  m('ironwarden', 'Ironclad Warden', 3, 149, 8, 2, 18, { armour: 8 }),
+  m('direbear', 'Gravelhide, the Dire Bear', 3, 160, 8, 2, 18, { rage: 2 }),
+  m('yeti', 'Big Muriel', 3, 198, 8, 3, 18, { taunt: 1 }),
+  m('bonewarden', 'Bone Warden', 3, 166, 8, 2, 20, { call: 1 }, 'skeleton'),
+  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 160, 8, 0, 20, { pierce: 1 }),
+  m('lampsnuffer', 'The Lamp-Snuffer', 3, 182, 8, 4, 18, { drain: 5 }),
 
-  m('goblinking', 'The Goblin King', 4, 267, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 267, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 234, 10, 1, 36, { armour: 8, slam: 1 }),
-  m('silkwood', 'The Grave-Silk Matriarch', 4, 267, 10, 3, 36, { web: 1, regrow: 12 }),
-  m('hivequeen', 'The Glass-Hive Queen', 4, 238, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 258, 10, 1, 40, { pierce: 1, thorns: 3 }),
-  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 258, 10, 2, 36, { howl: 4, rage: 2 }),
-  m('lich', 'The Hollow Lich', 4, 276, 10, 6, 36, { drain: 6, fade: 1 }),
+  m('goblinking', 'The Goblin King', 4, 320, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 320, 10, 6, 36, { howl: 6, thief: 20 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 281, 10, 1, 36, { armour: 8, slam: 1 }),
+  m('silkwood', 'The Grave-Silk Matriarch', 4, 320, 10, 3, 36, { web: 1, regrow: 12 }),
+  m('hivequeen', 'The Glass-Hive Queen', 4, 286, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
+  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 310, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 310, 10, 2, 36, { howl: 4, rage: 2 }),
+  m('lich', 'The Hollow Lich', 4, 331, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));

@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, SIDES, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, BODY, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS, SIZES, WEAPONS, BASIC } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, SIDES, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS, SIZES, WEAPONS, BASIC } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -16,7 +16,7 @@ export function table(s) {
   for (const k of on) { const d = s.dice[k]; t.pay[k] = [null]; t.num[k] = [0]; t.has[k] = [0];
     for (let v = 1; v <= d.size; v++) {
       const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = v; t.pay[k][v] = a; let has = 0; const show = (x) => { has |= 1 << AT[x]; };
-      if (WHITE.includes(k)) { const x = whiteSym(v); show(x); if (BODY.includes(k)) a[AT[x]] += v; } // a hand's own number depends on what its weapon rolled: see count
+      if (WHITE.includes(k)) { const x = whiteSym(v); show(x); a[AT[x]] += v; } // what a hand adds to its weapon depends on what the weapon rolled: see count
       if (d.weapon) { a[AT[f.side]] += v; show(f.side); if (f.sym) { a[AT[f.sym]] += f.pays; show(f.sym); } }
       if (d.talent) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
       const lane = LANES.find((L) => L.hand === k); if (lane && !s.dice[lane.weapon]) show('atk'); t.has[k][v] = has; // a bare hand punches, and a heart 6 helps it
@@ -147,6 +147,11 @@ export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best', fi
   else o.cards.forEach((c, i) => { const b = bestStep(s, c, from, spend); if (!best || b.v > best.v) best = { ...b, i }; });
   const card = o.cards[best.i]; E.takeCard(s, best.i, best.step, card.needsSide ? best.side : null); return { deck: d, card, step: best.step, offered, gold };
 }
+// Simple habits, to see what choosing a target is worth: the weakest, the hardest hitter, or the one whose trait costs most if it stays
+const GRIEF = { howl: 5, rage: 5, regrow: 4, drain: 4, call: 4, thief: 3, web: 3, pierce: 3, bounty: 3, slam: 2, thorns: -2, armour: -1 };
+// what a monster costs you each turn it lives: its own hits, what it adds to the others', and what grows, heals or is stolen
+const trouble = (s, f) => { const t = f.traits; const others = s.foes.filter((x) => x !== f && x.hp > 0).length; return (1 + f.die) / 2 + f.bonus + (t.slam ? 2 + f.bonus / 3 : 0) + (t.howl || 0) * others + (t.rage || 0) * 3 + (t.drain ? 3 : 0) + (t.thief ? 2 : 0) + (t.pierce ? 3 : 0) + (t.web ? 1.5 : 0) + (t.call ? 4 : 0) + (t.regrow || 0) * 0.3; };
+const AIM = { weakest: (s, f) => -f.hp, healthiest: (s, f) => f.hp, hardest: (s, f) => E.hitOf(s, f), trait: (s, f) => Math.max(0, ...Object.keys(f.traits).map((t) => GRIEF[t] || 0)) * 100 - f.hp, clever: (s, f) => trouble(s, f) / Math.max(6, f.hp) * (f.faded ? 0.1 : 1) };
 export function playTurn(s, how = {}) {
   const { reroll = true, powers = true, throws = 9 } = how; const H = { look: 5, ...how }; E.roll(s);
   if (reroll) for (let g = 0; g < throws; g++) {
@@ -159,7 +164,8 @@ export function playTurn(s, how = {}) {
     const plan = planPowers(s, s.board, 0, how.basics !== false); for (const id of plan.ids) if (id !== 'mend') E.usePower(s, id); for (const id of plan.ids) if (id === 'mend' && E.mend(s) && how.use) how.use.mend += 1;
   }
   how.peek?.(s); // for looking at a turn just before it is locked in
-  E.setTarget(s, judge(s, add(count(table(s), s.board), s.mods)).target); return E.lockIn(s);
+  if (!how.aim) E.setTarget(s, judge(s, add(count(table(s), s.board), s.mods)).target); else if (how.aim !== 'never') { const top = [...s.foes].sort((a, b) => AIM[how.aim](s, b) - AIM[how.aim](s, a)); for (const f of top) if (E.setTarget(s, f.uid)) break; }
+  return E.lockIn(s);
 }
 export function playRun(n, how = {}, each) {
   const H = { ...PLAY[how.play || 'ordinary'], ...how }; seedBot(n * 7919 + 13); const s = E.newRun({ seed: n }); let guard = 0;

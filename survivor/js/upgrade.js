@@ -255,7 +255,7 @@ export function openUpgrade(root, run, { save } = {}) {
     // ---- looking without choosing
     function open(name, make) { if (busy) return; play('uiOpen'); sheet(el, (close) => { const shut = h('button.up-shut', { onclick: close, 'aria-label': 'Close' }, icon('close')); return [h('div.up-sheet-top', h('h2', name), shut), ...make()]; }, { onclose: () => play('uiClose') }); }
     function showDice() {
-      const on = SLOTS.filter((k) => run.dice[k]); const job = (k) => { const L = LANES.find((x) => x.hand === k); return !L ? 'pays its symbol' : (run.dice[L.weapon] ? `adds to your ${WEAPONS[run.dice[L.weapon].weapon].name}` : 'punches'); }; const H = HEART[run.heart];
+      const on = SLOTS.filter((k) => run.dice[k]); const job = (k) => { const L = LANES.find((x) => x.hand === k); return !L ? 'pays its symbol' : (run.dice[L.weapon] ? `pays, and adds to your ${WEAPONS[run.dice[L.weapon].weapon].name}` : 'pays, and punches'); }; const H = HEART[run.heart];
       const row = (name, side, ...rest) => h('div.up-row', h('p', h('b', name), h('span', side)), ...rest); const strip = (k) => h('div.up-strip', faceStrip(run.dice[k], { slot: k }));
       open('My dice', () => [
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),

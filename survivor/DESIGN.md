@@ -34,26 +34,27 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 4. **The four corners fill as you choose:** weapons at the top, talents at the bottom, and you say left or right. While a hand is bare, one of every three Dice cards is a weapon. Once a corner is full, a new card there takes its place: it keeps the size and metal and grows a size. Any die can also grow by itself.
 5. **From round 7** (`RUN.specialAt`) there are bonus icons and special weapons.
 
-- **The white dice are the same die in all four places.** A big number with its symbol under it, round and round as the die grows: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce. Where it sits decides what it does:
-  - **A hand adds its number to the weapon above it, in the colour that weapon rolled.** The whole side of the board turns that colour. With no weapon there, its number is Attack. Its own symbol pays only when the heart matches it.
-  - **Head and feet pay their number in their symbol.** They are also what lines up three the same.
+- **The white dice are the same die in all four places.** A big number with its symbol under it, round and round as the die grows: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce. **Every one pays its number in its symbol, wherever it sits.** Then:
+  - **A hand adds its number to the weapon above it, in the colour that weapon rolled.** The whole side of the board turns that colour. With no weapon there, its number is Attack. That is on top of its symbol: a 2 under a sword is 2 Attack and 2 Pierce.
+  - Head and feet only pay their symbol, and are what lines up three the same.
 - **Heart:** pays nothing itself. On a **1 to 4 it adds 2 to every die showing that symbol**, hands included. On a **5 it adds 4 to every blue side showing (defense), on a 6 it adds 4 to every red side showing and every bare hand (attack)**. Two swords can both be helped by a 6, and by a 5 only when one rolls blue. Lion Heart adds the same again each time.
 - **Bonus icons** come with the metal: Bronze on the top number, Silver on the top half, Gold on every number (the top one twice).
 
-- **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more.
+- **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more. You can save up 20. There is a limit because without one an ordinary run goes on for 72 rounds: magic is health, and a full purse of it would never run out.
 - **Two powers come to everyone early on**, as in the original. They take no card and no place, and each costs 2 magic. **Heal** gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.
-- **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight.
+- **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60. The label under the board also says what one more would pay, and a tap on it shows the whole ladder.
 
 ## Reading a die
 
 You should know what a die does before you know what it rolled. The dice are the solid ones from QuestDice RPG, drawn the same way, and four rules hold everywhere (dice, cards, totals, how to play). Anything new follows them.
 
 1. **One symbol, one colour, everywhere:** Attack red burst, Shields blue shield, Pierce orange arrow, Splash pink fork, Heal green plus, Magic purple triangle, Gold yellow disc.
-2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. A weapon with a bonus icon carries a second, smaller symbol, only because it pays something different. **A white die's symbol stays quiet until the heart matches it; then the whole die takes that symbol's colour**, with a white number, and the heart and every die it helps glow the same. No tags, no sums on the board. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
+2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. A weapon with a bonus icon carries a second, smaller symbol, only because it pays something different. **A white die's symbol is soft, because it always pays; when the heart matches it the whole die takes that symbol's colour, and pays more**, with a white number, and the heart and every die it helps glow the same. No tags, no sums on the board. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
 3. **What belongs together is joined on the board:** a red line across for three the same, a blue line down, a gold glow for a straight, a tinted lane for a weapon and its hand.
 4. **A card never has only a name.** It says what it does in one plain sentence (`how` in `js/data.js`), then the amounts. The first tap on a new power in a fight opens its card instead of using it (not with tips off). **A power's name carries its level: Cleave 1, 2, 3, 4.** Four powers at most; after that, Power cards only raise the ones you have.
 
-5. **Teach one small thing, when it first happens.** A tip lights up the dice it is about and says one or two sentences in the player's own numbers: bare hands, the first dice the heart lights up, two the same in a line, each new power as it opens. Never two in a turn, each only once (`prefs.tips`). "Turn off tips" is on every tip and in the menu. How a hand adds to its weapon has no tip: the coloured side shows it.
+5. **Every monster gives a reason to hit it first, or to leave it.** Each trait has one line for what it does (`text`) and one for why that matters when you choose (`aim`, both in `TRAITS`). The first time there are two on the table a tip shows the ones that are really there with their reasons, and each new trait is introduced once. The best reason comes first: a monster you finish never hits back.
+6. **Teach one small thing, when it first happens.** A tip lights up the dice it is about and says one or two sentences in the player's own numbers: bare hands, the first dice the heart lights up, two the same in a line, each new power as it opens. Never two in a turn, each only once (`prefs.tips`). "Turn off tips" is on every tip and in the menu. How a hand adds to its weapon has no tip: the coloured side shows it.
 
 A die chosen for a reroll turns its whole square bright, with a badge. Nothing else on the board is that bright.
 
