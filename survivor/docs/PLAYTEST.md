@@ -87,7 +87,7 @@ Dave, on his own phone: "why do we need two numbers on the dice?" Most faces sai
 |---|---|---|---|---|
 | Ordinary, before | 14 | 21 | 25 | 19.8 |
 | Ordinary, after | 11 | 20 | 24 | 18.9 |
-| Careful, before | 10 | 22 | 27 | 20.9 |
+| Careful, before | 21 | 25 | 34 | 25.0 |
 | Careful, after | 14 | 24 | 31 | 24.4 |
 
-An ordinary run is as long as it was, and playing with care is worth more, because a heart that matches is worth chasing. His phone gives the game 375 by 636 points, shorter than anything tested before; every screen is now checked at that size.
+Runs are about a round shorter for both, which is close to the noise in this many games. The clearer change is at the bottom: the unluckiest runs end sooner (round 14 to 11 ordinary, 21 to 14 careful, the careful figure from only 60 games). Nothing was retuned for it. Dave's phone gives the game 375 by 636 points, shorter than anything tested before; the fight, the cards, the how-to and the hold-down pages were checked at that size.
