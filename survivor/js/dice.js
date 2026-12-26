@@ -8,7 +8,8 @@
 //     .tumble(v, { delay = 0, ms })   roll and land on v; a promise that ends when it has settled. It always ends, and always on v.
 //     A 'die-land' event bubbles from the die the moment it touches down, a little before the promise: { v, blank }. Good for sounds.
 //     Pass the slot: it makes C the heart, puts what each number pays on the head, hands and feet, and names the die for VoiceOver.
-//     slot 'foe' is a monster's die (weathered stone). pay: false leaves the symbols off a body die.
+//     slot 'foe' is a monster's die (weathered stone). pay: false leaves the symbols off a body die. lit: a symbol; the heart is helping this die.
+//     .light(symbol | null)           the same, on a die that is already there
 //   faceStrip(die, { compare, slot })  -> every number on the die in small squares (one row; a d10 is 1-5 over 6-10). It fills the width it is given.
 //                                        What differs from the die `compare` is marked: + green for better or new, struck out red for lost
 //   dieName(die, slot)                 -> "Silver Battle Axe"
@@ -65,6 +66,8 @@ function tintOf(die) { // a talent die is a deep shade of its symbol's own colou
   if (!die.talent) return null; const c = SYMS[TALENTS[die.talent].sym].color; const night = '#0a0610';
   return { '--f-a': mix(c, night, 0.58), '--f-b': mix(c, night, 0.74), '--f-hi': mix(c, '#ffffff', 0.72), '--f-lt': mix(c, '#ffffff', 0.12), '--f-md': mix(c, night, 0.36), '--f-dk': mix(c, night, 0.62), '--f-edge': mix(c, '#05060c', 0.84), '--ink': '#ffffff', '--ink-sh': 'rgba(0,0,0,.6)' };
 }
+// A white die the heart is helping takes on the heart's colour, all over.
+const litOf = (sym) => { const c = SYMS[sym].color; const n = '#000000'; const w = '#ffffff'; return { '--f-a': mix(c, n, 0.06), '--f-b': mix(c, n, 0.26), '--f-hi': mix(c, w, 0.75), '--f-lt': mix(c, w, 0.3), '--f-md': mix(c, n, 0.3), '--f-dk': mix(c, n, 0.5), '--f-edge': mix(c, n, 0.8), '--ink': w, '--ink-sh': 'transparent' }; };
 // One face: { n, blank, big, bits }. big: the symbol its number stands on (so the number is how much). bits: what else it pays, [[symbol, amount]];
 // no amount means the number itself. side: a weapon side's own colour, atk (red) or block (blue).
 function faceOf(die, slot, v, pay = true) {
@@ -74,7 +77,7 @@ function faceOf(die, slot, v, pay = true) {
   if (slot === 'C') return { n: v, big: HEART_SYM[v], bits: [] };
   return { n: v, big: null, bits: pay && WHITE.includes(slot) ? [[whiteSym(v), null]] : [] };
 }
-export const specOf = (die, slot, pay = true) => ({ size: die.size, mat: matOf(die, slot), metal: die.metal || 0, tint: die.talent ? TALENTS[die.talent].sym : null, faces: facesOf(die).map((f) => faceOf(die, slot, f.n, pay)) });
+export const specOf = (die, slot, pay = true, lit = null) => ({ ...(lit ? { lit } : {}), size: die.size, mat: matOf(die, slot), metal: die.metal || 0, tint: die.talent ? TALENTS[die.talent].sym : null, faces: facesOf(die).map((f) => faceOf(die, slot, f.n, pay)) });
 
 const glyph = (sym, x, y, k, cls = '') => `<path class="g-${sym}${cls}" transform="translate(${(x - k / 2).toFixed(2)} ${(y - k / 2).toFixed(2)}) scale(${(k / 24).toFixed(3)})" d="${ICON[sym]}"/>`;
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03 }; // where a number sits right in a symbol, down from its middle
@@ -96,8 +99,8 @@ export function dieLabel(die, slot, v, pay = true) {
 }
 
 // ------------------------------------------------------------------ a die
-function solidEl(die, value, { px, slot, pay }) { // a picture of the solid die. Rolling is left to the tray in the fight (dice3d.js), so here it only changes
-  const spec = specOf(die, slot, pay); const el = h('div.die.solid', { role: 'img', 'data-mat': spec.mat, 'data-size': die.size, style: { width: `${px}px`, height: `${px}px` } });
+function solidEl(die, value, { px, slot, pay, lit }) { // a picture of the solid die. Rolling is left to the tray in the fight (dice3d.js), so here it only changes
+  const spec = specOf(die, slot, pay, lit); const el = h('div.die.solid', { role: 'img', 'data-mat': spec.mat, 'data-size': die.size, style: { width: `${px}px`, height: `${px}px` } });
   el.setValue = (v) => { el.replaceChildren(solid.picture(spec, v, px * 1.34)); el.toggleAttribute('data-blank', !!v && !!spec.faces[v - 1].blank); el.setAttribute('aria-label', dieLabel(die, slot, v, pay)); };
   el.tumble = (v) => { el.setValue(v); el.dispatchEvent(new CustomEvent('die-land', { bubbles: true, detail: { v, blank: !!spec.faces[v - 1].blank } })); return Promise.resolve(); };
   el.setValue(value); return el;
@@ -106,8 +109,8 @@ let uid = 0;
 const rolling = new Set(); // dice in the air: if the page is hidden they all land at once
 document.addEventListener('visibilitychange', () => { if (document.hidden) for (const end of [...rolling]) end(); });
 
-export function dieEl(die, value = null, { px = 64, slot = null, pay = true } = {}) {
-  if (solid) return solidEl(die, value, { px, slot, pay });
+export function dieEl(die, value = null, { px = 64, slot = null, pay = true, lit = null } = {}) {
+  if (solid) return solidEl(die, value, { px, slot, pay, lit });
   const s = SHAPE[die.size] || SHAPE[6]; const id = `qd${++uid}`; const mat = matOf(die, slot); const art = []; // each face is drawn once
   const el = h('div.die', { role: 'img', 'data-mat': mat, 'data-size': die.size, 'data-metal': die.weapon ? die.metal || 0 : null, style: { width: `${px}px`, height: `${px}px`, ...tintOf(die) } });
   el.innerHTML = `<i class="die-halo"></i><i class="die-shade"></i><i class="die-body"><svg viewBox="-4 -4 108 108" aria-hidden="true"><defs><linearGradient id="${id}g" x1=".25" y1="0" x2=".7" y2="1"><stop class="g0" offset="0"/><stop class="g1" offset="1"/></linearGradient><clipPath id="${id}c"><path d="${s.edge}"/></clipPath></defs>`
@@ -116,6 +119,7 @@ export function dieEl(die, value = null, { px = 64, slot = null, pay = true } = 
   let shown = null; let land = null; // land(true): end the roll that is going, now and without a word, because something newer takes its place
   const show = (v) => { const k = v || 0; if (k === shown) return; shown = k; what.innerHTML = art[k] ??= faceArt(die, slot, v, pay); if (die.weapon) el.setAttribute('data-side', (v && facesOf(die)[v - 1].side) || WEAPONS[die.weapon].job); el.toggleAttribute('data-blank', !!v && !!facesOf(die)[v - 1].blank); };
   const say = (v) => el.setAttribute('aria-label', dieLabel(die, slot, v, pay));
+  el.light = (sym) => { if ((el.dataset.lit || null) === (sym || null)) return; for (const k of Object.keys(litOf('atk'))) el.style.removeProperty(k); if (sym) { el.dataset.lit = sym; for (const [k, v] of Object.entries(litOf(sym))) el.style.setProperty(k, v); } else delete el.dataset.lit; }; if (lit) el.light(lit);
   el.setValue = (v) => { land?.(true); show(v); say(v); };
   el.tumble = (v, { delay = 0, ms = 620 } = {}) => {
     land?.(true); const blank = !!facesOf(die)[v - 1].blank; const tell = () => el.dispatchEvent(new CustomEvent('die-land', { bubbles: true, detail: { v, blank } }));

@@ -16,11 +16,11 @@ test('an ordinary run is about the right length, the start is kind, and monsters
   between(S.oneBlow, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
 });
 
-test('no starting weapon is far stronger than the others', async () => {
-  const mean = {}; for (const id of Object.keys(WEAPONS).filter((k) => WEAPONS[k].job === 'atk')) mean[id] = summary(await measure(48, { look: 1, seed: 1900 }, { HERO: { weapon: id } })).mean;
-  const all = Object.values(mean); const seen = JSON.stringify(mean); between(Math.max(...all) - Math.min(...all), 0, 3.5, `the gap in rounds between starting weapons (${seen})`);
-  // any Knight can find any weapon later on, so one that is far too strong lifts all four starts together: watch how far they get as well
-  for (const [id, n] of Object.entries(mean)) between(n, 8, 13.5, `the round a hasty Knight reaches starting with ${id} (${seen})`);
+test('no first weapon is far stronger than the others', async () => {
+  const ids = Object.keys(WEAPONS); const all = []; for (const first of ids) all.push(summary(await measure(48, { look: 1, seed: 1900, first })).mean); const seen = JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, +all[i].toFixed(1)])));
+  const red = all.filter((_, i) => WEAPONS[ids[i]].job === 'atk'); between(Math.max(...red) - Math.min(...red), 0, 3.5, `the gap in rounds between red first weapons (${seen})`); between(Math.max(...all) - Math.min(...all), 0, 5, `the gap between any two first weapons (${seen})`);
+  // any Knight can find any weapon later on, so one that is far too strong lifts every start together: watch how far they get as well
+  for (const [i, n] of all.entries()) between(n, 8, 17, `the round a hasty Knight reaches starting with ${ids[i]} (${seen})`);
 });
 
 test('care pays, and every run ends', async () => {

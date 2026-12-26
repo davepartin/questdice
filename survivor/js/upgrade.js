@@ -2,11 +2,10 @@
 //   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, SIDES, LANES, SYMS, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS, powerName } from './data.js';
 import * as E from './engine.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
-const HANDS = ['NW', 'NE'];
 const waiting = (run) => run.phase === 'deck' || run.phase === 'card';
 const img = (src, cls = '') => h('img', { src, alt: '', draggable: 'false', class: cls });
 const how = (text) => h('p.up-how', text); // what it does for you, in one plain sentence
@@ -34,21 +33,21 @@ function diceOf(run, c, step, side) {
   const S = c.steps[step]; const now = c.slot ? run.dice[c.slot] : null;
   if (c.kind === 'grow') return { before: now, after: { ...now, size: S.size } };
   if (c.kind === 'metal') return { before: now, after: { ...now, metal: S.metal } };
-  if (c.kind === 'swap') return { before: now, after: E.swapAfter(run, c, step) };
-  if (c.kind === 'talent') return { after: { size: S.size, talent: c.id } };
-  if (c.kind === 'weapon') return { after: E.weaponAfter(run, c, step, c.needsSide ? side || likely(run, c, step) : null) }; // null: that hand is already too fine for this size
+  if (c.needsSide) { const k = side || likely(run, c, step); return { before: run.dice[k], after: E.dieAfter(run, c, step, k), slot: k }; } // after is null when that side has no room for this size
   return {};
 }
-// Before he says which weapon goes, show the humbler of the two he could end with (smaller, then plainer): never promise too much.
-const likely = (run, c, step) => HANDS.filter((k) => E.weaponAfter(run, c, step, k)).sort((a, b) => run.dice[a].size - run.dice[b].size || (run.dice[a].metal || 0) - (run.dice[b].metal || 0))[0];
-const metalsDiffer = (run) => Math.max(0, run.dice.NW.metal || 0) !== Math.max(0, run.dice.NE.metal || 0); // a Basic weapon gives way to a Bronze one, just as Bronze does
-// The sizes of a card that can really be had: a hand that is already Gold has only the free one.
-const stepsOf = (run, c, side) => c.steps.map((_, k) => k).filter((k) => c.kind !== 'weapon' || !!diceOf(run, c, k, side).after);
-const metalSize = (d) => `${metalName(d.metal)} d${d.size}`;
+// Before he says which side, show the humbler of the two he could end with: never promise too much.
+const likely = (run, c, step) => E.sidesFor(run, c).filter((k) => E.dieAfter(run, c, step, k)).sort((a, b) => E.dieAfter(run, c, step, a).size - E.dieAfter(run, c, step, b).size)[0];
+const emptySide = (run, c) => E.sidesFor(run, c).find((k) => !run.dice[k]) || null;
+// The side a card starts on: an empty place, or the only one it could go to. With two full places he has to say.
+const firstSide = (run, c) => (c.needsSide ? emptySide(run, c) || (E.sidesFor(run, c).length === 1 ? E.sidesFor(run, c)[0] : null) : null);
+// The sizes of a card that can really be had: a die that is already a d10 has only the free one.
+const stepsOf = (run, c, side) => c.steps.map((_, k) => k).filter((k) => !c.needsSide || (side ? !!E.dieAfter(run, c, k, side) : E.sidesFor(run, c).some((x) => E.dieAfter(run, c, k, x))));
+const sizeOf = (d) => (d.metal >= 0 ? `${metalName(d.metal)} d${d.size}` : `d${d.size}`);
 
 // { art: [key, make], kick, name, lines, base }: the parts of a card at one size
 function say(run, c, step, side) {
-  const S = c.steps[step]; const { before, after } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: before, slot: c.slot }), h('b', c.needsSide && !side && !metalsDiffer(run) && run.dice.NW.size !== run.dice.NE.size ? HANDS.map((k) => `d${run.dice[k].size}`).join(' or ') : `d${after.size}`));
+  const S = c.steps[step]; const { before, after, slot } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: c.needsSide ? null : before, slot: c.slot }), h('b', `d${after.size}`));
   if (c.kind === 'grow') {
     const was = live(before); const more = live(after).filter((n) => !was.includes(n)); const role = ROLE[c.slot]; // a bigger die never loses a number
     return {
@@ -59,29 +58,21 @@ function say(run, c, step, side) {
       base: strip(),
     };
   }
-  if (c.kind === 'swap') {
-    const W = WEAPONS[c.id]; const other = run.dice[HANDS.find((k) => k !== c.slot)]; const two = WEAPONS[other.weapon].job === W.job;
-    return { art: [`s${c.id}${after.size}`, () => h('div.up-grow', dieEl(before, null, { px: 38, slot: c.slot }), h('i', '›'), dieEl(after, null, { px: 62, slot: c.slot }))], kick: `Trade your ${WEAPONS[before.weapon].name}`, name: two && other.weapon === c.id ? `Second ${W.name}` : W.name,
-      lines: [h('p.up-change', h('b', icon(WEAPONS[before.weapon].job), ` d${before.size}`), ' › ', h('b.new', icon(W.job), ` d${after.size}`)), mixOf(after), h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), two ? ' can help both.' : ' helps it.')],
-      base: h('div.up-strip', faceStrip(after, { slot: c.slot }), h('b', `d${after.size}`)) };
-  }
   if (c.kind === 'metal') {
     const W = WEAPONS[c.id];
     return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: 'Bonus icon', name: W.name,
       lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), h('p', amount(W.sym, W.per), ` ${symbolOn(S.metal)}`), how(SYMS[W.sym].how)], base: strip() };
   }
-  if (c.kind === 'weapon') {
-    const W = WEAPONS[c.id];
-    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick: `New ${W.job === 'block' ? 'shield' : 'weapon'}`, name: W.name,
-      lines: [mixOf(after), h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`), how(SYMS[W.sym].how)], base: strip() };
-  }
-  if (c.kind === 'talent') {
-    const T = TALENTS[c.id];
-    return { art: [`t${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot: c.slot }))], kick: 'New die', name: T.name, lines: [h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() };
+  if (c.needsSide) { // a new weapon or talent, in an empty place or in place of another
+    const kick = before ? `Trade your ${before.weapon ? WEAPONS[before.weapon].name : TALENTS[before.talent].name}` : c.kind === 'talent' ? 'New talent' : c.id === 'shield' || c.id === 'tower' ? 'New shield' : 'New weapon'; const grew = before ? h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`)) : null;
+    if (c.kind === 'talent') { const T = TALENTS[c.id]; return { art: [`t${c.id}${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot }))], kick, name: T.name, lines: [grew, h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() }; }
+    const W = WEAPONS[c.id]; const other = run.dice[SIDES.weapon.find((k) => k !== slot)]; const two = other && WEAPONS[other.weapon].job === W.job;
+    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: other?.weapon === c.id ? `Second ${W.name}` : W.name,
+      lines: [grew, mixOf(after), after.metal >= 0 ? h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`) : before ? null : how(W.job === 'atk' ? 'Hits harder than a bare hand.' : 'Stops damage when they hit back.'), after.metal >= 0 && !before ? how(SYMS[W.sym].how) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
     const P = POWERS[c.id]; const old = c.kind === 'level' ? E_lv(run, c.id) : null; const cost = P.cost[S.lv];
-    return { art: [`p${c.id}`, () => h('div.up-pic', img(powerArt(c.id)))], kick: c.kind === 'level' ? 'Stronger power' : 'New power', name: P.name,
+    return { art: [`p${c.id}`, () => h('div.up-pic', img(powerArt(c.id)))], kick: old != null ? `Up from ${powerName(c.id, old)}` : 'New power', name: powerName(c.id, S.lv),
       lines: [old != null && P.cost[old] !== cost ? h('p.up-change', 'Costs ', h('b', String(P.cost[old])), ' › ', h('b.new', String(cost)), ' ', icon('magic')) : h('p', 'Costs ', amount('magic', cost), ' each time'), how(P.how)],
       base: h('div.up-does', old != null && JSON.stringify(P.pay[old]) !== JSON.stringify(P.pay[S.lv]) ? [h('span.up-old', powerDoes(c.id, old)), h('i', '›')] : null, h('span.up-now', powerDoes(c.id, S.lv))) };
   }
@@ -109,12 +100,12 @@ function boonNow(run, id, n) {
   if (id === 'heart') return []; // its sentence says it all
   return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], ...[0, n].map((x) => run[id] + x + (id === 'spring' ? HERO.spring : 0))]];
 }
-// Two different metals in hand, and he has not said which one goes: only "how much finer" is true yet
-const vague = (run, c, side) => c.needsSide && !side && metalsDiffer(run);
+// Two different sizes in hand, and he has not said which one goes: only "how much bigger" is true yet
+const vague = (run, c, side) => c.needsSide && !side && new Set(E.sidesFor(run, c).map((k) => run.dice[k]?.size)).size > 1;
 // What one size gives, short enough for a button
 function gives(run, c, step, side) {
   const S = c.steps[step];
-  if (c.kind === 'weapon') return vague(run, c, side) ? h('i.up-vague', ['Same metal', '1 metal up', '2 metals up'][step]) : METALS[diceOf(run, c, step, side).after.metal];
+  if (c.needsSide) return vague(run, c, side) ? h('i.up-vague', ['1 size up', '2 sizes up', '3 sizes up'][step]) : `d${diceOf(run, c, step, side).after.size}`;
   if (S.size) return `d${S.size}`; if (S.metal != null) return METALS[S.metal];
   if (S.lv != null) { const pay = POWERS[c.id].pay[S.lv]; return pay.all ? [String(pay.all), ' to all'] : pay.reroll ? [`+${pay.reroll} `, icon('reroll')] : paySyms(pay); }
   return c.id === 'rest' && S.n >= run.maxHp ? 'Full' : c.id === 'heart' || c.id === 'quick' ? '+1' : `+${S.n}`;
@@ -122,9 +113,10 @@ function gives(run, c, step, side) {
 // A metal is only a word until you see it: how many of its numbers will carry the symbol
 // A power whose cost changes with its size says so too (always, when the cost is the only thing that changes)
 const costLine = (c, step) => { const P = POWERS[c.id]; const lv = c.steps[step].lv; const at = c.steps.map((x) => x.lv); if (new Set(at.map((x) => P.cost[x])).size < 2) return null; const same = new Set(at.map((x) => JSON.stringify(P.pay[x]))).size < at.length; return h(same ? 'small.up-gain.up-stay' : 'small.up-gain', 'costs ', amount('magic', P.cost[lv])); };
-const gain = (run, c, step, side) => { if (c.steps[step].lv != null) return costLine(c, step); const d = (c.kind === 'weapon' || c.kind === 'metal') && !vague(run, c, side) ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
-// The look of the frame: Basic is bronze, Better silver, Best gold. A weapon always wears its own metal.
-const frameOf = (run, c, step, side) => (c.kind === 'metal' ? c.steps[step].metal : c.kind === 'weapon' ? diceOf(run, c, step, side).after.metal : step);
+const gain = (run, c, step, side) => { if (c.steps[step].lv != null) return costLine(c, step); const d = c.kind === 'metal' ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
+// The look of the frame: Basic is bronze, Better silver, Best gold. A bonus icon wears its own metal, a power the metal of its level.
+const frameOf = (run, c, step) => (c.kind === 'metal' ? c.steps[step].metal : c.steps[step].lv != null ? Math.min(2, c.steps[step].lv) : step);
+const stepName = (c, step) => (c.steps[step].lv != null ? `Level ${c.steps[step].lv + 1}` : STEP_NAME[step]); // a power's sizes are its levels
 
 // ------------------------------------------------------------------ the screen
 export function openUpgrade(root, run, { save } = {}) {
@@ -173,7 +165,7 @@ export function openUpgrade(root, run, { save } = {}) {
     let made = [];
     function cards(from = null) {
       const { deck, cards: list } = run.offer; pick = null; drawHud();
-      title.replaceChildren(h('h2', 'Keep one'), count() || '');
+      title.replaceChildren(h('h2', run.picks[0].first ? 'Your first weapon' : 'Keep one'), count() || '');
       stage.className = `up-stage cards ${deck} n${list.length}`;
       made = list.map((c, i) => {
         const parts = { art: h('div.up-art'), say: h('div.up-say'), base: h('div.up-base'), more: h('div.up-more') };
@@ -199,7 +191,7 @@ export function openUpgrade(root, run, { save } = {}) {
     }
     function bring(i) {
       if (busy || pick?.i === i) return; play('select');
-      glide(() => { pick = { i, step: 0, side: null }; }); // every card opens at its free size
+      glide(() => { pick = { i, step: 0, side: firstSide(run, run.offer.cards[i]) }; }); // every card opens at its free size
       move(made[i].parts.more, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: 40 });
     }
     function size(step) { if (busy || !pick || pick.step === step) return; play('click'); glide(() => { pick.step = step; }); const m = made[pick.i]; move(m.parts.base, [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 220 }); m.front.classList.remove('shine'); void m.front.offsetWidth; m.front.classList.add('shine'); }
@@ -210,32 +202,34 @@ export function openUpgrade(root, run, { save } = {}) {
     function refresh() {
       made.forEach((m, i) => {
         const on = pick?.i === i; const step = on ? pick.step : 0; const side = on ? pick.side : null; const S = say(run, m.c, step, side); const p = m.parts;
-        m.card.className = `up-card f${frameOf(run, m.c, step, side)}${on ? ' on' : pick ? ' off' : ''}${m.c.needsSide ? ' swap' : ''}`; m.card.setAttribute('aria-pressed', String(on));
+        m.card.className = `up-card f${frameOf(run, m.c, step)}${on ? ' on' : pick ? ' off' : ''}${asks(m.c) ? ' swap' : ''}`; m.card.setAttribute('aria-pressed', String(on));
         if (m.key !== S.art[0]) { m.key = S.art[0]; p.art.replaceChildren(S.art[1]()); }
         p.say.replaceChildren(h('span.up-kick', S.kick), h('h3', S.name), ...S.lines.filter(Boolean)); p.base.replaceChildren(S.base);
-        p.more.replaceChildren(...(on ? [m.c.needsSide ? hands(m.c) : null, sizes(m.c)].filter(Boolean) : []));
+        p.more.replaceChildren(...(on ? [asks(m.c) ? hands(m.c) : null, sizes(m.c)].filter(Boolean) : []));
       });
-      el.classList.toggle('swapping', !!pick && !!run.offer.cards[pick.i].needsSide); drawFoot();
+      drawFoot();
     }
+    const asks = (c) => !!c.needsSide && E.sidesFor(run, c).length > 1; // only when there is something to choose
     function sizes(c) {
-      const { step, side } = pick; const list = side || !c.needsSide ? stepsOf(run, c, side) : c.steps.map((_, k) => k);
-      if (list.length < 2) return h('p.up-onesize', c.kind === 'weapon' ? 'It is already Gold. Always free.' : 'One size, always free');
+      const { step, side } = pick; const list = stepsOf(run, c, side);
+      if (list.length < 2) return h('p.up-onesize', c.kind === 'level' ? 'The last level. Free.' : 'One size, always free');
       return h('div.up-sizes', list.map((k) => {
         const price = E.priceOf(k); const can = run.gold >= price;
-        return h('button.up-size', { class: `f${vague(run, c, side) ? 'x' : frameOf(run, c, k, side)}${step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', STEP_NAME[k]), h('b', gives(run, c, k, side)), gain(run, c, k, side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
+        return h('button.up-size', { class: `f${vague(run, c, side) ? 'x' : frameOf(run, c, k)}${step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', stepName(c, k)), h('b', gives(run, c, k, side)), gain(run, c, k, side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
       }));
     }
-    // Which weapon goes. The new one keeps its size and metal, so each hand says what he would hold after.
+    // Where it goes: left or right, just as on the board. An empty place is waiting; a full one trades its die, and the new one keeps its size and metal and grows.
     function hands(c) {
-      const { step, side } = pick; const then = (k) => E.weaponAfter(run, c, step, k) || E.weaponAfter(run, c, 0, k); const now = side && metalSize(run.dice[side]); const next = side && metalSize(then(side));
-      return h('div.up-hands', side ? h('p', h('b', now), now === next ? ' stays ' : ' becomes ', h('b.new', next)) : h('p', 'Give up which? Its size and metal stay.'),
-        HANDS.map((k) => { const d = run.dice[k]; return h('button.up-hand', { class: side === k ? 'on' : '', 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', img(weaponArt(d.weapon, d.metal || 0))), h('span', h('span.up-goes', h('b', dieName(d, k)), h('b.new', `› ${metalSize(then(k))}`)), h('div.up-strip', faceStrip(d, { slot: k })))); }));
+      const { step, side } = pick; const then = (k) => E.dieAfter(run, c, step, k) || E.dieAfter(run, c, 0, k);
+      return h('div.up-hands', E.sidesFor(run, c).map((k) => { const d = run.dice[k]; const was = d && (d.weapon ? WEAPONS[d.weapon].name : TALENTS[d.talent].name.replace(' Die', ''));
+        return h('button.up-hand', { class: `${side === k ? 'on' : ''}${d ? '' : ' free'}`, 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', SLOTS.map((x) => h('i', { class: x === k ? 'here' : run.dice[x] ? 'on' : '' }))),
+          h('span.up-goes', h('b', k.endsWith('W') ? 'Left' : 'Right'), h('small', d ? `Trade ${was.replace(/(?<=\S) Shield$/, '')}` : 'Empty'), h('span', d ? [sizeOf(d), ' '] : null, h('b.new', `› ${d && d.metal === then(k).metal ? `d${then(k).size}` : sizeOf(then(k))}`)))); }));
     }
 
     function drawFoot() {
-      if (!pick) { foot.replaceChildren(h('p.up-hint', 'Tap a card. The first size is free.')); return; }
+      if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. The first size is free.')); return; }
       const { i, step, side } = pick; const c = run.offer.cards[i]; const price = E.priceOf(step); const short = price - run.gold; const ok = E.canTake(run, i, step, side);
-      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : c.needsSide && !side ? 'Pick the weapon to give up' : price ? `Take ${STEP_NAME[step]} for ${price} gold` : 'Take it (free)'));
+      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : c.needsSide && !side ? `Pick the ${c.kind} to trade` : [`Take ${c.steps[step].lv != null ? powerName(c.id, c.steps[step].lv) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
     }
 
     async function take() {
@@ -253,22 +247,23 @@ export function openUpgrade(root, run, { save } = {}) {
       busy = false; el.classList.remove('taking'); next();
     }
     function next() {
-      if (run.phase === 'deck') decks(); else if (run.phase === 'card') cards();
+      if (run.phase === 'deck' && run.picks[0].first && E.chooseDeck(run, 'dice')) { kept(); play('card'); cards(); } // the first card is a weapon: no deck to pick
+      else if (run.phase === 'deck') decks(); else if (run.phase === 'card') cards();
       else { el.remove(); done(); }
     }
 
     // ---- looking without choosing
     function open(name, make) { if (busy) return; play('uiOpen'); sheet(el, (close) => { const shut = h('button.up-shut', { onclick: close, 'aria-label': 'Close' }, icon('close')); return [h('div.up-sheet-top', h('h2', name), shut), ...make()]; }, { onclose: () => play('uiClose') }); }
     function showDice() {
-      const on = SLOTS.filter((k) => run.dice[k]); const job = (k) => { const L = LANES.find((x) => x.hand === k); return !L ? 'pays its symbol' : `adds to your ${run.dice[L.weapon] ? WEAPONS[run.dice[L.weapon].weapon].name : 'next weapon'}`; }; const H = HEART[run.heart];
+      const on = SLOTS.filter((k) => run.dice[k]); const job = (k) => { const L = LANES.find((x) => x.hand === k); return !L ? 'pays its symbol' : (run.dice[L.weapon] ? `adds to your ${WEAPONS[run.dice[L.weapon].weapon].name}` : 'punches'); }; const H = HEART[run.heart];
       const row = (name, side, ...rest) => h('div.up-row', h('p', h('b', name), h('span', side)), ...rest); const strip = (k) => h('div.up-strip', faceStrip(run.dice[k], { slot: k }));
       open('My dice', () => [
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
         ...on.filter((k) => !BODY_HOW[k] && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
         row(SLOT_NAME.C, `+${H.white}, or +${H.colour} on a 5 or 6`, strip('C')),
         h('h3.up-sub', 'White dice'), h('p.up-how', 'The same die in all four places. Where it sits decides what it does.'), ...['W', 'E', 'N', 'S'].map((k) => row(SLOT_NAME[k], job(k), strip(k))),
-        h('h3.up-sub', 'Always yours'), h('div.up-power', h('b', BASICS.mend.name), h('span', amount('magic', BASICS.mend.cost)), h('span.up-now', amount('heal', `+${BASICS.mend.heal}`)), how(BASICS.mend.how)), h('div.up-power', h('b', BASICS.heart.name), h('span', amount('magic', BASICS.heart.cost)), h('span.up-now', '±1'), how('One up or one down, once a turn.')),
-        h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
+        ...(run.basics.length ? [h('h3.up-sub', 'Always yours')] : []), run.basics.includes('mend') ? h('div.up-power', h('b', BASICS.mend.name), h('span', amount('magic', BASICS.mend.cost)), h('span.up-now', amount('heal', `+${BASICS.mend.heal}`)), how(BASICS.mend.how)) : '', run.basics.includes('heart') ? h('div.up-power', h('b', BASICS.heart.name), h('span', amount('magic', BASICS.heart.cost)), h('span.up-now', '±1'), how('One up or one down, once a turn.')) : '',
+        ...(run.powers.length ? [h('h3.up-sub', 'My powers')] : []), ...run.powers.map((p) => h('div.up-power', h('b', powerName(p.id, p.lv)), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),
       ]);
     }

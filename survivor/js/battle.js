@@ -1,8 +1,8 @@
 // QuestDice Survivor: the fight. One phone screen: the crowd above, your nine dice below, two big buttons under your thumb.
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
-import { h, icon, amount, foeArt, heroArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
+import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './engine.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TALENTS, HEART, HEART_SYM, heartAdds, whiteSym, strengthOf, TRIPLE, RUN, ROLLS, STEP_NAME } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TALENTS, HEART, HEART_SYM, heartAdds, WHITE, whiteSym, strengthOf, TRIPLE, RUN, ROLLS } from './data.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
 import { loadPrefs, savePrefs } from './store.js';
@@ -151,10 +151,10 @@ export function mountBattle(root, ctx) {
   const badge = () => h('b.bt-again', icon('reroll')); const WEBBED = '<path d="M100 2C78 6 66 12 58 28M100 34C88 34 78 32 58 28M66 2C66 14 64 20 58 28M100 2 44 58M100 2 34 24M100 2 78 66M34 24Q46 40 44 58M44 58Q60 56 78 66M34 24 20 6M78 66 98 82"/>';
   function buildBoard() {
     for (const k of SLOTS) {
-      const d = run.dice[k]; let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` }), h('span.bt-gift'), h('b.bt-str')) }; c.str = c.top.lastChild; c.gift = c.str.previousSibling; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
+      const d = run.dice[k]; let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` })) }; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
       const key = tray ? dieKey(d) : `${dieKey(d)}|${px}`; if (c.key === key) continue; const grew = c.key && c.px === px; c.key = key; c.px = px; const v = V.board?.[k] ?? c.val ?? null; c.val = v;
-      if (tray) { const spec = d ? specOf(d, k) : null; const show = d && v <= d.size ? v : null; tray.put(k, spec, show); c.die = d ? { setValue: (n) => n && tray.show(k, n) } : null; } else c.die = d ? dieEl(d, V.board?.[k] ?? null, { px, slot: k }) : null;
-      c.el.replaceChildren(...(!d ? [h('span.sock', ROLE[k] === 'weapon' ? icon('atk') : ROLE[k] === 'talent' ? icon('magic') : null)] : tray ? [] : [c.die]));
+      c.help = null; if (tray) { const spec = d ? specOf(d, k) : null; const show = d && v <= d.size ? v : null; tray.put(k, spec, show); c.die = d ? { setValue: (n) => n && tray.show(k, n) } : null; } else c.die = d ? dieEl(d, V.board?.[k] ?? null, { px, slot: k }) : null;
+      c.el.replaceChildren(...(!d ? [h(`span.sock.${ROLE[k]}`, ROLE[k] === 'weapon' ? h('img', { src: weaponArt(k === 'NW' ? 'sword' : 'shield', 1), alt: '', draggable: 'false' }) : icon('magic'), h('small', ROLE[k] === 'weapon' ? 'Weapon' : 'Talent'))] : tray ? [] : [c.die]));
       c.el.classList.toggle('empty', !d); if (grew && d) { pop(c.el, 1.2); tray?.hop(k); }
     }
   }
@@ -175,19 +175,19 @@ export function mountBattle(root, ctx) {
   }
   function paintBoard() {
     const T = plan?.T; const inShape = run.phase === 'shape' && !busy; tray?.dim(V.phase !== 'shape' && !busy);
+    const helped = new Map((T?.from || []).filter((x) => x.why === 'heart').map((x) => [x.slot, x.sym])); if (helped.size) helped.set('C', HEART_SYM[V.board.C]); // the heart and every die it is helping share one colour
     for (const k of SLOTS) {
       const c = cells[k]; const v = V.board?.[k] ?? null; if (c.die && c.val !== v && !c.rolling && (v || !tray)) { c.val = v; c.die.setValue(v); }
       const lit = T?.combos.filter((x) => x.slots.includes(k)) || []; const on = picks.has(k); const web = E.isWebbed(V, k) && !!c.die; const C = c.el.classList; const M = c.top.classList;
       C.toggle('live', inShape && !!c.die); C.toggle('pick', on); C.toggle('lit', lit.length > 0); c.el.style.setProperty('--glow', lit.length ? `var(--${(lit.find((x) => x.kind === 'triple') || {}).sym || 'gold'})` : 'transparent'); M.toggle('d4', V.dice[k]?.size === 4); M.toggle('pick', on); M.toggle('webbed', web);
-      const more = T?.from.filter((x) => x.why === 'heart' && x.slot === k) || []; const tag = more.map((x) => `${x.sym}${x.n}`).join(); if (c.tag !== tag) { c.tag = tag; c.gift.replaceChildren(...more.map((x) => h('b', { class: `c-${x.sym}` }, `+${x.n}`, icon(x.sym)))); if (tag && !busy) pop(c.gift, 1.25); }
-      const idle = k === 'C' && !!plan && !lit.length && !T.from.some((x) => x.why === 'heart'); C.toggle('idle', idle); if (tray) tray.idle(k, idle);
+      const help = helped.get(k) || null; C.toggle('helped', !!help && !lit.length); c.el.style.setProperty('--help', help ? `var(--${help === 'gold' ? 'coin' : help})` : 'transparent');
+      if (WHITE.includes(k) && c.help !== help) { c.help = help; tray ? tray.light(k, help) : c.die?.light(help); if (help && !busy) { tray ? tray.hop(k) : pop(c.el, 1.12); } }
+      const idle = k === 'C' && !!plan && !lit.length && !helped.size; C.toggle('idle', idle); if (tray) tray.idle(k, idle);
       if (tray) tray.lift(k, on); else if (c.die) { c.die.classList.toggle('picked', on); c.die.classList.toggle('glow', lit.length > 0); c.die.style.setProperty('--glow', lit.length ? `var(--${lit[0].sym})` : 'transparent'); }
       c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(V.dice[k], k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
     }
     drawWires((T?.combos || []).filter((x) => x.kind === 'triple'));
-    for (const L of LANES) { // what the hand adds is written on its weapon, in the weapon's colour
-      const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}` : ''}`; const s = cells[L.weapon].str; const is = x ? `${x.job}${x.hand}` : ''; if (s.dataset.is !== is) { s.dataset.is = is; s.className = `bt-str${x ? ` on c-${x.job}` : ''}`; s.replaceChildren(...(x ? [`+${x.hand}`, icon(x.job)] : [])); if (x && !busy) pop(s, 1.25); }
-    }
+    for (const L of LANES) { const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}${x.bare ? ' bare' : ''}` : ''}`; } // a weapon and its hand are one colour; a bare hand has its own
     const words = (T?.combos || []).map((x) => `${x.kind}${x.sym}${x.of || x.length}`).join(); if (combos.dataset.is !== words) { combos.dataset.is = words; const many = T?.combos.length || 0; combos.className = `bt-combos${many > 1 ? ' many' : ''}${many > 2 ? ' lots' : ''}`; combos.replaceChildren(...(T?.combos || []).map((x) => h('span', { class: `c-${x.sym}` }, x.kind === 'triple' ? `Three ${x.of}s` : `${x.length} in a row`, h('b', ` +${x.n}`), icon(x.sym)))); if (words) { play('synergy'); for (const el of combos.children) pop(el, 1.2); } }
     screen.classList.toggle('picking', picks.size > 0);
     for (const k of TOTALS) { const t = tot[k]; const n = T ? T[k] : 0; if (t.n !== n) { t.n = n; t.b.textContent = n; t.el.classList.toggle('long', n > 99); if (T) pop(t.b, 1.4); } t.el.classList.toggle('none', !n); }
@@ -202,10 +202,10 @@ export function mountBattle(root, ctx) {
   }
   async function tumble(slots, again = false) {
     busy = true; speed = 1; plan = null; play('diceRoll', slots.length); screen.classList.add('rolling');
-    const land = Object.fromEntries(slots.map((k) => [k, run.board[k]])); for (const k of slots) cells[k].val = run.board[k]; tray?.dim(false);
+    const land = Object.fromEntries(slots.map((k) => [k, run.board[k]])); for (const k of slots) cells[k].val = run.board[k]; tray?.dim(false); paintBoard();
     const flat = (k, i) => { const c = cells[k]; c.rolling = true; return Promise.resolve(c.die.tumble(run.board[k], { delay: calm() ? 0 : i * 38, ms: calm() ? 0 : 440 })).then(() => { c.rolling = false; }); };
     const all = !tray ? slots.map(flat) : calm() ? slots.map((k) => tray.show(k, land[k])) : [tray.roll(land, { toss: again })];
-    paintActs(); await Promise.race([Promise.all(all), new Promise((r) => later(3200, r))]); if (dead) return; play('dieSettle'); busy = false; screen.classList.remove('rolling'); armedAt = performance.now() + 260; refresh(); if (!again && !loadPrefs().guide) guide();
+    paintActs(); await Promise.race([Promise.all(all), new Promise((r) => later(3200, r))]); if (dead) return; play('dieSettle'); busy = false; screen.classList.remove('rolling'); armedAt = performance.now() + 260; refresh(); tips();
   }
   function doRoll() { if (busy || !E.roll(run)) return; ctx.save(); picks.clear(); sure = false; screen.classList.add('shape'); tumble(E.slotsOn(run)); }
   function doReroll() {
@@ -223,22 +223,22 @@ export function mountBattle(root, ctx) {
   const payEls = (i, words) => [...Object.entries(i.pay).map(([k, n]) => { const el = k === 'reroll' ? h('span.amt.s-reroll', `+${n}`, icon('reroll')) : k === 'all' ? h('span.amt.s-atk', `${n}`, icon('atk'), h('small', 'to all')) : amount(k, n); return words ? h('span', { class: `word s-${k === 'all' ? 'atk' : k}` }, el, k === 'reroll' ? (n > 1 ? 'free rerolls' : 'free reroll') : k === 'all' ? '' : SYMS[k].name) : el; }), i.counter && !words ? h('span.amt.s-block', mark('counter')) : null];
   function paintPowers() {
     const room = Math.max(3, V.powers.length); powers.dataset.n = room; // an empty place looks like an empty square on the board
-    powers.replaceChildren(h('div.bt-basics', ['mend', 'heart'].map(basicEl)), ...V.powers.map((p) => {
+    powers.replaceChildren(h('div.bt-basics', ['mend', 'heart'].map((id) => (V.basics.includes(id) ? basicEl(id) : h('span.bt-base.none')))), ...V.powers.map((p) => {
       const i = E.powerInfo(run, p.id); const used = V.used.includes(p.id); const short = i.cost - V.magic; const off = busy || !i.ok;
-      const el = h('button.bt-power', { type: 'button', class: `${used ? 'used' : off ? 'off' : ''} lv${p.lv}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('i.art', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.face', h('b.nm', i.name), h('span.does', payEls(i)), h(`span.cost${!used && V.phase === 'shape' && short > 0 ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')])));
+      const el = h('button.bt-power', { type: 'button', class: `${used ? 'used' : off ? 'off' : ''} lv${p.lv}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('i.art', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.face', h('b.nm', i.name.replace(/ (\d)$/, '\u00a0$1')), h(`span.does${Object.keys(i.pay || {}).length > 1 ? '.wide' : ''}`, payEls(i)), h(`span.cost${!used && V.phase === 'shape' && short > 0 ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')])));
       press(el, () => tapPower(p.id, el), () => !busy && powerSheet(p.id)); return el;
-    }), ...Array.from({ length: room - V.powers.length }, () => h('button.bt-power.empty', { type: 'button', 'aria-label': 'Room for a power', onclick: () => { if (!busy) { play('click'); toast('Room for a power. Power cards fill it.'); } } }, icon('magic'))));
+    }), ...Array.from({ length: room - V.powers.length }, () => h('button.bt-power.empty', { type: 'button', 'aria-label': 'Room for a power', onclick: () => { if (!busy) { play('click'); toast('Room for a power. Power cards fill it.'); } } }, icon('magic'), h('small', 'Power'))));
   }
-  // The two you always have: small, at the top of the column, the same place in every fight
+  // The two everyone gets early on: small, at the top of the column, the same place in every fight
   function basicEl(id) {
     const i = E.basicInfo(run, id); const used = id === 'heart' && V.used.includes('heart'); const short = V.phase === 'shape' && !used && i.cost > V.magic; const off = busy || !i.ok;
     const el = h('button.bt-base', { type: 'button', class: `${id}${used ? ' used' : off ? ' off' : ''}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('b', id === 'mend' ? [`+${BASICS.mend.heal}`, icon('heal')] : [icon('heart'), '±1']), h(`span.cost${short ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')]));
     press(el, () => (id === 'mend' ? tapMend(el) : tapHeart(el)), () => !busy && (id === 'mend' ? mendSheet() : heartSheet())); return el;
   }
   const noBasic = (el, i) => { play('error'); shake(el, 4); toast(i.why === 'Roll first' ? 'Roll your dice first.' : `${i.name}: ${i.why[0].toLowerCase()}${i.why.slice(1)}.`); };
-  const learned = (id) => { const knows = loadPrefs().knows || []; if (!knows.includes(id)) savePrefs({ knows: [...knows, id] }); };
+  const knows = (id) => { const p = loadPrefs(); return !!p.tipsOff || (p.knows || []).includes(id); }; const learned = (id) => { const list = loadPrefs().knows || []; if (!list.includes(id)) savePrefs({ knows: [...list, id] }); };
   function tapMend(el, sure = false) {
-    if (busy) return; const i = E.basicInfo(run, 'mend'); if (!i.ok) { noBasic(el, i); return; } if (!sure && !(loadPrefs().knows || []).includes('mend')) { mendSheet(); return; }
+    if (busy) return; const i = E.basicInfo(run, 'mend'); if (!i.ok) { noBasic(el, i); return; } if (!sure && !knows('mend')) { mendSheet(); return; }
     learned('mend'); const n = E.mend(run); if (!n) return; ctx.save(); play('heal'); float(box(mpBar.el), amount('magic', `−${i.cost}`)); float(box(hpBar.el), amount('heal', `+${n}`), 'gain'); refresh();
   }
   function tapHeart(el) { if (busy) return; const i = E.basicInfo(run, 'heart'); if (!i.ok) { noBasic(el, i); return; } heartSheet(); }
@@ -247,15 +247,15 @@ export function mountBattle(root, ctx) {
   }
   // The first time you reach for a power, or when you cannot use it yet, its card opens and says what it does. After that, one tap uses it.
   function tapPower(id, el, sure = false) {
-    if (busy) return; const i = E.powerInfo(run, id); const knows = loadPrefs().knows || []; if (!sure && i.ok && !knows.includes(id)) { powerSheet(id); return; }
+    if (busy) return; const i = E.powerInfo(run, id); if (!sure && i.ok && !knows(id)) { powerSheet(id); return; }
     if (!i.ok) { if (run.used.includes(id)) { play('error'); shake(el, 4); toast(`${i.name}: ${i.why.toLowerCase()}.`); } else powerSheet(id); return; }
-    if (!knows.includes(id)) savePrefs({ knows: [...knows, id] });
+    learned(id);
     const at = box(el); E.usePower(run, id); ctx.save(); sure = false; play(i.pay.heal ? 'heal' : i.pay.block ? 'shieldHit' : i.pay.gold ? 'coin' : 'magic'); for (const [k, n] of Object.entries(i.pay)) fly(at, box(tot[k]?.el || (k === 'reroll' ? reBtn : stage)), k === 'reroll' ? [`+${n}`, icon('reroll')] : k === 'all' ? `${n} to all` : amount(k, `+${n}`), 'gain', 300); refresh();
   }
   function paintTop() {
     roundB.textContent = `Round ${V.round}`; scoreB.textContent = `${V.score.toLocaleString('en-US')} points`; if (goldB.textContent !== String(V.gold)) { if (goldB.textContent) pop(goldB, 1.3); goldB.textContent = V.gold; }
-    const full = V.foes.length >= RUN.cap; const M = MONSTERS[V.next]; nextBtn.classList.toggle('full', full); nextBtn.classList.toggle('soon', V.clock <= 1); const src = foeArt(V.next); if (nextImg.getAttribute('src') !== src) nextImg.setAttribute('src', src);
-    nextWhen.textContent = full ? (V.clock <= 1 ? 'Angry next turn' : `Angry in ${V.clock} turns`) : V.clock <= 1 ? 'Next turn' : `In ${V.clock} turns`; nextWho.textContent = full ? 'The table is full' : shortName(M.name).replace(/^The /, '');
+    const full = V.foes.length >= RUN.cap; const M = MONSTERS[V.next]; nextBtn.classList.toggle('full', full); nextBtn.classList.toggle('soon', V.clock != null && V.clock <= 1); const src = foeArt(V.next); if (nextImg.getAttribute('src') !== src) nextImg.setAttribute('src', src);
+    nextWhen.textContent = V.clock == null ? 'Next' : full ? (V.clock <= 1 ? 'Angry next turn' : `Angry in ${V.clock} turns`) : V.clock <= 1 ? 'Next turn' : `In ${V.clock} turns`; nextWho.textContent = full ? 'The table is full' : shortName(M.name).replace(/^The /, '');
     const where = placeFor(V.round); if (place !== where) { const first = !place; place = where; const img = h('i', { style: { backgroundImage: `url(${bgArt(where)})` } }); if (!first) img.classList.add('in'); bg.append(img); later(first ? 0 : 1300, () => { while (bg.children.length > 1) bg.firstChild.remove(); }); }
     screen.style.setProperty('--dread', Math.min(1, V.round / RUN.meaner.late).toFixed(2));
   }
@@ -342,6 +342,7 @@ export function mountBattle(root, ctx) {
       else if (e.t === 'fall') { let sum = 0; const purse = []; for (const x of group) { topple(x.uid); const c = cards.get(x.uid); if (c && x.gold) purse.push(fly(box(c.stand), box(goldB), amount('gold', `+${x.gold}`), 'coin', 360)); if (x.bounty && c) banner('Bounty!', `${x.bounty} extra gold`, 'gold', 900); sum += x.gold; } await (purse.length ? Promise.all(purse) : wait(160)); if (dead) return; if (sum) { play('coins'); V.gold += sum; } paintTop(); V.foes = V.foes.filter((f) => !group.some((x) => x.uid === f.uid)); syncFoes(V.foes); paintFoes(); if (V.foes.length) await wait(130); }
       else if (e.t === 'regrow') { for (const x of group) { const f = foe(x.uid); if (!f) continue; f.hp = x.left; const b = box(cards.get(x.uid).stand); float({ x: b.x, y: b.y }, amount('heal', `+${x.n}`)); } play('heal'); paintFoes(); await wait(200); }
       else if (e.t === 'call') { const f = structuredClone(run.foes.find((x) => x.uid === e.helper)); V.foes = [...V.foes, f]; const b = box(cards.get(e.uid).stand); float({ x: b.x, y: b.top + 20 }, 'Help!', 'stop'); play('summon'); syncFoes(V.foes, { stride: e.helper }); paintFoes(); cards.get(e.helper).badge.classList.add('spent'); await wait(400); }
+      else if (e.t === 'open') { V.basics = [...V.basics, e.id]; paintPowers(); const b = powers.querySelector(`.bt-base.${e.id}`); play('level'); pop(b, 1.5); if (loadPrefs().tipsOff) toast(`New: ${BASICS[e.id].name}`); await wait(300); }
       else if (e.t === 'clear') { V.gold += e.gold; banner('Table clear!', `+${e.gold} gold`, 'gold'); play('coins'); paintTop(); await wait(420); }
       else if (e.t === 'angry') { banner('The table is full', `Everyone hits ${e.n} harder!`, 'bad', 1300); play('roar'); for (const f of V.foes) { shake(cards.get(f.uid)?.stand, 9, 420); f.bonus = run.foes.find((x) => x.uid === f.uid)?.bonus ?? f.bonus; } for (const c of cards.values()) c.badge.classList.remove('spent'); V.round = run.round; paintTop(); paintFoes(); await wait(620); }
       else if (e.t === 'arrive') {
@@ -366,12 +367,12 @@ export function mountBattle(root, ctx) {
     open((close) => [h('div.head', h('img', { src: foeArt(f.id), alt: '' }), h('div', h('h2', f.name), h('p.big', h('span.s-heal', icon('heal'), ` ${f.hp}`), h('small', `/${f.maxHp}`), h('span.s-atk', icon('atk'), ` ${n}`)), h('p.sum.rolled', dieEl({ size: f.die }, f.roll, { px: 34, slot: 'foe' }), h('span', `Rolled ${f.roll} on its d${f.die}`, f.bonus ? `, +${f.bonus}` : '', howl ? `, +${howl} howl` : '', f.slamIn === 1 ? ', doubled' : '', '.')))), h('ul.traits', traitRows(f.traits, extra)), h('p.pays', pays),
       run.target !== uid && allowed ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapFoe(uid); } }, 'Attack this one') : h('button.btn', { type: 'button', onclick: close }, run.target === uid ? 'You are attacking it' : 'Back')]);
   }
-  function nextSheet() { if (busy) return; const M = MONSTERS[run.next]; const full = run.foes.length >= RUN.cap; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${M.hp}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : `Comes in ${when}, or at once if you clear the table.`))), full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function nextSheet() { if (busy) return; const M = MONSTERS[run.next]; const full = run.foes.length >= RUN.cap; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${E.healthOf(M.id, run.round + 1)}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : run.clock == null ? 'Comes when this one falls.' : `Comes in ${when}, or at once if you clear the table.`))), full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function dieSheet(k) {
     const d = run.dice[k]; if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } let text = '';
     const H = HEART[run.heart]; const L = LANES.find((x) => x.hand === k);
-    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} Roll red and it hits. Roll blue and it blocks. The hand below follows it.${d.metal >= 0 ? ` Its small icon pays ${W.per} ${SYMS[W.sym].name}.` : ''}`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. 1 to 4 add ${H.white} to every die showing that symbol. A 5 is defense: ${H.colour} more on every blue side you roll. A 6 is attack: ${H.colour} more on every red side.`;
-    else if (L) { const w = run.dice[L.weapon]; const v = run.phase === 'shape' && run.board?.[k]; const does = strengthOf(run.dice, L, v && run.board[L.weapon]) === 'atk' ? 'Attack' : 'Shields'; text = `A hand adds its number to the weapon above it${w ? `, your ${WEAPONS[w.weapon].name}` : ''}. ${v ? `This ${v} is +${v} ${does}.` : 'Red adds Attack, blue adds Shields.'} Its symbol waits for the heart: when they match, you get ${H.white} of that too.`; } else text = `Pays its number in its symbol. When the heart shows the same symbol, you get ${H.white} more.`;
+    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} Roll red and it hits. Roll blue and it blocks. The hand below follows it.${d.metal >= 0 ? ` Its small icon pays ${W.per} ${SYMS[W.sym].name}.` : ''}`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. 1 to 4 add ${H.white} to every die showing that symbol. A 5 is defense: ${H.colour} more on every blue side you roll. A 6 is attack: ${H.colour} more on every red side and every bare hand.`;
+    else if (L) { const w = run.dice[L.weapon]; const v = run.phase === 'shape' && run.board?.[k]; const does = strengthOf(run.dice, L, v && run.board[L.weapon]) === 'atk' ? 'Attack' : 'Shields'; text = `${w ? `Adds its number to the weapon above it, your ${WEAPONS[w.weapon].name}. ${v ? `This ${v} is +${v} ${does}.` : 'Red adds Attack, blue adds Shields.'}` : `No weapon above it, so it punches. ${v ? `This ${v} is ${v} Attack.` : 'Its number is Attack.'}`} Its symbol waits for the heart: when they match, you get ${H.white} of that too.`; } else text = `Pays its number in its symbol. When the heart shows the same symbol, you get ${H.white} more.`;
     open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? (k === 'C' ? 'A' : 'A white') : `${SLOT_NAME[k]}, a`} d${d.size}.${ROLE[k] === 'body' || ROLE[k] === 'hand' ? ' The same die in all four places.' : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
   function mendSheet() { const i = E.basicInfo(run, 'mend'); open((close) => [h('h2', i.name), h('p.does', h('span.word.s-magic', amount('magic', i.cost), 'Magic'), h('span.word.s-heal', amount('heal', `+${BASICS.mend.heal}`), 'health')), h('p', BASICS.mend.how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapMend(powers.querySelector('.bt-base.mend'), true); } }, 'Heal') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
@@ -385,7 +386,7 @@ export function mountBattle(root, ctx) {
     };
     open((close) => [h('h2', i.name), h('p', `Costs ${i.cost} magic, once a turn.`), i.ok ? null : h('p.warn', `${i.why}.`), now ? h('div.ways', way(-1, close), way(1, close)) : h('div.strip', faceStrip(die, { slot: 'C' })), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
-  function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `${STEP_NAME[i.lv]}. Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.querySelectorAll('.bt-power')[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.querySelectorAll('.bt-power')[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   const WHY = { triple: 'Three the same', straight: 'Straight', power: 'Powers', heart: 'Heart' };
   function totalsSheet() {
     if (busy || !plan) return; const T = plan.T; const rows = TOTALS.filter((k) => T[k]).map((k) => { const by = new Map(); for (const x of T.from) if (x.sym === k) { const w = x.why === 'heart' ? 'Heart' : x.slot ? (ROLE[x.slot] === 'weapon' || ROLE[x.slot] === 'talent' ? dieName(run.dice[x.slot], x.slot) : SLOT_NAME[x.slot]) : WHY[x.why] || x.why; by.set(w, (by.get(w) || 0) + x.n); } return h('li', h('i', amount(k, T[k])), h('div', h('b', SYMS[k].name), h('p', [...by].map(([w, n]) => `${w} ${n}`).join(', ')))); });
@@ -394,33 +395,34 @@ export function mountBattle(root, ctx) {
   function diceSheet() { open((close) => [h('h2', 'My dice'), h('div.mine', E.slotsOn(run).map((k) => { const d = run.dice[k]; const n = dieName(d, k); return h('div', h('p', h('b', n), h('small', `${n === SLOT_NAME[k] ? '' : `${SLOT_NAME[k]}, `}d${d.size}`)), faceStrip(d, { slot: k })); })), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function menuSheet() {
     if (busy) return; const label = () => (isMuted() ? 'Sound is off' : 'Sound is on'); const snd = h('button.btn', { type: 'button', onclick: () => { setMuted(!isMuted()); snd.textContent = label(); play('click'); mood(); } }, label());
-    open((close) => [h('h2', 'Pause'), snd, h('button.btn', { type: 'button', onclick: () => { close(); diceSheet(); } }, 'My dice'), run.phase === 'shape' ? h('button.btn', { type: 'button', onclick: () => { close(); guide(); } }, 'Explain this roll') : null, h('button.btn', { type: 'button', onclick: () => { play('click'); ctx.home(); } }, 'Save and leave'), h('button.btn.main', { type: 'button', onclick: close }, 'Back to the fight')]);
+    const tipWord = () => (loadPrefs().tipsOff ? 'Tips are off' : 'Tips are on'); const tip = h('button.btn', { type: 'button', onclick: () => { savePrefs(loadPrefs().tipsOff ? { tipsOff: false, tips: [] } : { tipsOff: true }); tip.textContent = tipWord(); play('click'); } }, tipWord()); // turned on again, they start from the first
+    open((close) => [h('h2', 'Pause'), snd, h('button.btn', { type: 'button', onclick: () => { close(); diceSheet(); } }, 'My dice'), tip, h('button.btn', { type: 'button', onclick: () => { play('click'); ctx.home(); } }, 'Save and leave'), h('button.btn.main', { type: 'button', onclick: close }, 'Back to the fight')]);
   }
 
-  // ---------------------------------------------------------------- the first roll, explained with the numbers that were really rolled
-  // One thing at a time: the rest of the screen goes dark, and the sum is his own. It comes by itself once; after that it is in the menu.
-  function guide() {
-    if (busy || !plan || run.phase !== 'shape' || screen.querySelector('.bt-guide')) return; const B = run.board; const T = plan.T; const part = (word, n, sym) => h('span.part', h('small', word), amount(sym, n)); const heart = B.C; const hs = HEART_SYM[heart]; const adds = heartAdds(run.heart, heart);
-    const sumOf = (L) => { const d = run.dice[L.weapon]; const x = T.lanes.find((y) => y.key === L.key); const v = d ? B[L.weapon] : 0; return h('div.sum', part(d ? WEAPONS[d.weapon].name : 'Empty', v, x.job), h('i', '+'), part('Hand', x.hand, x.job), h('i', '='), h('span.part.all', h('small', SYMS[x.job].name), amount(x.job, v + x.hand))); };
-    const body = ['N', 'S'].map((k) => h('div.sum', h('span.part', h('small', SLOT_NAME[k]), h('span.amt', String(B[k]))), h('i', '='), h('span.part.all', h('small', SYMS[whiteSym(B[k])].name), amount(whiteSym(B[k]), B[k]))));
-    const hits = T.from.filter((x) => x.why === 'heart').map((x) => x.slot); const names = hits.map((k) => (ROLE[k] === 'weapon' || ROLE[k] === 'talent' ? dieName(run.dice[k], k) : SLOT_NAME[k]).toLowerCase()); const colour = heart > 4;
-    const steps = [
-      { at: ['W', 'E', 'N', 'S'], name: 'Your white dice', say: 'All four are the same die. Where it sits decides what it does.', el: h('div.strip', faceStrip({ size: 4 }, { slot: 'N' })) },
-      { at: LANES.map((L) => [L.weapon, L.hand]), name: 'Hands add to weapons', say: 'A hand adds its number to the weapon above it, in its color.', el: h('div.sums', LANES.map(sumOf)) },
-      { at: ['N', 'S'], name: 'Head and feet pay their symbol', say: 'The number is how much you get.', el: h('div.sums', body) },
-      { at: ['C', ...hits], name: 'The heart looks for a match', say: `It is a ${heart}, ${colour ? (hs === 'atk' ? 'attack' : 'defense') : SYMS[hs].name.toLowerCase()}. ${hits.length ? `${colour ? 'It helps' : 'It matches'} your ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.` : colour ? `No ${hs === 'atk' ? 'red' : 'blue'} side is showing, so it has nothing to help.` : `Nothing matches this time. A match adds ${adds}.`}`, el: hits.length ? h('div.sum', part(hits.length > 1 ? `${hits.length} matches` : '1 match', `+${adds}`, hs), hits.length > 1 ? [h('i', 'each'), h('i', '='), h('span.part.all', h('small', SYMS[hs].name), amount(hs, `+${adds * hits.length}`))] : null) : null },
-      { at: ['NW', 'N', 'NE', 'W', 'C', 'E', 'S'], name: 'Now make it better', say: `Tap up to ${ROLLS.most} dice and roll them again, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`} for free. Line up three the same for ${TRIPLE} more.`, el: null },
-    ];
-    let at = 0; const card = h('div.card'); const dark = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dark.setAttribute('aria-hidden', 'true'); const el = h('div.bt-guide', { role: 'dialog', 'aria-label': 'Your dice, explained' }, dark, card);
-    const done = () => { savePrefs({ guide: true }); play('click'); el.remove(); delete screen.dataset.guide; };
-    const draw = () => {
-      const s = steps[at]; const S = screen.getBoundingClientRect(); const rect = (k) => { const r = cells[k].el.getBoundingClientRect(); return [r.left - S.left, r.top - S.top, r.right - S.left, r.bottom - S.top]; }; const join = (a) => a.reduce((x, y) => [Math.min(x[0], y[0]), Math.min(x[1], y[1]), Math.max(x[2], y[2]), Math.max(x[3], y[3])]); const o = 4; const r = 14; screen.dataset.guide = at;
-      const all = at === steps.length - 1 ? [join(s.at.map(rect))] : s.at.map((k) => (Array.isArray(k) ? join(k.map(rect)) : at === 3 && (k === 'N' || k === 'S') ? [...rect(k).slice(0, 2), rect(k)[2] + 20, rect(k)[3]] : at === 3 && ROLE[k] === 'weapon' ? [rect(k)[0] - (k === 'NW' ? 5 : 0), rect(k)[1] - 14, rect(k)[2] + (k === 'NE' ? 14 : 0), rect(k)[3]] : rect(k))); /* room for the heart's tag */ const low = Math.max(...SLOTS.map((k) => rect(k)[3])); const high = rect('N')[1];
-      const holes = all.map(([x, y, x2, y2]) => `M${x - o + r} ${y - o}H${x2 + o - r}q${r} 0 ${r} ${r}V${y2 + o - r}q0 ${r} ${-r} ${r}H${x - o + r}q${-r} 0 ${-r} ${-r}V${y - o + r}q0 ${-r} ${r} ${-r}z`);
-      dark.innerHTML = `<mask id="g-see" maskUnits="userSpaceOnUse" x="0" y="0" width="${S.width}" height="${S.height}"><rect width="100%" height="100%" fill="#fff"/><path d="${holes.join('')}"/></mask><rect width="100%" height="100%" fill="rgba(5,3,10,.82)" mask="url(#g-see)"/>${holes.map((d) => `<path class="ring" d="${d}"/>`).join('')}`; el.style.setProperty('--low', `${low + 12}px`); el.style.setProperty('--high', `${high - 26}px`); card.classList.toggle('up', high > S.height - low); // above the dice or below them, wherever there is more room
-      card.replaceChildren(h('h3', s.name), ...[s.el].filter(Boolean), h('p', s.say), h('div.go', at < steps.length - 1 ? h('button.skip', { type: 'button', onclick: done }, 'Skip') : h('span'), h('span.dots', steps.map((_, i) => h('i', { class: i === at ? 'on' : '' }))), h('button.btn.main', { type: 'button', onclick: () => { if (at === steps.length - 1) return done(); at += 1; play('click'); draw(); } }, at === steps.length - 1 ? 'Got it' : 'Next')));
-    };
-    screen.append(el); draw();
+  // ---------------------------------------------------------------- tips: one small thing, the first time it happens to you, in your own numbers
+  // Never two in one turn, each only once, and they can be turned off on the tip itself or in the menu.
+  let tipTurn = 0;
+  function tips() {
+    if (busy || dead || !plan || run.phase !== 'shape' || tipTurn === run.turn || screen.querySelector('.bt-guide')) return; const prefs = loadPrefs(); if (prefs.tipsOff) return;
+    const B = run.board; const T = plan.T; const lit = T.from.filter((x) => x.why === 'heart').map((x) => x.slot); const hs = HEART_SYM[B.C]; const adds = heartAdds(run.heart, B.C); const word = (sym) => (sym === 'heal' ? 'health' : SYMS[sym].name.toLowerCase()); const base = (id) => powers.querySelector(`.bt-base.${id}`);
+    const line = [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE'], ['NW', 'W', 'SW'], ['N', 'C', 'S'], ['NE', 'E', 'SE']].map((l, i) => ({ l, across: i < 3 })).find(({ l }) => { if (!l.every((k) => run.dice[k])) return false; const odd = l.find((k) => l.filter((x) => B[x] === B[k]).length === 1); const v = B[l.find((k) => k !== odd)]; return new Set(l.map((k) => B[k])).size === 2 && run.dice[odd].size >= v && !E.isWebbed(run, odd); }); const twin = line && line.l.map((k) => B[k]).sort((a, b) => a - b)[1];
+    const tip = [
+      { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Put up your fists', say: ['No weapon yet, so your hands punch: ', h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Tap up to ${ROLLS.most} dice to roll them again.`] },
+      { id: 'turn', when: run.basics.includes('heart'), at: [base('heart'), 'C'], name: `New: ${BASICS.heart.name}`, say: ['For ', amount('magic', BASICS.heart.cost), ', move your heart one up or one down, and light up different dice.'] },
+      { id: 'mend', when: run.basics.includes('mend'), at: [base('mend')], name: `New: ${BASICS.mend.name}`, say: ['Turn ', amount('magic', BASICS.mend.cost), ' into ', amount('heal', BASICS.mend.heal), ' health, as often as you can pay.'] },
+      { id: 'light', when: lit.length && B.C <= 4, at: ['C', ...lit], name: 'Your heart lights them up', say: [`Your heart shows ${word(hs)}, so every die showing ${word(hs)} lights up and pays `, amount(hs, adds), ' more.'] },
+      { id: 'strong', when: lit.length && B.C > 4, at: ['C', ...lit], name: hs === 'atk' ? 'A 6 is attack' : 'A 5 is defense', say: [hs === 'atk' ? 'Every red side and every bare hand gets ' : 'Every blue side gets ', amount(hs, adds), ' more.'] },
+      { id: 'three', when: !!line && run.freeLeft > 0, at: line?.l, name: 'So close', say: [`Two ${twin}s in a line. Three the same is `, amount(line?.across ? 'atk' : 'block', TRIPLE), ' more.'] },
+      { id: 'crowd', when: run.foes.length > 1, at: [stage], name: 'Pick your target', say: ['Tap a monster to aim at it. Hold it to read about it.'] },
+      { id: 'body', when: run.turn > 1, at: ['N', 'S'], name: 'Head and feet', say: ['They pay their own symbol: ', amount(whiteSym(B.N), B.N), ' and ', amount(whiteSym(B.S), B.S), '.'] },
+    ].find((t) => t.when && !(prefs.tips || []).includes(t.id)); if (!tip) return; tipTurn = run.turn;
+    const S = screen.getBoundingClientRect(); const rect = (k) => { const r = (typeof k === 'string' ? cells[k].el : k).getBoundingClientRect(); return [r.left - S.left, r.top - S.top, r.right - S.left, r.bottom - S.top]; }; const o = 4; const r = 14; const low = Math.max(...SLOTS.map((k) => rect(k)[3])); const high = rect('N')[1];
+    const holes = tip.at.map(rect).map(([x, y, x2, y2]) => `M${x - o + r} ${y - o}H${x2 + o - r}q${r} 0 ${r} ${r}V${y2 + o - r}q0 ${r} ${-r} ${r}H${x - o + r}q${-r} 0 ${-r} ${-r}V${y - o + r}q0 ${-r} ${r} ${-r}z`);
+    const dark = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dark.setAttribute('aria-hidden', 'true');
+    dark.innerHTML = `<mask id="g-see" maskUnits="userSpaceOnUse" x="0" y="0" width="${S.width}" height="${S.height}"><rect width="100%" height="100%" fill="#fff"/><path d="${holes.join('')}"/></mask><rect width="100%" height="100%" fill="rgba(5,3,10,.72)" mask="url(#g-see)"/>${holes.map((d) => `<path class="ring" d="${d}"/>`).join('')}`;
+    const done = (more) => { savePrefs({ tips: [...(loadPrefs().tips || []), tip.id], ...more }); play('click'); el.remove(); };
+    const card = h('div.card', { class: high > S.height - low && tip.at[0] !== stage ? 'up' : '' }, h('h3', tip.name), h('p', tip.say), h('div.go', h('button.skip', { type: 'button', onclick: () => done({ tipsOff: true }) }, 'Turn off tips'), h('button.btn.main', { type: 'button', onclick: () => done() }, 'Got it')));
+    const el = h('div.bt-guide', { role: 'dialog', 'aria-label': tip.name, style: { '--low': `${low + 12}px`, '--high': `${high - 12}px` } }, dark, card); screen.append(el);
   }
 
   // ---------------------------------------------------------------- begin, or carry on

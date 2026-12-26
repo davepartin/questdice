@@ -1,16 +1,17 @@
 // QuestDice Survivor: every number in the game. No DOM. The rules that read these are in engine.js.
 //
-// THE DICE RULE (Dave): every die is a normal die, 1 up to its size, and every new one starts as a d4. You begin with four white dice that are
-// all the same, a red sword, a blue shield and the heart. A weapon's sides are red (Attack) or blue (Shields). A weapon for attack always has more
-// red than blue, a shield more blue than red, and at any size every weapon is worth exactly the same points: only the colours differ.
+// THE DICE RULE (Dave): every die is a normal die, 1 up to its size, and every new one starts as a d4. You begin with your bare self: four white
+// dice that are all the same (hands, head, feet) and the heart. Cards fill the four corners: a weapon on the left and the right, a talent on the left
+// and the right. A weapon's sides are red (Attack) or blue (Shields). A weapon for attack always has more red than blue, a shield more blue than
+// red, and at any size every weapon is worth exactly the same points: only the colours differ.
 
 export const SLOTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
 export const SLOT_NAME = { NW: 'Left weapon', N: 'Head', NE: 'Right weapon', W: 'Left hand', C: 'Heart', E: 'Right hand', SW: 'Left talent', S: 'Feet', SE: 'Right talent' };
 export const ROLE = { NW: 'weapon', NE: 'weapon', N: 'body', S: 'body', W: 'hand', E: 'hand', C: 'heart', SW: 'talent', SE: 'talent' };
 export const LANES = [{ key: 'L', weapon: 'NW', hand: 'W' }, { key: 'R', weapon: 'NE', hand: 'E' }];
 export const SIZES = [4, 6, 8, 10];
+export const SIDES = { weapon: ['NW', 'NE'], talent: ['SW', 'SE'] }; // where a card of each kind can go
 
-export const WEAPON_SIZE = 4; // the size of a new weapon in an empty hand
 
 // The symbols, in one place, in the original game's colours (css/base.css has the same seven). Everything a die or a card can pay is one of these.
 export const SYMS = {
@@ -24,23 +25,23 @@ export const SYMS = {
 };
 
 // Weapons. job: its main colour (atk is red, block is blue). turns: the numbers that wear the other colour, the same at every size, so a growing
-// weapon keeps every side it had. A small Sword or Shield is all one colour; the first mixed side comes with the d6.
+// weapon keeps every side it had. A d4 is all one colour for a Sword; the first mixed side comes with the d6.
 // Later in a run a weapon can carry a bonus icon: on its top number (Bronze), its top half (Silver), or every number, the top one counting
 // double (Gold). `per` is what one icon pays. Basic (metal -1) has none.
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const BASIC = -1;
 export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
+// `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 export const WEAPONS = {
   sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'gold', per: 8, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
   dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue: it slips in and slips away.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
-  shield: { name: 'Shield', job: 'block', turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
-  tower: { name: 'Tower Shield', job: 'block', turns: [], sym: 'atk', per: 5, art: 'tower', line: 'All blue. A wall.' },
+  shield: { name: 'Shield', job: 'block', big: 1, turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
+  tower: { name: 'Tower Shield', job: 'block', big: 1, turns: [], sym: 'atk', per: 5, art: 'tower', line: 'All blue. A wall.' },
 };
 
-// Talent dice (the bottom corners): a normal die that pays its number in one symbol. Basic, Better and Best give these sizes.
-export const TALENT_SIZE = [4, 6, 8];
+// Talent dice (the bottom corners): a normal die that pays its number in one symbol.
 export const TALENTS = {
   magic: { name: 'Magic Die', sym: 'magic' }, gold: { name: 'Gold Die', sym: 'gold' }, heal: { name: 'Healing Die', sym: 'heal' },
   atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },
@@ -49,17 +50,16 @@ export const TALENTS = {
 // The white dice (Dave's rule): the same die in all four places. Its symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health,
 // 6 pierce, 7 magic, 8 gold... Only the place changes what it does.
 //   Head and feet pay their number in its symbol.
-//   Hands add their number to the weapon above them. Their symbol waits for the heart.
+//   Hands add their number to the weapon above them. A bare hand punches: its number is Attack. Their symbol waits for the heart.
 export const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
 export const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
 export const WHITE = ['N', 'W', 'E', 'S']; export const BODY = ['N', 'S'];
-export const EMPTY_HAND = { W: 'atk', E: 'block' }; // only in runs saved before everyone started with a shield
 export const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includes(n) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
-export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? EMPTY_HAND[L.hand] : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled
-const ADDS = 'A hand adds its number to the weapon above it, in the color it rolled.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
+export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
+const ADDS = 'Adds its number to the weapon above it. A bare hand punches.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
 // The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
-// defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing. By heart level.
+// defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing, and to every bare hand. By heart level.
 export const HEART = [null, { white: 2, colour: 4 }, { white: 4, colour: 8 }, { white: 6, colour: 12 }];
 export const heartAdds = (level, v) => HEART[level][v > 4 ? 'colour' : 'white'];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
@@ -68,27 +68,30 @@ export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
 // spring: magic that comes back every turn, whatever you roll
-export const HERO = { hp: 50, magic: 5, maxMagic: 10, spring: 3, gold: 0, weapons: { NW: 'sword', NE: 'shield' }, power: 'cleave' };
+export const HERO = { hp: 50, magic: 5, maxMagic: 10, spring: 3, gold: 0 };
+export const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
 export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
-// Powers cost magic, once each a turn, after you roll. Three sizes: Basic, Better, Best. how: what it does for you, in one plain sentence.
-export const POWER_MAX = 4;
-// Two powers every hero always has, as in the original game: they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
+// Powers cost magic, once each a turn, after you roll. Four levels, and the level is part of its name: Cleave 1, Cleave 2, Cleave 3, Cleave 4.
+// how: what it does for you, in one plain sentence.
+export const POWER_MAX = 4; // how many you can have
+export const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
+// Two powers every hero gets early on (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
 export const BASICS = {
   mend: { name: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
   heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
 };
 export const POWERS = {
-  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 8, splash: 5 }, { atk: 12, splash: 8 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 9 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1], pay: [{ block: 6 }, { block: 9 }, { block: 13 }], art: 'dwarf-brace' },
-  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1], pay: [{ block: 4 }, { block: 7 }, { block: 10 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1], pay: [{ pierce: 6 }, { pierce: 9 }, { pierce: 12 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2], pay: [{ heal: 9 }, { heal: 14 }, { heal: 20 }], art: 'wizard-light' },
-  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 8, block: 8 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 2, 1], pay: [{ reroll: 1 }, { reroll: 2 }, { reroll: 2 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2], pay: [{ gold: 12 }, { gold: 18 }, { gold: 24 }], art: 'bard-goldhymn' },
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -104,20 +107,23 @@ export const BOONS = {
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
-export const DECKS = { dice: { name: 'Dice', text: 'A bigger die, a new die, or a better weapon' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
+export const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
 export const STEP_NAME = ['Basic', 'Better', 'Best'];
 export const PRICE = [0, 30, 70];
 export const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.
 export const RUN = {
-  opening: 1,        // monsters on the table at the start
+  first: 'training-dummy',    // you learn to punch on this one. Nothing else comes until it falls
+  gentle: ['goblin', 'wolf', 'puffball'], // the second monster is one of these
+  young: { 2: 0.55, 3: 0.7, 4: 0.85 }, // the share of its health a monster has when it comes this early
+  opens: { heart: 2, mend: 3 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
   angry: 2,
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
-  levelAt: [1, 7, 13, 19], // the round each monster deck opens
-  meaner: { from: 6, every: 4, late: 22 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
+  levelAt: [1, 8, 14, 20], // the round each monster deck opens
+  meaner: { from: 7, every: 4, late: 23 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
@@ -144,6 +150,8 @@ export const TRAITS = {
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
 const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
 export const MONSTERS = Object.fromEntries([
+  { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first
+
   m('goblin', 'Goblin Skulker', 1, 60, 4, 1, 7, { thief: 6 }),
   m('wolf', 'Dire Wolf', 1, 60, 4, 0, 7, { howl: 2 }),
   m('cultist', 'Ember Mage', 1, 51, 4, 0, 8, { pierce: 1 }),

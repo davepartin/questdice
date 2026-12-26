@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, BODY, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, SIDES, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, BODY, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS, SIZES, WEAPONS, BASIC } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -19,7 +19,7 @@ export function table(s) {
       if (WHITE.includes(k)) { const x = whiteSym(v); show(x); if (BODY.includes(k)) a[AT[x]] += v; } // a hand's own number depends on what its weapon rolled: see count
       if (d.weapon) { a[AT[f.side]] += v; show(f.side); if (f.sym) { a[AT[f.sym]] += f.pays; show(f.sym); } }
       if (d.talent) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
-      t.has[k][v] = has;
+      const lane = LANES.find((L) => L.hand === k); if (lane && !s.dice[lane.weapon]) show('atk'); t.has[k][v] = has; // a bare hand punches, and a heart 6 helps it
     } }
   return t;
 }
@@ -59,7 +59,7 @@ const payOf = (i) => ({ ...i.pay, ...(i.counter ? { counter: 1 } : {}) });
 // The powers worth using on this board, best first, without using them: { ids, mods, cost, v }. 'mend' is the healing everyone has, and may come more than once.
 function planPowers(s, board = s.board, spent = 0, basics = true) {
   const T = add(count(table(s), board), s.mods); const got = { ids: [], mods: {}, cost: spent, v: 0 }; const left = s.powers.map((p) => E.powerInfo(s, p.id)).filter((i) => i.ok && !i.pay.reroll);
-  if (basics) left.push({ id: 'mend', cost: BASICS.mend.cost, pay: { heal: BASICS.mend.heal } });
+  if (basics && s.basics.includes('mend')) left.push({ id: 'mend', cost: BASICS.mend.cost, pay: { heal: BASICS.mend.heal } });
   const all = s.powers.reduce((a, p) => a + POWERS[p.id].cost[p.lv], 0); let base = judge(s, T).v;
   for (;;) {
     let pick = null; let gain = 0; const magic = s.magic - got.cost; got.v = base;
@@ -90,7 +90,7 @@ function goals(s, tries) {
 function pickReroll(s, how, mods, rally = false) { // rally: as if one more free reroll were already in hand
   const look = how.look; const tb = table(s); const worth = (b) => judge(s, add(count(tb, b), s.mods, mods)).v;
   // A throw is worth what it pays, or what it would pay with the heart turned one up or down, less the magic
-  const turn = how.basics !== false && s.dice.C && !s.used.includes('heart') && s.magic >= BASICS.heart.cost; const val = (b) => { const v = worth(b); if (!turn) return v; let top = v; const c = b.C; for (const d of [1, -1]) { if (c + d < 1 || c + d > s.dice.C.size) continue; b.C = c + d; top = Math.max(top, worth(b) - BASICS.heart.cost * 0.9); } b.C = c; return top; };
+  const turn = how.basics !== false && s.basics.includes('heart') && !s.used.includes('heart') && s.magic >= BASICS.heart.cost; const val = (b) => { const v = worth(b); if (!turn) return v; let top = v; const c = b.C; for (const d of [1, -1]) { if (c + d < 1 || c + d > s.dice.C.size) continue; b.C = c + d; top = Math.max(top, worth(b) - BASICS.heart.cost * 0.9); } b.C = c; return top; };
   const now = val(s.board); const can = E.slotsOn(s).filter((k) => !E.isWebbed(s, k)); const info = rally ? { kind: 'free' } : E.rerollInfo(s); if (info.kind === 'none' || (info.kind === 'paid' && how.paid === false)) return null;
   const flood = s.magic + 2 > s.maxMagic - E.springOf(s); const each = info.kind === 'paid' ? (flood ? 0.4 : 1.1) : 0; const most = info.kind === 'paid' ? Math.min(ROLLS.most, info.most) : ROLLS.most; const edge = info.kind === 'paid' ? 1 : 0.3;
   const throwIt = (b, slots) => { for (const k of slots) b[k] = 1 + Math.floor(rnd() * s.dice[k].size); }; let set = []; let bestV = now + edge; let best = null;
@@ -123,25 +123,26 @@ export function kit(s) {
 export function cardValue(s, c, step, side, from = kit(s)) {
   const S = c.steps[step]; const t = { ...s, dice: structuredClone(s.dice), powers: structuredClone(s.powers) }; const hurt = 1 - s.hp / s.maxHp; const n = S.n;
   if (c.kind === 'boon') { if (c.id === 'health') return n * (0.13 + hurt * 0.2); if (c.id === 'rest') return Math.min(n, s.maxHp - s.hp) * (0.05 + hurt * 0.2); if (c.id === 'purse') return n * (s.round < 14 ? 0.13 : 0.05); if (c.id === 'well') t.maxMagic += n; else if (c.id === 'heart') t.heart = Math.min(3, t.heart + 1); else t[c.id] += n; }
-  if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.kind === 'swap') t.dice[c.slot] = E.swapAfter(s, c, step); if (c.kind === 'talent') t.dice[c.slot] = { size: S.size, talent: c.id };
-  if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; t.dice[k] = E.weaponAfter(s, c, step, side); }
+  if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.needsSide) t.dice[side] = E.dieAfter(s, c, step, side);
   if (c.kind === 'learn') t.powers.push({ id: c.id, lv: S.lv }); if (c.kind === 'level') t.powers.find((p) => p.id === c.id).lv = S.lv;
   return kit(t) - from;
 }
 const goldWorth = (s) => (s.gold > 140 ? 0.012 : s.round < 6 ? 0.045 : 0.03); // points a turn that one gold is worth keeping for
-function bestStep(s, c, from, spend) { let best = null; c.steps.forEach((_, step) => { if (s.gold < PRICE[step] || (spend === 'basic' && step)) return; for (const side of c.needsSide ? ['NW', 'NE'] : [null]) { if (c.kind === 'weapon' && !E.weaponAfter(s, c, step, side)) continue; const v = cardValue(s, c, step, side, from) - PRICE[step] * goldWorth(s); if (!best || v > best.v) best = { v, step, side }; } }); return best; }
+function bestStep(s, c, from, spend) { let best = null; c.steps.forEach((_, step) => { if (s.gold < PRICE[step] || (spend === 'basic' && step)) return; for (const side of c.needsSide ? SIDES[c.kind] : [null]) { if (c.needsSide && (!E.dieAfter(s, c, step, side) || (s.dice[side] && SIDES[c.kind].some((k) => !s.dice[k] && E.dieAfter(s, c, step, k))))) continue; // an empty place is filled first, as a person would and as the card suggests
+     const v = cardValue(s, c, step, side, from) - PRICE[step] * goldWorth(s); if (!best || v > best.v) best = { v, step, side }; } }); return best; }
 function smartDeck(s, open, spend) {
   const from = kit(s); let top = null;
   for (const d of open) { const vals = E.cardPool(s, d).map((c) => ({ v: bestStep(s, c, from, spend).v, w: c.w })); let t = 0; for (let i = 0; i < 16; i++) { const pool = [...vals]; let m = -9; for (let j = 0; j < 3 && pool.length; j++) { let r = rnd() * pool.reduce((a, c) => a + c.w, 0); let x = 0; while (x < pool.length - 1 && (r -= pool[x].w) > 0) x++; m = Math.max(m, pool.splice(x, 1)[0].v); } t += m; } if (!top || t > top.t) top = { d, t }; }
   return top.d;
 }
-export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best' } = {}) {
+export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best', first = null } = {}) {
+  if (first && s.picks[0].first) { const o = E.chooseDeck(s, 'dice'); const card = o.cards[0]; const offered = [...o.cards]; E.takeCard(s, 0, 0, 'NW'); s.dice.NW = { size: SIZES[WEAPONS[first].big || 0], weapon: first, metal: BASIC }; return { deck: 'dice', card, step: 0, offered, gold: s.gold }; } // for comparing weapons: this one, whatever the card said
   const open = E.decksOpen(s); let d = open.includes(deck) ? deck : null;
   if (!d && deck === 'smart') d = smartDeck(s, open, spend);
-  if (!d && deck === 'mix') { const hurt = s.hp < s.maxHp * 0.45; const want = hurt ? ['hero', 'dice', 'power'] : s.powers.length < 2 && s.round > 3 ? ['power', 'dice', 'hero'] : rnd() < 0.5 ? ['dice', 'hero', 'power'] : rnd() < 0.5 ? ['hero', 'dice', 'power'] : ['power', 'dice', 'hero']; d = want.find((x) => open.includes(x)); }
+  if (!d && deck === 'mix') { const hurt = s.hp < s.maxHp * 0.45; const want = hurt ? ['hero', 'dice', 'power'] : !s.dice.NW || !s.dice.NE ? ['dice', 'power', 'hero'] : s.powers.length < 2 && s.round > 3 ? ['power', 'dice', 'hero'] : rnd() < 0.5 ? ['dice', 'hero', 'power'] : rnd() < 0.5 ? ['hero', 'dice', 'power'] : ['power', 'dice', 'hero']; d = want.find((x) => open.includes(x)); }
   d ||= open[Math.floor(rnd() * open.length)]; const o = E.chooseDeck(s, d); let best = null; const from = kit(s); const offered = [...o.cards]; const gold = s.gold;
   if (deck === 'random' || pick === 'random') { // any card, then any size and side the rules allow and the purse can pay
-    const i = Math.floor(rnd() * o.cards.length); const c = o.cards[i]; const can = c.steps.flatMap((_, step) => (c.needsSide ? ['NW', 'NE'] : [null]).map((side) => ({ i, step, side }))).filter((x) => E.canTake(s, i, x.step, x.side) && !((spend === 'basic' || deck === 'random') && x.step));
+    const i = Math.floor(rnd() * o.cards.length); const c = o.cards[i]; const can = c.steps.flatMap((_, step) => (c.needsSide ? SIDES[c.kind] : [null]).map((side) => ({ i, step, side }))).filter((x) => E.canTake(s, i, x.step, x.side) && !((spend === 'basic' || deck === 'random') && x.step));
     const steps = [...new Set(can.map((x) => x.step))]; const step = steps[Math.floor(rnd() * steps.length)]; const opts = can.filter((x) => x.step === step); best = opts[Math.floor(rnd() * opts.length)]; }
   else o.cards.forEach((c, i) => { const b = bestStep(s, c, from, spend); if (!best || b.v > best.v) best = { ...b, i }; });
   const card = o.cards[best.i]; E.takeCard(s, best.i, best.step, card.needsSide ? best.side : null); return { deck: d, card, step: best.step, offered, gold };

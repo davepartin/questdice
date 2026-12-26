@@ -200,3 +200,17 @@ Every side of every weapon counts now; the numbers a special weapon could never 
 
 These started without icons. Careful Knights averaged 32.3 (50 runs; the best games run past 55 rounds) and careless ones 11.1 (120 runs). About 2 monsters in 100 fall from full health in one turn. Taken blind (260 runs), no Dice card is worth more than about a round either way. After that the Tower Shield's icon went from 6 to 5 and the Sword's gold from 7 to 8.
 
+## Starting with nothing
+
+Dave: "What if when you start brand new you don't start with anything, you just start with your hands, your head, and your feet, and the heart... you don't need to show another small little pop-up explainer... we should call it Cleave 1, Cleave 2, Cleave 3, Cleave 4."
+
+The first opponent is a Training Dummy with 25 health and no clock. An ordinary Knight knocks it down in about two turns, a careless one in three. Then comes a weapon, left or right. The next few monsters have less health (55, 70 and 85 in a hundred), and the tougher decks open one round later, because everyone starts with less.
+
+**One thing had to be fixed.** With a four-sided shield, choosing the Shield first cost about two and a half rounds, and eight for a careful Knight. Part of the first reading (four rounds) was the computer's own mistake: it threw the shield away for a bigger sword and left a hand bare. It now fills an empty hand first, as a person would. The rest was real, because Shields are wasted once every hit is stopped. So a shield starts as a d6:
+
+| First weapon | Ordinary (220 runs each) | Careful (36 runs each) | Careless (150 runs each) |
+|---|---|---|---|
+| Sword | 21.7 | 31.6 | 10.3 |
+| Shield | 22.5 | 31.1 | 10.3 |
+
+A run is about as long as before (ordinary was 20 to 21, careful 32, careless 11), and nobody was gone by round 5. About 4 monsters in 100 fall from full health in one turn. Careful figures come from few games and can be off by three rounds or so.

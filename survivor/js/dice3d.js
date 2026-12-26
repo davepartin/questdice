@@ -6,11 +6,13 @@
 //   createTray(canvas, { onLand })           the nine dice of the fight, that lie on the board and roll
 //     .layout({ w, h, pitch, at: { NW: [x, y] } })   sizes in screen pixels, places inside the canvas
 //     .put(slot, spec | null, v)  .show(slot, v)  .lift(slot, on)  .hop(slot)  .dim(on)
+//     .light(slot, symbol | null)   a white die the heart is helping takes on that colour
 //     .roll({ NW: 3, ... }, { toss }) -> a promise that ends when all have settled        .hurry()  .destroy()
 //
 // A spec says what is on a die: { size, mat, metal, tint, faces: [{ n, blank, big, side, bits: [[symbol, amount]] }] }
 //   mat   'atk' | 'block' | 'talent' | 'heart' | 'ivory' | 'foe'       big: the symbol the number stands on       bits: what else it pays
 // One rule everywhere: a number inside a symbol is how much of that you get.
+// A white die is quiet: its symbols are only a hint of colour. When the heart helps it, the whole die turns the heart's colour (spec.lit, or .light).
 import * as THREE from 'three';
 import { makePoly, roundedGeometry, restQuat, leanQuat, d4Lift } from '../../js/gfx/dice/poly.js';
 import { drawNumeral } from '../../js/gfx/dice/faces.js';
@@ -31,6 +33,7 @@ const TRIM = { 0: ['#ffd2a8', '#c97f45', '#6e3a17'], 1: ['#ffffff', '#c3cedf', '
 const PLAIN = { atk: ['#ffa49c', '#d92f3c', '#6b0f19'], block: ['#a9d2ff', '#3f86e6', '#143a75'] }; // a Basic weapon is one colour all over
 const mix = (a, b, t) => `#${[1, 3, 5].map((i) => { const x = parseInt(a.slice(i, i + 2), 16); return Math.round(x + (parseInt(b.slice(i, i + 2), 16) - x) * t).toString(16).padStart(2, '0'); }).join('')}`;
 function lookOf(spec) {
+  if (spec.lit) { const c = SYMS[spec.lit].color; const deep = spec.lit === 'gold' ? 0.2 : 0.1; return { core: mix(c, '#000000', deep), mid: mix(c, '#000000', deep + 0.16), edge: mix(c, '#000000', 0.62), trim: ['#ffffff', mix(c, '#ffffff', 0.55), mix(c, '#000000', 0.3)] }; }
   if (spec.mat === 'atk') return { core: '#9a1a25', mid: '#7a111b', edge: '#3a070c', trim: TRIM[spec.metal || 0] || PLAIN.atk, off: ['#2b1518', '#1d0e11'], mark: '#5d2a30' };
   if (spec.mat === 'block') return { core: '#1f52a3', mid: '#173f80', edge: '#0a1d40', trim: TRIM[spec.metal || 0] || PLAIN.block, off: ['#161f30', '#0e1522'], mark: '#33496e' };
   if (spec.mat === 'heart') return { core: '#1b1d27', mid: '#0f1118', edge: '#05060a', trim: ['#fff0b8', '#efb93f', '#8a5a10'] };
@@ -82,8 +85,8 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
     const [nx, ny, nh] = bits.length ? px(at.numUp) : [0, y + k * (SEAT[f.big] || 0) * 0.85, at.num * R]; digits(g, txt, nx, ny, txt.length > 1 ? nh * 0.86 : nh, { edge });
     bits.forEach(([sym, n], i) => { const [by, bk] = px(at.bit); badge(sym, n, (i - (bits.length - 1) / 2) * bk * 1.1, by, bk); });
   } else if (spec.mat === 'foe') { digits(g, txt, 0, 0, at.num * R, { edge }); } else {
-    const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, (bits.length ? k : k * 1.3) * (txt.length > 1 ? 0.92 : 1), { ink: true });
-    if (bits.length) { const [by, bk] = px(at.pay); const [sym, n] = bits[0]; symbol(g, sym, 0, by, bk, { edge: Math.max(2, R * LINE) * 0.8 }); if (n != null) badge(sym, n, 0, by, bk); }
+    const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, (bits.length ? k : k * 1.3) * (txt.length > 1 ? 0.92 : 1), spec.lit ? { edge: edge * 1.1 } : { ink: true });
+    if (bits.length) { const [by, bk] = px(at.pay); const [sym] = bits[0]; const c = SYMS[sym].color; const line = Math.max(2, R * LINE) * 0.8; symbol(g, sym, 0, by, bk, spec.lit === sym ? { edge: line, fill: mix(c, '#ffffff', 0.8) } : spec.lit ? { fill: 'rgba(20,4,8,.32)' } : { edge: line * 0.6, fill: mix(c, '#b3aa98', 0.62), line: '#857c6b' }); }
   }
 }
 
@@ -199,6 +202,7 @@ export function createTray(canvas, { onLand } = {}) {
     show(slot, v) { const d = dice[slot]; if (!d || roll?.dice.includes(d) || !v || d.v === v) return; d.v = v; d.q = null; lie(d); wake(); },
     lift(slot, on) { const d = dice[slot]; if (d && d.lifted !== on) { d.lifted = on; wake(); } },
     hop(slot) { T.lift(slot, true); setTimeout(() => T.lift(slot, false), 130); },
+    light(slot, sym) { const d = dice[slot]; if (!d || (d.lit || null) === (sym || null)) return; d.lit = sym || null; const b = sym ? body({ ...d.spec, lit: sym }) : d.b; const m = d.mesh.material; m.map = m.emissiveMap = b.map; m.emissiveIntensity = sym ? 0.58 : 0.42; wake(); }, // the same shape in other colours
     idle(slot, on) { const d = dice[slot]; if (d && !!d.idle !== on) { d.idle = on; wake(); } }, // it pays nothing as things stand
     dim(on) { const to = on ? 1 : 0; if (dimTo !== to) { dimTo = to; wake(); } },
     roll(to, { toss = false } = {}) {
