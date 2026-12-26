@@ -37,7 +37,7 @@ Bigger dice keep every number they had and add bigger ones. Weapons and talent d
 You should know what a die does before you know what it rolled. The dice are the solid ones from QuestDice RPG, drawn the same way, and four rules hold everywhere (dice, cards, totals, how to play). Anything new follows them.
 
 1. **One symbol, one colour, everywhere:** Attack red burst, Shields blue shield, Pierce orange arrow, Splash pink fork, Heal green plus, Magic purple triangle, Gold yellow disc.
-2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. Only a weapon carries a second, smaller symbol, and only because it pays something different. What the heart adds is written on the dice it adds to.
+2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. Only a weapon carries a second, smaller symbol, and only because it pays something different. What the heart adds is written on the dice it adds to. Every symbol on a die sits whole inside its face with a black line all the way round it, never cut by the rim.
 3. **What belongs together is joined on the board:** a red line across for three the same, a blue line down, a gold glow for a straight, a tinted lane for a weapon and its hand.
 4. **A card never has only a name.** It says what it does in one plain sentence (`how` in `js/data.js`), then the amounts. The first tap on a new power in a fight opens its card instead of using it.
 

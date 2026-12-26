@@ -84,7 +84,7 @@ function faceArt(die, slot, v, pay) {
   const s = SHAPE[die.size] || SHAPE[6];
   if (!v) return num(`d${die.size}`, s.mid, s.font * (die.size === 10 ? 0.62 : 0.7), ' q-rest');
   const f = faceOf(die, slot, v, pay); if (f.blank) return `<path class="q-scar q-lo" d="${s.mark}" transform="translate(0 1.6)"/><path class="q-scar" d="${s.mark}"/>`;
-  const [x, y] = s.mid; if (f.big) { const k = s.font * 1.06; const up = f.bits.length ? 6 : 0; return glyph(f.big, x, y, k) + inside(v, x, y - up + k * (SEAT[f.big] || 0) * 0.8, s.font * (v > 9 ? 0.6 : 0.7)) + badges(f.bits, x, s.sym - 6, 27); }
+  const [x, y] = s.mid; if (f.big) { const k = s.font * 1.06; const up = f.bits.length ? 6 : 0; return glyph(f.big, x, y, k, ' q-big') + inside(v, x, y - up + k * (SEAT[f.big] || 0) * 0.8, s.font * (v > 9 ? 0.6 : 0.7)) + badges(f.bits, x, s.sym - 6, 27); }
   return num(v, [x, y - (f.bits.length ? s.lift + 7 : 0)], (v > 9 ? s.wide : s.font) * (f.bits.length ? 0.86 : 1)) + badges(f.bits, x, s.sym - 9, f.bits.length > 1 ? 26 : 31);
 }
 const SYM_WORD = (f) => [f.big && SYMS[f.big].name, ...f.bits.map(([sym, n]) => `${n} ${SYMS[sym].name}`)].filter(Boolean);
@@ -165,7 +165,7 @@ export function faceStrip(die, { compare = null, slot = null } = {}) {
     }
     const F = faceOf(die, slot, v); const lift = F.bits.length ? 3 : 0;
     const art = f.blank ? `<path class="q-scar" d="M14 11.500h12q2.500 0 2.500 2.500v12q0 2.500-2.500 2.500H14q-2.500 0-2.500-2.500V14q0-2.500 2.500-2.500z"/>${mark === 'down' ? `<g class="q-num q-ghost" font-size="19"><text x="20" y="26.600">${v}</text></g><path class="q-strike" d="M9 31 31 9"/>` : ''}`
-      : F.big ? glyph(F.big, 20, 20 - lift, 33) + inside(v, 20, 20 - lift + 33 * (SEAT[F.big] || 0) * 0.8, v > 9 ? 17 : 21) + badges(F.bits, 20, 37, 20) : num(v, [20, F.bits.length ? 13 : 20], F.bits.length ? 21 : 25) + badges(F.bits, 20, 33, F.bits.length > 1 ? 19 : 22);
+      : F.big ? glyph(F.big, 20, 20 - lift, 31, ' q-big') + inside(v, 20, 20 - lift + 33 * (SEAT[F.big] || 0) * 0.8, v > 9 ? 17 : 21) + badges(F.bits, 20, 37, 20) : num(v, [20, F.bits.length ? 13 : 20], F.bits.length ? 21 : 25) + badges(F.bits, 20, 33, F.bits.length > 1 ? 19 : 22);
     const plus = mark === 'up' ? '<g class="q-plus"><circle cx="35.500" cy="4.500" r="6.500"/><path d="M35.500 1.200v6.600M32.200 4.500h6.600"/></g>' : '';
     return `<svg class="q-face${f.blank ? ' q-blank' : ''}${mark ? ` q-${mark}` : ''}" viewBox="-2 -3 44 51"><rect class="q-tile" x="1" y="1" width="38" height="38" rx="8"/><rect class="q-shine" x="2.600" y="2.600" width="34.800" height="34.800" rx="6.600"/>${art}${plus}</svg>`;
   });

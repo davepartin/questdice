@@ -22,7 +22,7 @@ import { SYMS } from './data.js';
 const PITCH = 1.25; const GROW = { 4: 1.5, 6: 1.44, 8: 1.62, 10: 1.6 }; // metres from die to die; how much bigger a die is drawn than the body that rolls, so each fills its square
 const TILT = 65 * Math.PI / 180; const FOV = 22; // how steeply we look down on the board
 const PACE = 0.85; // how fast a roll plays: 1 is true to life, the original plays at 0.5
-const ROUND = { 4: 0.05, 6: 0.05, 8: 0.037, 10: 0.035 };
+const ROUND = { 4: 0.036, 6: 0.05, 8: 0.037, 10: 0.035 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ painting the faces
@@ -47,13 +47,19 @@ function digits(g, txt, x, y, high, { ink = false, edge = 0 } = {}) {
 }
 // Where the middle of a number looks right inside each symbol, down from the symbol's own middle, as a share of its size
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03, splash: 0.02 };
-// (a shield is widest at the top, where a triangle is narrow, so on a d4 it has a place of its own)
 // The places on each shape, in radii of the circle that fits inside the face: [across, down, size]
 const PLACE = {
-  4: { big: [0, 0.05, 1.74], block: [0, 0.1, 1.4], num: [0, 0.03, 0.84], numUp: [0, -0.32, 0.88], bit: [0.46, 0.76], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
-  6: { big: [0, 0, 1.76], num: [0, 0, 1.04], numUp: [0, -0.22, 1.04], bit: [0.64, 0.68], ink: [0, -0.4, 0.84], pay: [0.46, 0.92], two: [0.44, 0.8, 0.45] },
-  8: { big: [0, 0.04, 1.72], num: [0, 0.03, 0.9], numUp: [0, -0.32, 0.92], bit: [0.52, 0.84], ink: [0, -0.56, 0.92], pay: [0.4, 1.06], two: [0.44, 0.74, 0.46] },
-  10: { big: [0, 0, 1.76], num: [0, 0, 0.98], numUp: [0, -0.28, 0.98], bit: [0.6, 0.84], ink: [0, -0.58, 0.92], pay: [0.38, 1.04], two: [0.32, 0.92, 0.49] },
+  4: { big: [0, 1.6], num: 0.84, numUp: [0, -0.32, 0.86], bit: [0.4, 0.72], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
+  6: { big: [0, 1.6], num: 1.02, numUp: [0, -0.27, 0.98], bit: [0.5, 0.68], ink: [0, -0.4, 0.84], pay: [0.46, 0.92], two: [0.44, 0.8, 0.45] },
+  8: { big: [0, 1.7], num: 0.9, numUp: [0, -0.32, 0.9], bit: [0.44, 0.78], ink: [0, -0.56, 0.92], pay: [0.4, 1.06], two: [0.44, 0.74, 0.46] },
+  10: { big: [0, 1.72], num: 0.98, numUp: [0, -0.3, 0.96], bit: [0.5, 0.78], ink: [0, -0.58, 0.92], pay: [0.38, 1.04], two: [0.32, 0.92, 0.49] },
+};
+// Where the big symbol stands: [down, size], in the same measure. Each is as large as it can be with its black line whole, clear of the metal rim.
+const LINE = 0.085; const FIT = {
+  4: { atk: [-0.04, 1.56], block: [0.1, 1.26], pierce: [-0.08, 1.64], magic: [-0.2, 1.96], splash: [-0.14, 1.72] },
+  6: { block: [-0.02, 1.58], magic: [-0.05, 1.62], splash: [-0.1, 1.65] },
+  8: { atk: [-0.03, 1.7], block: [0.1, 1.38], pierce: [-0.08, 1.76], magic: [-0.22, 2.05], splash: [-0.12, 1.8] },
+  10: { block: [0.17, 1.42], pierce: [-0.08, 1.76], magic: [-0.24, 1.95], splash: [-0.08, 1.85] },
 };
 function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the radius of its inner circle
   const L = lookOf(spec); const at = PLACE[spec.size]; const px = (a) => a.map((n) => n * R);
@@ -62,7 +68,7 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
   const shade = g.createRadialGradient(0, -R * 0.15, 0, 0, 0, far * 1.02); const [a, b] = f.blank ? L.off || [L.mid, L.edge] : [L.core, L.mid]; shade.addColorStop(0, a); shade.addColorStop(0.78, b); shade.addColorStop(1, f.blank ? '#060508' : L.edge);
   g.fillStyle = shade; shape(); g.fill(); g.save(); shape(); g.clip(); g.lineWidth = R * 0.1; g.strokeStyle = 'rgba(0,0,0,.2)'; shape(); g.stroke(); g.restore();
   if (f.blank) { // nothing here: only the ghost of its symbol, struck through
-    const s = f.big || 'atk'; const [x, y, k] = px(at.big); g.save(); g.translate(x - k * 0.36, y - k * 0.36); g.scale(k * 0.72 / 24, k * 0.72 / 24); g.lineJoin = 'round'; g.lineWidth = 1.5; g.strokeStyle = L.mark; g.stroke(pathOf(s)); g.restore();
+    const s = f.big || 'atk'; const [y, k] = px(at.big); const x = 0; g.save(); g.translate(x - k * 0.36, y - k * 0.36); g.scale(k * 0.72 / 24, k * 0.72 / 24); g.lineJoin = 'round'; g.lineWidth = 1.5; g.strokeStyle = L.mark; g.stroke(pathOf(s)); g.restore();
     g.lineCap = 'round'; g.lineWidth = R * 0.1; g.strokeStyle = L.mark; g.beginPath(); g.moveTo(-k * 0.3, y + k * 0.3); g.lineTo(k * 0.3, y - k * 0.3); g.stroke(); return;
   }
   const edge = Math.max(2, R * 0.045); const bits = f.bits || []; const txt = f.n == null ? '' : String(f.n);
@@ -71,9 +77,10 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
     digits(g, String(n), x, y + k * (SEAT[sym] || 0), k * (small || (String(n).length > 1 ? 0.5 : 0.56)), { edge: edge * 0.95 });
   };
   if (f.big) {
-    const [x, y, k] = px(at[f.big] || at.big); symbol(g, f.big, x, y, k); const [nx, ny, nh] = px(bits.length ? at.numUp : at.num); digits(g, txt, nx, ny + (bits.length ? 0 : k * (SEAT[f.big] || 0) * 0.8), txt.length > 1 ? nh * 0.86 : nh, { edge });
+    const [y, k] = px(FIT[spec.size][f.big] || at.big); symbol(g, f.big, 0, y, k, { edge: Math.max(2, R * LINE) });
+    const [nx, ny, nh] = bits.length ? px(at.numUp) : [0, y + k * (SEAT[f.big] || 0) * 0.85, at.num * R]; digits(g, txt, nx, ny, txt.length > 1 ? nh * 0.86 : nh, { edge });
     bits.forEach(([sym, n], i) => { const [by, bk] = px(at.bit); badge(sym, n, (i - (bits.length - 1) / 2) * bk * 1.1, by, bk); });
-  } else if (spec.mat === 'foe') { const [x, y, k] = px(at.num); digits(g, txt, x, y, k, { edge }); } else {
+  } else if (spec.mat === 'foe') { digits(g, txt, 0, 0, at.num * R, { edge }); } else {
     const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, bits.length ? k : k * 1.3, { ink: true });
     if (bits.length === 1) { const [by, bk] = px(at.pay); badge(bits[0][0], bits[0][1], 0, by, bk); } else if (bits.length) { const [by, bk, gap] = px(at.two); bits.forEach(([sym, n], i) => badge(sym, n, (i ? 1 : -1) * gap, by, bk)); }
   }
