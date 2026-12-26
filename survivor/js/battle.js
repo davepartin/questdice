@@ -178,7 +178,7 @@ export function mountBattle(root, ctx) {
     for (const k of SLOTS) {
       const c = cells[k]; const v = V.board?.[k] ?? null; if (c.die && c.val !== v && !c.rolling && (v || !tray)) { c.val = v; c.die.setValue(v); }
       const lit = T?.combos.filter((x) => x.slots.includes(k)) || []; const on = picks.has(k); const web = E.isWebbed(V, k) && !!c.die; const C = c.el.classList; const M = c.top.classList;
-      C.toggle('live', inShape && !!c.die); C.toggle('pick', on); C.toggle('lit', lit.length > 0); c.el.style.setProperty('--glow', lit.length ? `var(--${(lit.find((x) => x.kind === 'triple') || {}).sym || 'gold'})` : 'transparent'); M.toggle('pick', on); M.toggle('webbed', web);
+      C.toggle('live', inShape && !!c.die); C.toggle('pick', on); C.toggle('lit', lit.length > 0); c.el.style.setProperty('--glow', lit.length ? `var(--${(lit.find((x) => x.kind === 'triple') || {}).sym || 'gold'})` : 'transparent'); M.toggle('d4', V.dice[k]?.size === 4); M.toggle('pick', on); M.toggle('webbed', web);
       const more = T?.from.filter((x) => x.why === 'heart' && x.slot === k) || []; const tag = more.map((x) => `${x.sym}${x.n}`).join(); if (c.tag !== tag) { c.tag = tag; c.gift.replaceChildren(...more.map((x) => h('b', { class: `c-${x.sym}` }, `+${x.n}`, icon(x.sym)))); if (tag && !busy) pop(c.gift, 1.25); }
       const idle = k === 'C' && !!plan && !lit.length && !T.from.some((x) => x.why === 'heart'); C.toggle('idle', idle); if (tray) tray.idle(k, idle);
       if (tray) tray.lift(k, on); else if (c.die) { c.die.classList.toggle('picked', on); c.die.classList.toggle('glow', lit.length > 0); c.die.style.setProperty('--glow', lit.length ? `var(--${lit[0].sym})` : 'transparent'); }

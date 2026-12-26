@@ -39,7 +39,7 @@ You should know what a die does before you know what it rolled. The dice are the
 
 A die chosen for a reroll turns its whole square bright, with a badge. Nothing else on the board is that bright.
 
-**The table is kept clean.** The board holds dice and only what joins them. The seven stats sit in one clear row under it, the powers in a column beside it (three places, a fourth once you learn a fourth), and a lane shows its colour, never a second total. The heart's small tag sits in the empty top corner of a die, so it never covers a number.
+**The table is kept clean.** The board holds dice and only what joins them. The seven stats sit in one clear row under it, the powers in a column beside it (three places, a fourth once you learn a fourth), and a lane shows its colour, never a second total. The heart's small tag sits in whichever corner of the die is empty: below the number, or at the top of a four-sided die, whose number is low.
 
 ## Growing
 
