@@ -18,7 +18,7 @@
 // STATES of a flat die (they mix): .held kept, .picked chosen to reroll, .webbed cannot be rerolled, .glow part of a combo (colour: --glow), .dim not in play
 // Also there to style by: [data-blank] when a blank is showing, [data-rolling] while it rolls, [data-mat], [data-metal], [data-size].
 import { h, ICON, calm } from './ui.js';
-import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, FACE_PAY, HEART_SYM, ROLE } from './data.js';
+import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, FACE_SYM, HEART_SYM, ROLE } from './data.js';
 import { facesOf } from './engine.js';
 
 let solid = null;
@@ -70,7 +70,7 @@ function faceOf(die, slot, v, pay = true) {
   if (die.weapon) { const W = WEAPONS[die.weapon]; return { n: v, blank: !!f.blank, big: W.job, bits: f.blank || !f.sym ? [] : [[f.sym, f.count * W.per]] }; }
   if (die.talent) return { n: v, blank: !!f.blank, big: TALENTS[die.talent].sym, bits: [] };
   if (slot === 'C') return { n: v, big: HEART_SYM[v], bits: [] };
-  return { n: v, bits: pay && ['body', 'hand'].includes(ROLE[slot]) ? Object.entries(FACE_PAY[v] || {}) : [] };
+  return { n: v, big: pay && ['body', 'hand'].includes(ROLE[slot]) ? FACE_SYM[v] : null, bits: [] };
 }
 export const specOf = (die, slot, pay = true) => ({ size: die.size, mat: matOf(die, slot), metal: die.metal || 0, tint: die.talent ? TALENTS[die.talent].sym : null, faces: facesOf(die).map((f) => faceOf(die, slot, f.n, pay)) });
 
@@ -78,7 +78,7 @@ const glyph = (sym, x, y, k, cls = '') => `<path class="g-${sym}${cls}" transfor
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03 }; // where a number sits right in a symbol, down from its middle
 const num = (txt, [x, y], size, cls = '') => `<g class="q-num${cls}" font-size="${size}"><text class="q-sh" x="${x}" y="${(y + size * 0.345 + 1.8).toFixed(2)}">${txt}</text><text x="${x}" y="${(y + size * 0.345).toFixed(2)}">${txt}</text></g>`;
 const inside = (txt, x, y, size) => `<text class="q-in" font-size="${size.toFixed(1)}" stroke-width="${(size * 0.2).toFixed(1)}" x="${x.toFixed(1)}" y="${(y + size * 0.345).toFixed(2)}">${txt}</text>`;
-const badge = (sym, n, x, y, k) => glyph(sym, x, y, k, ' q-badge') + inside(n, x, y + k * (SEAT[sym] || 0), k * (n > 9 ? 0.52 : 0.6)); // a symbol with its amount in it
+const badge = (sym, n, x, y, k) => glyph(sym, x, y, k, ' q-badge') + inside(n, x, y + k * (SEAT[sym] || 0), k * (String(n).length > 1 ? 0.52 : 0.6)); // a symbol with its amount in it
 const badges = (bits, x, y, k) => bits.map(([sym, n], i) => badge(sym, n, x + (i - (bits.length - 1) / 2) * k * 1.12, y, k)).join('');
 function faceArt(die, slot, v, pay) {
   const s = SHAPE[die.size] || SHAPE[6];

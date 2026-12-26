@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, MONSTERS, HERO, FACE_PAY, HEART, HEART_SYM, LANES, WEAPONS, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, MONSTERS, HERO, FACE_SYM, HEART, HEART_SYM, LANES, WEAPONS, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -12,14 +12,15 @@ const LINES = [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE'], ['NW', 'W'
 const RUNS = Array.from({ length: 1 << 11 }, (_, m) => { let best = 0; let now = 0; for (let v = 1; v <= 10; v++) { now = m >> v & 1 ? now + 1 : 0; if (now > best) best = now; } return best; });
 const SYM = ['atk', 'block', 'pierce', 'magic', 'heal', 'gold', 'splash']; const AT = Object.fromEntries(SYM.map((x, i) => [x, i]));
 export function table(s) {
-  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: HEART[s.heart], edge: s.edge, skin: s.skin };
-  for (const k of on) { const d = s.dice[k]; t.pay[k] = [null]; t.num[k] = [0];
+  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, has: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: HEART[s.heart], edge: s.edge, skin: s.skin };
+  for (const k of on) { const d = s.dice[k]; t.pay[k] = [null]; t.num[k] = [0]; t.has[k] = [0];
     for (let v = 1; v <= d.size; v++) {
-      const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = f.blank ? 0 : v; t.pay[k][v] = a;
-      if (k.length === 1 && k !== 'C') for (const x in FACE_PAY[v]) a[AT[x]] += FACE_PAY[v][x];
-      const lane = LANES.find((L) => L.hand === k); if (lane) { const w = s.dice[lane.weapon]; a[AT[w ? WEAPONS[w.weapon].job : v % 2 ? 'block' : 'atk']] += v; }
-      if (d.weapon && !f.blank) { a[AT[WEAPONS[d.weapon].job]] += v; if (f.sym) a[AT[f.sym]] += f.count * WEAPONS[d.weapon].per; }
-      if (d.talent && !f.blank) a[AT[TALENTS[d.talent].sym]] += v;
+      const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = f.blank ? 0 : v; t.pay[k][v] = a; let has = 0; const show = (x) => { has |= 1 << AT[x]; };
+      if (k.length === 1 && k !== 'C') { a[AT[FACE_SYM[v]]] += v; show(FACE_SYM[v]); }
+      const lane = LANES.find((L) => L.hand === k); if (lane) { const w = s.dice[lane.weapon]; const job = w ? WEAPONS[w.weapon].job : v % 2 ? 'block' : 'atk'; a[AT[job]] += v; show(job); }
+      if (d.weapon && !f.blank) { a[AT[WEAPONS[d.weapon].job]] += v; if (f.sym) { a[AT[f.sym]] += f.count * WEAPONS[d.weapon].per; show(f.sym); } }
+      if (d.talent && !f.blank) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
+      t.has[k][v] = has;
     } }
   return t;
 }
@@ -27,7 +28,7 @@ export function count(t, b) {
   let atk = t.edge; let block = t.skin; let pierce = 0; let magic = 0; let heal = 0; let gold = 0; let splash = 0; let mask = 0;
   for (const k of t.on) { const v = b[k]; const a = t.pay[k][v]; atk += a[0]; block += a[1]; pierce += a[2]; magic += a[3]; heal += a[4]; gold += a[5]; splash += a[6]; const n = t.num[k][v]; if (n) mask |= 1 << n; }
   const T = { atk, block, pierce, magic, heal, gold, splash, all: 0 }; const h = b.C;
-  if (h >= 5) T[HEART_SYM[h]] += h + t.heart.plus; else if (h) { const x = HEART_SYM[h]; if (FACE_PAY[b.N][x]) T[x] += t.heart.amp; if (FACE_PAY[b.W][x]) T[x] += t.heart.amp; if (FACE_PAY[b.E][x]) T[x] += t.heart.amp; if (FACE_PAY[b.S][x]) T[x] += t.heart.amp; }
+  if (h) { const x = HEART_SYM[h]; const bit = 1 << AT[x]; let n = 0; for (const k of t.on) if (t.has[k][b[k]] & bit) n += 1; T[x] += n * (h + t.heart.plus); }
   for (const [l, down] of t.lines) { const n = t.num[l[0]][b[l[0]]]; if (n && n === t.num[l[1]][b[l[1]]] && n === t.num[l[2]][b[l[2]]]) { if (down) T.block += TRIPLE; else T.atk += TRIPLE; } }
   T.atk += STRAIGHT[RUNS[mask]] || 0; return T;
 }

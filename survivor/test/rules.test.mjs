@@ -14,7 +14,13 @@ const set = (s, board) => { s.board = board; s.phase = 'shape'; };
 test('a lane is weapon plus hand; a blank leaves only the hand; a bare hand hits on even and shields on odd', () => {
   const s = E.newRun({ seed: 1 }); set(s, { NW: 6, W: 2, N: 1, C: 3, E: 3, S: 2 }); let T = E.tally(s);
   assert.equal(T.atk, 8); assert.equal(T.block, 3); assert.equal(T.gold, D.WEAPONS.sword.per);
-  set(s, { NW: 4, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + 6 + D.HEART[1].plus);
+  set(s, { NW: 4, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + 6 + 6);
+});
+test('a white die pays its number in its colour, and the heart only adds its number to what shares its colour', () => {
+  for (let n = 1; n <= 10; n++) assert.deepEqual(D.FACE_PAY[n], { [D.FACE_SYM[n]]: n });
+  const s = E.newRun({ seed: 1 }); set(s, { NW: 2, W: 2, N: 1, C: 4, E: 3, S: 2 }); let T = E.tally(s); assert.equal(T.gold, 0); assert.ok(!T.from.some((x) => x.why === 'heart'), 'no gold on the table, no gold from the heart');
+  set(s, { NW: 2, W: 2, N: 1, C: 2, E: 3, S: 2 }); T = E.tally(s); assert.equal(T.pierce, 2 + 2 + 2 + 2); s.heart = 2; assert.equal(E.tally(s).pierce, 4 + 2 * (2 + D.HEART[2].plus)); s.heart = 1;
+  set(s, { NW: 1, W: 3, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 6); assert.equal(T.lanes.find((l) => l.key === 'L').n, 10); assert.equal(T.block, 1);
 });
 test('three across is Attack, three down is Shields, and a blank never matches', () => {
   const s = E.newRun({ seed: 1 }); set(s, { NW: 1, W: 2, N: 2, C: 2, E: 2, S: 2 }); const T = E.tally(s);

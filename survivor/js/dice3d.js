@@ -49,10 +49,10 @@ function digits(g, txt, x, y, high, { ink = false, edge = 0 } = {}) {
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03, splash: 0.02 };
 // The places on each shape, in radii of the circle that fits inside the face: [across, down, size]
 const PLACE = {
-  4: { big: [0, 0.06, 1.62], num: [0, 0.03, 0.98], numUp: [0, -0.32, 0.88], bit: [0.46, 0.76], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
-  6: { big: [0, 0, 1.72], num: [0, 0, 1.12], numUp: [0, -0.22, 1.04], bit: [0.64, 0.68], ink: [0, -0.4, 0.84], pay: [0.46, 0.92], two: [0.44, 0.8, 0.45] },
-  8: { big: [0, 0.04, 1.66], num: [0, 0.03, 1.02], numUp: [0, -0.32, 0.92], bit: [0.52, 0.84], ink: [0, -0.56, 0.92], pay: [0.4, 1.06], two: [0.44, 0.74, 0.46] },
-  10: { big: [0, 0, 1.7], num: [0, 0, 1.12], numUp: [0, -0.28, 0.98], bit: [0.6, 0.84], ink: [0, -0.58, 0.92], pay: [0.38, 1.04], two: [0.32, 0.92, 0.49] },
+  4: { big: [0, 0.05, 1.74], num: [0, 0.03, 0.84], numUp: [0, -0.32, 0.88], bit: [0.46, 0.76], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
+  6: { big: [0, 0, 1.76], num: [0, 0, 1.04], numUp: [0, -0.22, 1.04], bit: [0.64, 0.68], ink: [0, -0.4, 0.84], pay: [0.46, 0.92], two: [0.44, 0.8, 0.45] },
+  8: { big: [0, 0.04, 1.72], num: [0, 0.03, 0.9], numUp: [0, -0.32, 0.92], bit: [0.52, 0.84], ink: [0, -0.56, 0.92], pay: [0.4, 1.06], two: [0.44, 0.74, 0.46] },
+  10: { big: [0, 0, 1.76], num: [0, 0, 0.98], numUp: [0, -0.28, 0.98], bit: [0.6, 0.84], ink: [0, -0.58, 0.92], pay: [0.38, 1.04], two: [0.32, 0.92, 0.49] },
 };
 function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the radius of its inner circle
   const L = lookOf(spec); const at = PLACE[spec.size]; const px = (a) => a.map((n) => n * R);
@@ -176,8 +176,8 @@ export function createTray(canvas, { onLand } = {}) {
       if (all) finish(); more = true;
     }
     for (const d of Object.values(dice)) {
-      if (roll?.dice.includes(d)) continue; const goal = d.lifted ? 0.3 : 0; const near = Math.abs(goal - d.up) < 0.004; const dim = d.u.uDim.value; const calmDim = Math.abs(dimTo - dim) < 0.01;
-      if (near && calmDim && d.up === goal && dim === dimTo) continue; d.up = near ? goal : d.up + (goal - d.up) * Math.min(1, dt * 16); d.u.uDim.value = calmDim ? dimTo : dim + (dimTo - dim) * Math.min(1, dt * 9); if (place) settle(d, d.x, d.z, seatY(d.b), d.up); more = true;
+      if (roll?.dice.includes(d)) continue; const goal = d.lifted ? 0.3 : 0; const near = Math.abs(goal - d.up) < 0.004; const dim = d.u.uDim.value; const to = Math.max(dimTo, d.idle ? 0.62 : 0); const calmDim = Math.abs(to - dim) < 0.01;
+      if (near && calmDim && d.up === goal && dim === to) continue; d.up = near ? goal : d.up + (goal - d.up) * Math.min(1, dt * 16); d.u.uDim.value = calmDim ? to : dim + (to - dim) * Math.min(1, dt * 9); if (place) settle(d, d.x, d.z, seatY(d.b), d.up); more = true;
     }
     if (place) R.render(scene, cam); if (more) wake(); else last = 0;
   }
@@ -190,10 +190,11 @@ export function createTray(canvas, { onLand } = {}) {
     show(slot, v) { const d = dice[slot]; if (!d || roll?.dice.includes(d) || !v || d.v === v) return; d.v = v; d.q = null; lie(d); wake(); },
     lift(slot, on) { const d = dice[slot]; if (d && d.lifted !== on) { d.lifted = on; wake(); } },
     hop(slot) { T.lift(slot, true); setTimeout(() => T.lift(slot, false), 130); },
+    idle(slot, on) { const d = dice[slot]; if (d && !!d.idle !== on) { d.idle = on; wake(); } }, // it pays nothing as things stand
     dim(on) { const to = on ? 1 : 0; if (dimTo !== to) { dimTo = to; wake(); } },
     roll(to, { toss = false } = {}) {
       if (!place) return Promise.resolve(); if (roll) finish(); const list = Object.keys(to).map((k) => dice[k]).filter(Boolean); if (!list.length) return Promise.resolve(); rate = 1;
-      for (const d of list) { d.v = to[d.slot]; d.lifted = false; home(d); }
+      for (const d of list) { d.v = to[d.slot]; d.lifted = d.idle = false; home(d); }
       const still = Object.values(dice).filter((d) => !list.includes(d)).map((d) => ({ x: d.x, y: d.b.inR, z: d.z, r: (d.b.poly.inR + d.b.poly.outR) * 0.47 }));
       const plans = planRoll(list.map((d) => ({ slot: d.slot, die: d.b, start: { pos: new THREE.Vector3(d.x, d.mesh.position.y / d.grow, d.z), quat: d.mesh.quaternion.clone() }, sock: new THREE.Vector3(d.x, 0, d.z), label: d.v, away: [0, -1] })), still, { seed: Math.floor(Math.random() * 1e9), mode: toss ? 'toss' : 'throw', maxAttempts: 16 });
       for (const d of list) { d.plan = plans[d.slot]; d.hits = [...d.plan.events]; }

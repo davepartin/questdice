@@ -83,7 +83,8 @@
 @container (min-height: 200px) { .up-say { font-size: 16px; } .up-say h3 { font-size: 23px; } .up-big { font-size: 21px; } }
 @container (max-height: 182px) { .up-kick, .up-tt { display: none; } .up-front { padding-block: 7px 8px; gap: 2px 12px; } .up-say { gap: 2px; } .up-base .faces { max-width: calc(var(--n) * 36px); } .up-does, .up-big { min-height: 34px; } }
 
-@container (max-height: 152px) { .up-say .up-how { display: none; } }
+@container (max-height: 160px) { .up-say h3 { font-size: 18px; } .up-say p { line-height: 1.2; } .up-say .up-how { font-size: 14px; line-height: 1.2; } .cards.dice .up-say .up-how { display: none; } .up-front { padding-block: 6px; } .up-does, .up-big { min-height: 28px; } }
+@container (max-height: 128px) { .up-say .up-how { display: none; } }
 @container (max-height: 122px) { .up-grow { transform: scale(.76); }
   .up-front { grid-template: "art say" auto "art base" auto / 72px minmax(0, 1fr); align-content: center; gap: 4px 12px; padding: 5px 12px 5px 8px; } .cards.dice .up-say p, .cards.hero .up-say p, .up-say .up-how { display: none; } .up-say h3 { font-size: 17px; }
   .up-base .faces { max-width: calc(var(--n) * 31px); } .up-base > .up-strip { padding: 0; } .up-does, .up-big { min-height: 0; padding: 0; font-size: 17px; } .up-old { display: none; } .up-does > i { display: none; } .up-star { font-size: 44px; } .up-badge { width: 24px; height: 24px; right: 3px; bottom: 3px; font-size: 14px; } .up-grow .die:first-child:not(:last-child), .up-grow > i { display: none; }

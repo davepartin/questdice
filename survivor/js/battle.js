@@ -2,7 +2,7 @@
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
 import { h, icon, amount, foeArt, heroArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './engine.js';
-import { SLOTS, SLOT_NAME, ROLE, LANES, SYMS, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, FACE_PAY, HEART, HEART_SYM, RUN, ROLLS, STEP_NAME } from './data.js';
+import { SLOTS, SLOT_NAME, ROLE, LANES, SYMS, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, RUN, ROLLS, STEP_NAME } from './data.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
 import { loadPrefs, savePrefs } from './store.js';
@@ -151,7 +151,7 @@ export function mountBattle(root, ctx) {
   const badge = () => h('b.bt-again', icon('reroll')); const WEBBED = '<path d="M100 2C78 6 66 12 58 28M100 34C88 34 78 32 58 28M66 2C66 14 64 20 58 28M100 2 44 58M100 2 34 24M100 2 78 66M34 24Q46 40 44 58M44 58Q60 56 78 66M34 24 20 6M78 66 98 82"/>';
   function buildBoard() {
     for (const k of SLOTS) {
-      const d = run.dice[k]; let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` })) }; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
+      const d = run.dice[k]; let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` }), h('span.bt-gift')) }; c.gift = c.top.lastChild; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
       const key = tray ? dieKey(d) : `${dieKey(d)}|${px}`; if (c.key === key) continue; const grew = c.key && c.px === px; c.key = key; c.px = px; const v = V.board?.[k] ?? c.val ?? null; c.val = v;
       if (tray) { const spec = d ? specOf(d, k) : null; const show = d && v <= d.size ? v : null; tray.put(k, spec, show); c.die = d ? { setValue: (n) => n && tray.show(k, n) } : null; } else c.die = d ? dieEl(d, V.board?.[k] ?? null, { px, slot: k }) : null;
       c.el.replaceChildren(...(!d ? [h('span.sock', ROLE[k] === 'weapon' ? icon('atk') : ROLE[k] === 'talent' ? icon('magic') : null)] : tray ? [] : [c.die]));
@@ -179,6 +179,8 @@ export function mountBattle(root, ctx) {
       const c = cells[k]; const v = V.board?.[k] ?? null; if (c.die && c.val !== v && !c.rolling && (v || !tray)) { c.val = v; c.die.setValue(v); }
       const lit = T?.combos.filter((x) => x.slots.includes(k)) || []; const on = picks.has(k); const web = E.isWebbed(V, k) && !!c.die; const C = c.el.classList; const M = c.top.classList;
       C.toggle('live', inShape && !!c.die); C.toggle('pick', on); C.toggle('lit', lit.length > 0); c.el.style.setProperty('--glow', lit.length ? `var(--${(lit.find((x) => x.kind === 'triple') || {}).sym || 'gold'})` : 'transparent'); M.toggle('pick', on); M.toggle('webbed', web);
+      const more = T?.from.filter((x) => x.why === 'heart' && x.slot === k) || []; const tag = more.map((x) => `${x.sym}${x.n}`).join(); if (c.tag !== tag) { c.tag = tag; c.gift.replaceChildren(...more.map((x) => h('b', { class: `c-${x.sym}` }, `+${x.n}`, icon(x.sym)))); if (tag && !busy) pop(c.gift, 1.25); }
+      const idle = k === 'C' && !!plan && !lit.length && !T.from.some((x) => x.why === 'heart'); C.toggle('idle', idle); if (tray) tray.idle(k, idle);
       if (tray) tray.lift(k, on); else if (c.die) { c.die.classList.toggle('picked', on); c.die.classList.toggle('glow', lit.length > 0); c.die.style.setProperty('--glow', lit.length ? `var(--${lit[0].sym})` : 'transparent'); }
       c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(V.dice[k], k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
     }
@@ -247,7 +249,7 @@ export function mountBattle(root, ctx) {
     const fallen = run.foes.filter((f) => pv.falls.includes(f.uid)); const tgt = run.foes.find((f) => f.uid === run.target); const hurtTgt = tgt ? tgt.hp - pv.foes[tgt.uid] : 0; const hitAny = run.foes.some((f) => pv.foes[f.uid] < f.hp);
     if (pv.dies) return [h('b.bad', 'You fall. '), `You have ${run.hp} health and take ${pv.taken}.`];
     if (fallen.length && fallen.length === run.foes.length) out.push('You ', h('b.good', 'clear the table')); else if (fallen.length === 1) out.push('You ', h('b.good', 'beat '), brief ? 'it' : theName(fallen[0])); else if (fallen.length) out.push('You ', h('b.good', `beat ${fallen.length} monsters`)); else if (hurtTgt) out.push('You hit ', brief ? 'it' : theName(tgt), ' for ', h('b', String(hurtTgt)));
-    const did = out.length > 0; if (!did) out.push(ev.some((e) => e.t === 'stopped') ? (tgt.faded ? 'Attack passes through it now.' : 'Its armour stops your blow.') : hitAny ? 'Only your splash hits.' : 'You do no harm.');
+    const did = out.length > 0; if (!did) out.push(ev.some((e) => e.t === 'stopped') ? (tgt.faded ? 'Attack passes through it now.' : 'Its armor stops your blow.') : hitAny ? 'Only your splash hits.' : 'You do no harm.');
     out.push(did ? ' and ' : ' You ', net < 0 ? 'gain ' : 'lose ', net ? h(net > 0 ? 'b.bad' : 'b.good', `${Math.abs(net)} health`) : 'nothing', '.'); return out;
   }
   function paintSay() { // as big as it fits on one line; a long name gives way to "it" before the words get small
@@ -267,7 +269,7 @@ export function mountBattle(root, ctx) {
   function fitScreen() {
     const W = screen.clientWidth; const H = screen.clientHeight; if (!W || `${W}x${H}` === size) return; size = `${W}x${H}`; screen.classList.toggle('short', H < 720); screen.classList.toggle('tall', H >= 760);
     const cs = getComputedStyle(screen); const inner = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); const rest = [top, hero, powers, say, acts].reduce((a, el) => a + el.offsetHeight, 0) + (H < 720 ? 28 : 36);
-    const byW = (W - 16 - 84 - 8 - 14 - 16) / 3; const byH = ((inner - rest) * 0.565 - 14 - 16) / 3; px = Math.floor(Math.max(54, Math.min(104, byW, byH))); screen.style.setProperty('--px', `${px}px`); buildBoard(); layTray(); wires.dataset.is = ''; if (plan) paintBoard(); paintSay();
+    const byW = (W - 16 - 84 - 8 - 14 - 16) / 3; const byH = ((inner - rest) * (H < 720 ? 0.63 : 0.565) - 14 - 16) / 3; px = Math.floor(Math.max(54, Math.min(104, byW, byH))); screen.style.setProperty('--px', `${px}px`); buildBoard(); layTray(); wires.dataset.is = ''; if (plan) paintBoard(); paintSay();
   }
   function mood() { if (!heard || dead || isMuted()) return; const want = run.foes.some((f) => f.lv === 4) ? 'boss' : 'battle'; if (!music.playing) music.start(want); else if (music.mood !== want) music.setMood(want); }
   function shake(el, amp = 8, ms = 260) { move(el, [0, -1, 0.8, -0.6, 0.4, -0.2, 0].map((k) => ({ transform: `translateX(${k * amp}px)` })), { duration: ms }); }
@@ -348,10 +350,9 @@ export function mountBattle(root, ctx) {
   function nextSheet() { if (busy) return; const M = MONSTERS[run.next]; const full = run.foes.length >= RUN.cap; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${M.hp}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : `Comes in ${when}, or at once if you clear the table.`))), full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function dieSheet(k) {
     const d = run.dice[k]; if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } const lane = LANES.find((L) => L.hand === k || L.weapon === k); let text = '';
-    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} ${W.job === 'atk' ? 'Attacks' : 'Shields you'} for its number plus the hand below. Each symbol pays ${W.per} ${SYMS[W.sym].name}.`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = '1 to 4 back a number: every matching hand, head and feet die pays more.';
-    else if (lane) text = run.dice[lane.weapon] ? 'Adds to the weapon above it, and pays this too:' : 'Empty-handed: even numbers attack, odd numbers shield. It pays this too:'; else text = 'Pays this for its number:';
-    const pay = k === 'C' ? HEART_SYM.slice(1).map((sym, i) => [i + 1, i < 4 ? [amount(sym, `+${HEART[run.heart].amp}`)] : [amount(sym, i + 1 + HEART[run.heart].plus)]]) : d.weapon || d.talent ? null : FACE_PAY.slice(1, d.size + 1).map((p, i) => [i + 1, Object.entries(p).map(([sym, n]) => amount(sym, n))]);
-    open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? 'A' : `${SLOT_NAME[k]}, a`} d${d.size}.${d.weapon ? ` ${TEMPER_TEXT[WEAPONS[d.weapon].temper]}` : ''}`), pay ? null : h('div.strip', faceStrip(d, { slot: k })), h('p', text), pay ? h(`div.pay${k === 'C' ? '.ruby' : ''}`, pay.map(([n, a]) => h('span', h('b', String(n)), a))) : null, h('button.btn', { type: 'button', onclick: close }, 'Back')]);
+    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} ${W.job === 'atk' ? 'Attacks' : 'Shields you'} for its number plus the hand below. Each symbol pays ${W.per} ${SYMS[W.sym].name}.`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. It adds its number${HEART[run.heart].plus ? ` and ${HEART[run.heart].plus} more` : ''} to every die of the same color. Red adds to each lane that attacks, blue to each lane that shields.`;
+    else if (lane) text = run.dice[lane.weapon] ? 'Adds its number to the weapon above it. It also pays its number in its own color.' : 'Empty-handed: even numbers attack, odd numbers shield. It also pays its number in its own color.'; else text = 'Pays its number in its color.';
+    open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? 'A' : `${SLOT_NAME[k]}, a`} d${d.size}.${d.weapon ? ` ${TEMPER_TEXT[WEAPONS[d.weapon].temper]}` : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
   function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `${STEP_NAME[i.lv]}. Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.children[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   const WHY = { triple: 'Three the same', straight: 'Straight', power: 'Powers', heart: 'Heart' };

@@ -78,3 +78,16 @@ Dave asked for the limit from the original game: a reroll takes three dice at mo
 | After | 14 | 21 | 25 | 19.8 | 40 |
 
 The two changes balance each other, so monster health stays as it was.
+
+## One number, one colour
+
+Dave, on his own phone: "why do we need two numbers on the dice?" Most faces said the same number twice. Now a white die pays its number in its colour, and the heart only adds its number to what shares its colour. The same 150 ordinary runs and 60 careful ones:
+
+| | Early 10% | Middle | Late 10% | Average round |
+|---|---|---|---|---|
+| Ordinary, before | 14 | 21 | 25 | 19.8 |
+| Ordinary, after | 11 | 20 | 24 | 18.9 |
+| Careful, before | 10 | 22 | 27 | 20.9 |
+| Careful, after | 14 | 24 | 31 | 24.4 |
+
+An ordinary run is as long as it was, and playing with care is worth more, because a heart that matches is worth chasing. His phone gives the game 375 by 636 points, shorter than anything tested before; every screen is now checked at that size.

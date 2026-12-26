@@ -51,7 +51,7 @@ function say(run, c, step, side) {
       art: [`g${after.size}`, () => h('div.up-grow', dieEl(before, null, { px: 38, slot: c.slot }), h('i', '›'), dieEl(after, null, { px: 62, slot: c.slot }))],
       kick: 'Bigger die', name: role === 'weapon' || role === 'talent' ? dieName(before, c.slot) : SLOT_NAME[c.slot],
       lines: [h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`), h('span', ` adds ${more.length > 3 && more.at(-1) - more[0] === more.length - 1 ? `${more[0]} to ${more.at(-1)}` : andList(more)}`)),
-        role === 'body' || role === 'hand' ? h('p.up-pays', more.map((n) => h('span', h('b', String(n)), paySyms(FACE_PAY[n])))) : null],
+        role === 'body' || role === 'hand' ? h('p.up-pays', more.map((n) => h('span', paySyms(FACE_PAY[n])))) : null],
       base: strip(),
     };
   }
@@ -93,11 +93,10 @@ function boonPic(run, id) {
 }
 // What it changes: [what, now, then]
 function boonNow(run, id, n) {
-  const now = HEART[run.heart]; const then = HEART[run.heart + 1];
   if (id === 'health') return [['Max health', run.maxHp, run.maxHp + n]];
   if (id === 'rest') return [['Health', run.hp, Math.min(run.maxHp, run.hp + n)]];
   if (id === 'well') return [['Max magic', run.maxMagic, run.maxMagic + n]];
-  if (id === 'heart') return [['Each match pays:', `+${now.amp}`, `+${then.amp}`], ['A 5 or 6 pays:', `${5 + now.plus}/${6 + now.plus}`, `${5 + then.plus}/${6 + then.plus}`]];
+  if (id === 'heart') return []; // its sentence says it all
   return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], run[id], run[id] + n]];
 }
 // Two different metals in hand, and he has not said which one goes: only "how much finer" is true yet
@@ -256,8 +255,8 @@ export function openUpgrade(root, run, { save } = {}) {
       open('My dice', () => [
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
         ...on.filter((k) => !plain.includes(k) && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
-        row(SLOT_NAME.C, `each match +${H.amp}${H.plus ? `, a 5 or 6 pays ${5 + H.plus} or ${6 + H.plus}` : ''}`, strip('C')),
-        row('Head, hands and feet', 'each number pays', h('div.up-pays', FACE_PAY.slice(1, most + 1).map((pay, i) => h('span', h('b', String(i + 1)), paySyms(pay))))),
+        row(SLOT_NAME.C, `adds its number${H.plus ? ` +${H.plus}` : ''}`, strip('C')),
+        row('Head, hands and feet', 'number and color', h('div.up-pays', FACE_PAY.slice(1, most + 1).map((pay) => h('span', paySyms(pay))))),
         h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),
       ]);

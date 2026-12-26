@@ -24,8 +24,8 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 Bigger dice keep every number they had and add bigger ones. Weapons and talent dice start at d6; the other dice start at d4. **Metal** decides how many numbers carry the symbol: Bronze the top one, Silver the top half, Gold every number (the top one twice).
 
 - **Lanes:** a weapon and the hand below it add together. Attack weapons hit, shields block. A blank leaves only the hand. A bare hand hits on even numbers and shields on odd.
-- **Head, hands, feet** pay a little by number: 1 and 5 heal, 2 and 6 pierce, 3 and 7 magic, 4 and 8 gold; 9 and 10 pay two.
-- **Heart:** 1 heal, 2 pierce, 3 magic, 4 gold: every matching body die pays extra. 5 is Shields, 6 is Attack, and each pays its own number.
+- **Head, hands, feet** (the white dice): **one number, one colour.** The number is how much, the colour is of what. 1, 5 and 9 heal; 2, 6 and 10 pierce; 3 and 7 magic; 4 and 8 gold.
+- **Heart:** pays nothing itself. It **adds its number to everything of its colour**: 1 heal, 2 pierce, 3 magic, 4 gold, 5 Shields, 6 Attack. A gold 4 adds 4 to each die showing gold; a red 6 adds 6 to each lane that attacks. If nothing matches, the heart goes dark.
 - **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight. Blanks never match.
 
 ## Reading a die
@@ -33,7 +33,7 @@ Bigger dice keep every number they had and add bigger ones. Weapons and talent d
 You should know what a die does before you know what it rolled. The dice are the solid ones from QuestDice RPG, drawn the same way, and four rules hold everywhere (dice, cards, totals, how to play). Anything new follows them.
 
 1. **One symbol, one colour, everywhere:** Attack red burst, Shields blue shield, Pierce orange arrow, Splash pink fork, Heal green plus, Magic purple triangle, Gold yellow disc.
-2. **A number inside a symbol is how much of it you get.** A black number on a white die is only the number it rolled.
+2. **The number is how much, the colour is of what.** One number on a die, never two that say the same thing. Only a weapon carries a second, smaller symbol, and only because it pays something different. What the heart adds is written on the dice it adds to.
 3. **What belongs together is joined on the board:** a red line across for three the same, a blue line down, a gold glow for a straight, a tinted lane for a weapon and its hand.
 4. **A card never has only a name.** It says what it does in one plain sentence (`how` in `js/data.js`), then the amounts. The first tap on a new power in a fight opens its card instead of using it.
 

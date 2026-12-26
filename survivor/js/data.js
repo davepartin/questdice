@@ -21,7 +21,7 @@ export const TEMPER_TEXT = { steady: 'Never a 6. It nearly always does something
 export const SYMS = {
   atk: { name: 'Attack', color: '#ff4a4a', how: 'Hurts the monster you are aiming at.' },
   block: { name: 'Shields', color: '#3aa4ff', how: 'Stops damage when they hit back.' },
-  pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Goes straight through armour.' },
+  pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Goes straight through armor.' },
   magic: { name: 'Magic', color: '#b46cff', how: 'Pays for your powers.' },
   heal: { name: 'Heal', color: '#38e87a', how: 'Health back, before they hit you.' },
   gold: { name: 'Gold', color: '#ffd21a', how: 'Buys bigger upgrades.' },
@@ -33,7 +33,7 @@ export const SYMS = {
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const WEAPONS = {
   sword: { name: 'Sword', job: 'atk', temper: 'balanced', sym: 'gold', per: 6, art: 'sword', line: 'A bit of everything, and it pays.' },
-  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 3, art: 'dagger', line: 'Small and sure. Slips past armour.' },
+  dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 3, art: 'dagger', line: 'Small and sure. Slips past armor.' },
   axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 4, art: 'axe', line: 'Miss, or hit like a falling tree.' },
   staff: { name: 'Staff', job: 'atk', temper: 'steady', sym: 'magic', per: 2, art: 'staff', line: 'Feeds your powers.' },
   shield: { name: 'Round Shield', job: 'block', temper: 'steady', sym: 'heal', per: 3, art: 'shield', line: 'Holds the line and patches you up.' },
@@ -48,9 +48,11 @@ export const TALENTS = {
   atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },
 };
 
-// What a number pays on the head, hands and feet. The heart backs the same four symbols (each matching die pays `amp` more); its 5 is 5 Shields and its 6 is 6 Attack, and `plus` more.
-export const FACE_PAY = [null, { heal: 2 }, { pierce: 2 }, { magic: 3 }, { gold: 4 }, { heal: 5 }, { pierce: 6 }, { magic: 5 }, { gold: 10 }, { heal: 6, pierce: 6 }, { magic: 6, gold: 10 }];
-export const HEART = [null, { amp: 2, plus: 0 }, { amp: 3, plus: 2 }, { amp: 4, plus: 4 }]; // by heart level. A 5 or a 6 pays the number you see, so the die never says one thing and does another
+// The white dice (head, hands, feet): one number, one colour. The number is how much, the colour is of what.
+export const FACE_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'heal', 'pierce', 'magic', 'gold', 'heal', 'pierce'];
+export const FACE_PAY = FACE_SYM.map((sym, n) => (sym ? { [sym]: n } : null));
+// The heart pays nothing itself. It adds its number to everything of its own colour: each die that shows the symbol, and for blue and red each lane that shields or attacks. By heart level, `plus` more each time.
+export const HEART = [null, { plus: 0 }, { plus: 2 }, { plus: 4 }];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
 export const TRIPLE = 10; // three the same: across = Attack, down = Shields
@@ -66,10 +68,10 @@ export const POWERS = {
   press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 9 }], art: 'ranger-quickdraw' },
   shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1], pay: [{ block: 6 }, { block: 9 }, { block: 13 }], art: 'dwarf-brace' },
   counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1], pay: [{ block: 4 }, { block: 7 }, { block: 10 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armour.', cost: [2, 2, 1], pay: [{ pierce: 6 }, { pierce: 9 }, { pierce: 12 }], art: 'ranger-aimed' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1], pay: [{ pierce: 6 }, { pierce: 9 }, { pierce: 12 }], art: 'ranger-aimed' },
   secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2], pay: [{ heal: 9 }, { heal: 14 }, { heal: 20 }], art: 'wizard-light' },
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 8, block: 8 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armour cannot stop it.', cost: [6, 5, 4], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4], pay: [{ all: 10 }, { all: 15 }, { all: 22 }], art: 'wizard-meteor' },
   rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 2, 1], pay: [{ reroll: 1 }, { reroll: 2 }, { reroll: 2 }], art: 'knight-rally' },
   showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2], pay: [{ gold: 12 }, { gold: 18 }, { gold: 24 }], art: 'bard-goldhymn' },
 };
@@ -83,7 +85,7 @@ export const BOONS = {
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
   purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
-  heart: { name: 'Lion Heart', how: 'Dice that show its symbol pay more.', steps: [1], text: () => 'Your heart die pays more', max: 2 },
+  heart: { name: 'Lion Heart', how: 'The heart adds its number to every die of its color. Now it adds 2 more.', steps: [1], text: () => '+2 to all your heart adds', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
@@ -110,7 +112,7 @@ export const TRAITS = {
   thief: { name: 'Thief', text: (n) => `When it hurts you, it steals ${n} gold. Beat it to get it back.` },
   howl: { name: 'Howl', text: (n) => `Every other monster hits ${n} harder.` },
   pierce: { name: 'Piercing', text: () => 'Your shields do not stop it.' },
-  armour: { name: 'Armour', text: (n) => `Stops ${n} of your attack. Pierce gets through.` },
+  armour: { name: 'Armor', text: (n) => `Stops ${n} of your attack. Pierce gets through.` },
   rage: { name: 'Rage', text: (n) => `Hits ${n} harder every turn it lives.` },
   drain: { name: 'Drain', text: (n) => `When it hurts you, you lose ${n} magic.` },
   web: { name: 'Web', text: () => 'One of your dice cannot be rerolled each turn.' },
