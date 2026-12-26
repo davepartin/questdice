@@ -23,9 +23,13 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 
 Bigger dice keep every number they had and add bigger ones. Weapons and talent dice start at d6; the other dice start at d4. **Metal** decides how many numbers carry the symbol: Bronze the top one, Silver the top half, Gold every number (the top one twice).
 
-- **Lanes:** a weapon and the hand below it add together. Attack weapons hit, shields block. A blank leaves only the hand. A bare hand hits on even numbers and shields on odd.
-- **Head, hands, feet** (the white dice): **one number, one colour.** The number is how much, the colour is of what. 1, 5 and 9 heal; 2, 6 and 10 pierce; 3 and 7 magic; 4 and 8 gold.
-- **Heart:** pays nothing itself. It **adds its number to everything of its colour**: 1 heal, 2 pierce, 3 magic, 4 gold, 5 Shields, 6 Attack. A gold 4 adds 4 to each die showing gold; a red 6 adds 6 to each lane that attacks. If nothing matches, the heart goes dark.
+- **Lanes:** a weapon and the hand below it work together. Attack weapons hit, shields block. A blank leaves only the hand.
+- **Your body** (the white dice): **one number, one colour,** and each part has one job. The number is how much, the colour is of what. Odd and even decide which of its two colours a part shows.
+  - **Head, the helmet:** defense. Odd heals, even shields.
+  - **Hands, strength:** they add to what they hold. With an attacking weapon, odd is Attack and even is Pierce. With a shield, every number shields. Empty, odd shields and even attacks.
+  - **Feet:** odd finds magic, even finds gold.
+- **Heart:** pays nothing itself. It **adds its number to every die of its colour**: 1 heal and 5 Shields (defense), 2 Pierce and 6 Attack (strength), 3 magic and 4 gold (feet). A gold 4 adds 4 to each die showing gold; a red 6 adds 6 to the sword and 6 to the hand under it if both show red. If nothing matches, the heart goes dark.
+- **Magic comes back:** 2 every turn, whatever you roll. Only the feet and magic weapons find more.
 - **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight. Blanks never match.
 
 ## Reading a die

@@ -48,17 +48,22 @@ export const TALENTS = {
   atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },
 };
 
-// The white dice (head, hands, feet): one number, one colour. The number is how much, the colour is of what.
-export const FACE_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'heal', 'pierce', 'magic', 'gold', 'heal', 'pierce'];
-export const FACE_PAY = FACE_SYM.map((sym, n) => (sym ? { [sym]: n } : null));
-// The heart pays nothing itself. It adds its number to everything of its own colour: each die that shows the symbol, and for blue and red each lane that shields or attacks. By heart level, `plus` more each time.
+// The white dice. Each part of the body has one job (Dave), and two colours: its odd numbers, its even numbers. The number is how much.
+//   Head, a helmet: it keeps you alive.   Hands, your strength: they go with what they hold.   Feet: they find magic and gold.
+export const BODY = { N: ['heal', 'block'], S: ['magic', 'gold'] };
+export const HAND = { atk: ['atk', 'pierce'], block: ['block', 'block'], bare: ['block', 'atk'] }; // by what is in it: a weapon that hits, one that shields, nothing
+export const BODY_HOW = { N: 'Your helmet. It shields you and heals you.', W: 'Your strength. It adds to the weapon in this hand.', E: 'Your strength. It adds to the weapon in this hand.', S: 'Quick feet find magic and gold.' };
+export const bodySym = (slot, v, holds = 'atk') => (BODY[slot] || HAND[holds])[v % 2 ? 0 : 1];
+export const holdsOf = (dice, slot) => { const L = LANES.find((x) => x.hand === slot); const w = L && dice[L.weapon]; return !L ? undefined : w ? WEAPONS[w.weapon].job : 'bare'; };
+// The heart pays nothing itself. It adds its number to every die that shows its colour: 1 and 5 back the head, 2 and 6 the hands, 3 and 4 the feet. By heart level, `plus` more each time.
 export const HEART = [null, { plus: 0 }, { plus: 2 }, { plus: 4 }];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
 export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
-export const HERO = { hp: 50, magic: 5, maxMagic: 10, gold: 0, weapon: 'sword', power: 'cleave' };
+// spring: magic that comes back every turn, whatever you roll
+export const HERO = { hp: 50, magic: 5, maxMagic: 10, spring: 2, gold: 0, weapon: 'sword', power: 'cleave' };
 export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
 // Powers cost magic, once each a turn, after you roll. Three sizes: Basic, Better, Best. how: what it does for you, in one plain sentence.
@@ -128,41 +133,41 @@ export const TRAITS = {
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
 const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
 export const MONSTERS = Object.fromEntries([
-  m('goblin', 'Goblin Skulker', 1, 54, 4, 1, 7, { thief: 6 }),
-  m('wolf', 'Dire Wolf', 1, 54, 4, 0, 7, { howl: 2 }),
-  m('cultist', 'Ember Mage', 1, 47, 4, 0, 8, { pierce: 1 }),
-  m('shieldbearer', 'Shieldbearer', 1, 64, 4, 1, 8, { taunt: 1 }),
-  m('hedgeboar', 'Razorback', 1, 56, 4, 0, 7, { rage: 1 }),
-  m('magpies', 'Magpie Gang', 1, 54, 6, 0, 5, { bounty: 15 }),
-  m('wisp', 'Will-o’-the-Wisp', 1, 42, 6, 0, 8, { fade: 1 }),
-  m('puffball', 'Puffball', 1, 50, 4, 0, 7, { regrow: 4 }),
+  m('goblin', 'Goblin Skulker', 1, 57, 4, 1, 7, { thief: 6 }),
+  m('wolf', 'Dire Wolf', 1, 57, 4, 0, 7, { howl: 2 }),
+  m('cultist', 'Ember Mage', 1, 49, 4, 0, 8, { pierce: 1 }),
+  m('shieldbearer', 'Shieldbearer', 1, 67, 4, 1, 8, { taunt: 1 }),
+  m('hedgeboar', 'Razorback', 1, 59, 4, 0, 7, { rage: 1 }),
+  m('magpies', 'Magpie Gang', 1, 57, 6, 0, 5, { bounty: 15 }),
+  m('wisp', 'Will-o’-the-Wisp', 1, 44, 6, 0, 8, { fade: 1 }),
+  m('puffball', 'Puffball', 1, 53, 4, 0, 7, { regrow: 4 }),
 
-  m('skeleton', 'Bone Soldier', 2, 74, 6, 1, 10, { armour: 4 }),
-  m('spider', 'Crypt Spider', 2, 95, 6, 1, 10, { web: 1 }),
-  m('wraith', 'Wraith', 2, 88, 6, 2, 11, { drain: 3 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 1, 11, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 98, 6, 3, 10, { thief: 10 }),
-  m('dirgesinger', 'Dirge Singer', 2, 88, 6, 1, 11, { howl: 4 }),
-  m('cinderling', 'Cinderling', 2, 88, 6, 1, 11, { thorns: 2 }),
-  m('nightblade', 'The Nightblade', 2, 84, 6, 0, 12, { pierce: 1 }),
-  m('foxrogue', 'Sir Reginald Brush', 2, 94, 8, 0, 7, { bounty: 25 }),
-  m('hivedrone', 'Glass-Hive Stinger', 2, 78, 6, 1, 11, { rage: 1 }),
+  m('skeleton', 'Bone Soldier', 2, 73, 6, 1, 10, { armour: 4 }),
+  m('spider', 'Crypt Spider', 2, 93, 6, 1, 10, { web: 1 }),
+  m('wraith', 'Wraith', 2, 86, 6, 2, 11, { drain: 3 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 90, 6, 1, 11, { slam: 1 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 96, 6, 3, 10, { thief: 10 }),
+  m('dirgesinger', 'Dirge Singer', 2, 86, 6, 1, 11, { howl: 4 }),
+  m('cinderling', 'Cinderling', 2, 86, 6, 1, 11, { thorns: 2 }),
+  m('nightblade', 'The Nightblade', 2, 82, 6, 0, 12, { pierce: 1 }),
+  m('foxrogue', 'Sir Reginald Brush', 2, 92, 8, 0, 7, { bounty: 25 }),
+  m('hivedrone', 'Glass-Hive Stinger', 2, 76, 6, 1, 11, { rage: 1 }),
 
-  m('ogre', 'Hill Ogre', 3, 160, 10, 1, 18, { slam: 1 }),
-  m('treant', 'The Wrath-Oak', 3, 155, 8, 2, 18, { regrow: 8 }),
-  m('ironwarden', 'Ironclad Warden', 3, 135, 8, 2, 18, { armour: 8 }),
-  m('direbear', 'Gravelhide, the Dire Bear', 3, 145, 8, 2, 18, { rage: 2 }),
-  m('yeti', 'Big Muriel', 3, 180, 8, 3, 18, { taunt: 1 }),
-  m('bonewarden', 'Bone Warden', 3, 150, 8, 2, 20, { call: 1 }, 'skeleton'),
-  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 145, 8, 0, 20, { pierce: 1 }),
-  m('lampsnuffer', 'The Lamp-Snuffer', 3, 165, 8, 4, 18, { drain: 5 }),
+  m('ogre', 'Hill Ogre', 3, 152, 10, 1, 18, { slam: 1 }),
+  m('treant', 'The Wrath-Oak', 3, 147, 8, 2, 18, { regrow: 8 }),
+  m('ironwarden', 'Ironclad Warden', 3, 128, 8, 2, 18, { armour: 8 }),
+  m('direbear', 'Gravelhide, the Dire Bear', 3, 138, 8, 2, 18, { rage: 2 }),
+  m('yeti', 'Big Muriel', 3, 171, 8, 3, 18, { taunt: 1 }),
+  m('bonewarden', 'Bone Warden', 3, 143, 8, 2, 20, { call: 1 }, 'skeleton'),
+  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 138, 8, 0, 20, { pierce: 1 }),
+  m('lampsnuffer', 'The Lamp-Snuffer', 3, 157, 8, 4, 18, { drain: 5 }),
 
-  m('goblinking', 'The Goblin King', 4, 290, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 290, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 255, 10, 1, 36, { armour: 8, slam: 1 }),
-  m('silkwood', 'The Grave-Silk Matriarch', 4, 290, 10, 3, 36, { web: 1, regrow: 12 }),
-  m('hivequeen', 'The Glass-Hive Queen', 4, 260, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 280, 10, 1, 40, { pierce: 1, thorns: 3 }),
-  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 280, 10, 2, 36, { howl: 4, rage: 2 }),
-  m('lich', 'The Hollow Lich', 4, 300, 10, 6, 36, { drain: 6, fade: 1 }),
+  m('goblinking', 'The Goblin King', 4, 281, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 281, 10, 6, 36, { howl: 6, thief: 20 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 247, 10, 1, 36, { armour: 8, slam: 1 }),
+  m('silkwood', 'The Grave-Silk Matriarch', 4, 281, 10, 3, 36, { web: 1, regrow: 12 }),
+  m('hivequeen', 'The Glass-Hive Queen', 4, 252, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
+  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 272, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 272, 10, 2, 36, { howl: 4, rage: 2 }),
+  m('lich', 'The Hollow Lich', 4, 291, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));

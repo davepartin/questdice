@@ -47,9 +47,10 @@ function digits(g, txt, x, y, high, { ink = false, edge = 0 } = {}) {
 }
 // Where the middle of a number looks right inside each symbol, down from the symbol's own middle, as a share of its size
 const SEAT = { magic: 0.13, pierce: 0.05, block: -0.03, splash: 0.02 };
+// (a shield is widest at the top, where a triangle is narrow, so on a d4 it has a place of its own)
 // The places on each shape, in radii of the circle that fits inside the face: [across, down, size]
 const PLACE = {
-  4: { big: [0, 0.05, 1.74], num: [0, 0.03, 0.84], numUp: [0, -0.32, 0.88], bit: [0.46, 0.76], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
+  4: { big: [0, 0.05, 1.74], block: [0, 0.1, 1.4], num: [0, 0.03, 0.84], numUp: [0, -0.32, 0.88], bit: [0.46, 0.76], ink: [0, -0.6, 0.86], pay: [0.32, 0.92], two: [0.44, 0.74, 0.46] },
   6: { big: [0, 0, 1.76], num: [0, 0, 1.04], numUp: [0, -0.22, 1.04], bit: [0.64, 0.68], ink: [0, -0.4, 0.84], pay: [0.46, 0.92], two: [0.44, 0.8, 0.45] },
   8: { big: [0, 0.04, 1.72], num: [0, 0.03, 0.9], numUp: [0, -0.32, 0.92], bit: [0.52, 0.84], ink: [0, -0.56, 0.92], pay: [0.4, 1.06], two: [0.44, 0.74, 0.46] },
   10: { big: [0, 0, 1.76], num: [0, 0, 0.98], numUp: [0, -0.28, 0.98], bit: [0.6, 0.84], ink: [0, -0.58, 0.92], pay: [0.38, 1.04], two: [0.32, 0.92, 0.49] },
@@ -70,7 +71,7 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
     digits(g, String(n), x, y + k * (SEAT[sym] || 0), k * (small || (String(n).length > 1 ? 0.5 : 0.56)), { edge: edge * 0.95 });
   };
   if (f.big) {
-    const [x, y, k] = px(at.big); symbol(g, f.big, x, y, k); const [nx, ny, nh] = px(bits.length ? at.numUp : at.num); digits(g, txt, nx, ny + (bits.length ? 0 : k * (SEAT[f.big] || 0) * 0.8), txt.length > 1 ? nh * 0.86 : nh, { edge });
+    const [x, y, k] = px(at[f.big] || at.big); symbol(g, f.big, x, y, k); const [nx, ny, nh] = px(bits.length ? at.numUp : at.num); digits(g, txt, nx, ny + (bits.length ? 0 : k * (SEAT[f.big] || 0) * 0.8), txt.length > 1 ? nh * 0.86 : nh, { edge });
     bits.forEach(([sym, n], i) => { const [by, bk] = px(at.bit); badge(sym, n, (i - (bits.length - 1) / 2) * bk * 1.1, by, bk); });
   } else if (spec.mat === 'foe') { const [x, y, k] = px(at.num); digits(g, txt, x, y, k, { edge }); } else {
     const [x, y, k] = px(at.ink); digits(g, txt, x, bits.length ? y : y * 0.2, bits.length ? k : k * 1.3, { ink: true });

@@ -2,7 +2,7 @@
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
 import { h, icon, amount, foeArt, heroArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './engine.js';
-import { SLOTS, SLOT_NAME, ROLE, LANES, SYMS, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, RUN, ROLLS, STEP_NAME } from './data.js';
+import { SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, RUN, ROLLS, STEP_NAME } from './data.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
 import { loadPrefs, savePrefs } from './store.js';
@@ -147,11 +147,11 @@ export function mountBattle(root, ctx) {
   }
 
   // ---------------------------------------------------------------- the dice
-  const dieKey = (d) => (d ? `${d.size}|${d.weapon || ''}|${d.talent || ''}|${d.metal || 0}` : '');
+  const dieKey = (d) => (d ? `${d.size}|${d.weapon || ''}|${d.talent || ''}|${d.metal || 0}|${d.holds || ''}` : '');
   const badge = () => h('b.bt-again', icon('reroll')); const WEBBED = '<path d="M100 2C78 6 66 12 58 28M100 34C88 34 78 32 58 28M66 2C66 14 64 20 58 28M100 2 44 58M100 2 34 24M100 2 78 66M34 24Q46 40 44 58M44 58Q60 56 78 66M34 24 20 6M78 66 98 82"/>';
   function buildBoard() {
     for (const k of SLOTS) {
-      const d = run.dice[k]; let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` }), h('span.bt-gift')) }; c.gift = c.top.lastChild; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
+      const d = E.dieAt(run.dice, k); let c = cells[k]; if (!c) { c = cells[k] = { el: h('button.bt-cell', { type: 'button' }), top: h('span.bt-mark', badge(), h('i.web', { html: `<svg viewBox="0 0 100 100">${WEBBED}</svg>` }), h('span.bt-gift')) }; c.gift = c.top.lastChild; c.el.dataset.slot = k; c.top.classList.add(k); press(c.el, () => tapDie(k), () => !busy && dieSheet(k)); grid.append(c.el); marks.append(c.top); }
       const key = tray ? dieKey(d) : `${dieKey(d)}|${px}`; if (c.key === key) continue; const grew = c.key && c.px === px; c.key = key; c.px = px; const v = V.board?.[k] ?? c.val ?? null; c.val = v;
       if (tray) { const spec = d ? specOf(d, k) : null; const show = d && v <= d.size ? v : null; tray.put(k, spec, show); c.die = d ? { setValue: (n) => n && tray.show(k, n) } : null; } else c.die = d ? dieEl(d, V.board?.[k] ?? null, { px, slot: k }) : null;
       c.el.replaceChildren(...(!d ? [h('span.sock', ROLE[k] === 'weapon' ? icon('atk') : ROLE[k] === 'talent' ? icon('magic') : null)] : tray ? [] : [c.die]));
@@ -182,7 +182,7 @@ export function mountBattle(root, ctx) {
       const more = T?.from.filter((x) => x.why === 'heart' && x.slot === k) || []; const tag = more.map((x) => `${x.sym}${x.n}`).join(); if (c.tag !== tag) { c.tag = tag; c.gift.replaceChildren(...more.map((x) => h('b', { class: `c-${x.sym}` }, `+${x.n}`, icon(x.sym)))); if (tag && !busy) pop(c.gift, 1.25); }
       const idle = k === 'C' && !!plan && !lit.length && !T.from.some((x) => x.why === 'heart'); C.toggle('idle', idle); if (tray) tray.idle(k, idle);
       if (tray) tray.lift(k, on); else if (c.die) { c.die.classList.toggle('picked', on); c.die.classList.toggle('glow', lit.length > 0); c.die.style.setProperty('--glow', lit.length ? `var(--${lit[0].sym})` : 'transparent'); }
-      c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(V.dice[k], k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
+      c.el.setAttribute('aria-pressed', String(on)); c.el.setAttribute('aria-label', V.dice[k] ? `${dieLabel(E.dieAt(V.dice, k), k, v)}${on ? ', chosen to reroll' : web ? ', webbed' : ''}` : `${SLOT_NAME[k]}: empty`);
     }
     drawWires((T?.combos || []).filter((x) => x.kind === 'triple'));
     for (const L of LANES) { const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}` : ''}`; }
@@ -283,9 +283,10 @@ export function mountBattle(root, ctx) {
     await settle();
   }
   async function settle() { // after a turn, or after coming back: whatever the run is waiting for
+    const had = V.magic; const back = () => { const n = Math.min(E.springOf(run), run.magic - had); if (n > 0) float(box(mpBar.el), amount('magic', `+${n}`), 'gain'); }; // the magic that comes back every turn is seen coming back
     if (run.phase === 'over') { await fall(); return; }
     if (run.phase === 'deck' || run.phase === 'card') { V = run; syncFoes(V.foes); paintTop(); paintFoes(); paintHero(); await wait(calm() ? 200 : 260); if (dead) return; screen.classList.remove('playing'); await openUpgrade(root, run, { save: ctx.save }); if (dead) return; }
-    busy = false; screen.classList.remove('playing'); V = run; const fresh = [...cards.values()].filter((c) => c.badge.classList.contains('spent')); refresh(); for (const c of fresh) pop(c.badge, 1.3); mood();
+    busy = false; screen.classList.remove('playing'); V = run; const fresh = [...cards.values()].filter((c) => c.badge.classList.contains('spent')); refresh(); for (const c of fresh) pop(c.badge, 1.3); back(); mood();
   }
   async function replay(T, ev) {
     const foe = (uid) => V.foes.find((f) => f.uid === uid); const heroAt = () => { const b = box(hpBar.el); return { x: b.x, y: b.top }; }; const boardAt = () => { const b = box(board); return { x: b.x, y: b.top + b.h * 0.4 }; }; const crowd = V.foes.length;
@@ -349,9 +350,9 @@ export function mountBattle(root, ctx) {
   }
   function nextSheet() { if (busy) return; const M = MONSTERS[run.next]; const full = run.foes.length >= RUN.cap; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${M.hp}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : `Comes in ${when}, or at once if you clear the table.`))), full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function dieSheet(k) {
-    const d = run.dice[k]; if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } const lane = LANES.find((L) => L.hand === k || L.weapon === k); let text = '';
-    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} ${W.job === 'atk' ? 'Attacks' : 'Shields you'} for its number plus the hand below. Each symbol pays ${W.per} ${SYMS[W.sym].name}.`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. It adds its number${HEART[run.heart].plus ? ` and ${HEART[run.heart].plus} more` : ''} to every die of the same color. Red adds to each lane that attacks, blue to each lane that shields.`;
-    else if (lane) text = run.dice[lane.weapon] ? 'Adds its number to the weapon above it. It also pays its number in its own color.' : 'Empty-handed: even numbers attack, odd numbers shield. It also pays its number in its own color.'; else text = 'Pays its number in its color.';
+    const d = E.dieAt(run.dice, k); if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } let text = '';
+    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} ${W.job === 'atk' ? 'Attacks' : 'Shields you'} for its number, and the hand below adds to it. Each small symbol pays ${W.per} ${SYMS[W.sym].name}.`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. It adds its number${HEART[run.heart].plus ? ` and ${HEART[run.heart].plus} more` : ''} to every die of the same color: 1 and 5 for defense, 2 and 6 for strength, 3 and 4 for magic and gold.`;
+    else if (d.holds) { const w = run.dice[LANES.find((L) => L.hand === k).weapon]; text = d.holds === 'atk' ? `Your strength. It adds to your ${WEAPONS[w.weapon].name}: odd numbers in Attack, even numbers in Pierce.` : d.holds === 'block' ? `Your strength. It adds to your ${WEAPONS[w.weapon].name}: every number shields you.` : 'Your strength, with nothing to hold yet: odd numbers shield, even numbers attack. Give it a weapon and it adds to that.'; } else text = BODY_HOW[k];
     open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? 'A' : `${SLOT_NAME[k]}, a`} d${d.size}.${d.weapon ? ` ${TEMPER_TEXT[WEAPONS[d.weapon].temper]}` : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
   function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `${STEP_NAME[i.lv]}. Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.children[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
@@ -360,7 +361,7 @@ export function mountBattle(root, ctx) {
     if (busy || !plan) return; const T = plan.T; const rows = TOTALS.filter((k) => T[k]).map((k) => { const by = new Map(); for (const x of T.from) if (x.sym === k) { const w = x.why === 'heart' ? 'Heart' : x.slot ? (ROLE[x.slot] === 'weapon' || ROLE[x.slot] === 'talent' ? dieName(run.dice[x.slot], x.slot) : SLOT_NAME[x.slot]) : WHY[x.why] || x.why; by.set(w, (by.get(w) || 0) + x.n); } return h('li', h('i', amount(k, T[k])), h('div', h('b', SYMS[k].name), h('p', [...by].map(([w, n]) => `${w} ${n}`).join(', ')))); });
     open((close) => [h('h2', 'What your dice pay'), h('ul.traits.wide', rows), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
-  function diceSheet() { open((close) => [h('h2', 'My dice'), h('div.mine', E.slotsOn(run).map((k) => { const d = run.dice[k]; const n = dieName(d, k); return h('div', h('p', h('b', n), h('small', `${n === SLOT_NAME[k] ? '' : `${SLOT_NAME[k]}, `}d${d.size}`)), faceStrip(d, { slot: k })); })), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function diceSheet() { open((close) => [h('h2', 'My dice'), h('div.mine', E.slotsOn(run).map((k) => { const d = E.dieAt(run.dice, k); const n = dieName(d, k); return h('div', h('p', h('b', n), h('small', `${n === SLOT_NAME[k] ? '' : `${SLOT_NAME[k]}, `}d${d.size}`)), faceStrip(d, { slot: k })); })), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function menuSheet() {
     if (busy) return; const label = () => (isMuted() ? 'Sound is off' : 'Sound is on'); const snd = h('button.btn', { type: 'button', onclick: () => { setMuted(!isMuted()); snd.textContent = label(); play('click'); mood(); } }, label());
     open((close) => [h('h2', 'Pause'), snd, h('button.btn', { type: 'button', onclick: () => { close(); diceSheet(); } }, 'My dice'), h('button.btn', { type: 'button', onclick: () => { play('click'); ctx.home(); } }, 'Save and leave'), h('button.btn.main', { type: 'button', onclick: close }, 'Back to the fight')]);

@@ -2,7 +2,7 @@
 //   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
-import { SLOTS, SLOT_NAME, ROLE, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, FACE_PAY, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
+import { SLOTS, SLOT_NAME, ROLE, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, HERO, BODY_HOW, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
 import * as E from './engine.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
@@ -28,7 +28,7 @@ const dieLine = (d) => (d.weapon ? [icon(WEAPONS[d.weapon].job), ` ${TEMPER_NAME
 
 // The die a card would leave you with, and the one it changes. (null, null) for cards that are not dice.
 function diceOf(run, c, step, side) {
-  const S = c.steps[step]; const now = c.slot ? run.dice[c.slot] : null;
+  const S = c.steps[step]; const now = c.slot ? E.dieAt(run.dice, c.slot) : null;
   if (c.kind === 'grow') return { before: now, after: { ...now, size: S.size } };
   if (c.kind === 'metal') return { before: now, after: { ...now, metal: S.metal } };
   if (c.kind === 'talent') return { after: { size: S.size, talent: c.id } };
@@ -51,7 +51,7 @@ function say(run, c, step, side) {
       art: [`g${after.size}`, () => h('div.up-grow', dieEl(before, null, { px: 38, slot: c.slot }), h('i', '›'), dieEl(after, null, { px: 62, slot: c.slot }))],
       kick: 'Bigger die', name: role === 'weapon' || role === 'talent' ? dieName(before, c.slot) : SLOT_NAME[c.slot],
       lines: [h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`), h('span', ` adds ${more.length > 3 && more.at(-1) - more[0] === more.length - 1 ? `${more[0]} to ${more.at(-1)}` : andList(more)}`)),
-        role === 'body' || role === 'hand' ? h('p.up-pays', more.map((n) => h('span', paySyms(FACE_PAY[n])))) : null],
+        BODY_HOW[c.slot] ? how(after.holds === 'bare' ? 'Your strength. Empty for now, so it shields or attacks.' : BODY_HOW[c.slot]) : null],
       base: strip(),
     };
   }
@@ -97,7 +97,7 @@ function boonNow(run, id, n) {
   if (id === 'rest') return [['Health', run.hp, Math.min(run.maxHp, run.hp + n)]];
   if (id === 'well') return [['Max magic', run.maxMagic, run.maxMagic + n]];
   if (id === 'heart') return []; // its sentence says it all
-  return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], run[id], run[id] + n]];
+  return [[{ spring: 'Magic a turn', edge: 'Attack a turn', skin: 'Shields a turn', purse: 'Gold a monster', quick: 'Extra rerolls' }[id], ...[0, n].map((x) => run[id] + x + (id === 'spring' ? HERO.spring : 0))]];
 }
 // Two different metals in hand, and he has not said which one goes: only "how much finer" is true yet
 const vague = (run, c, side) => c.needsSide && !side && metalsDiffer(run);
@@ -250,13 +250,13 @@ export function openUpgrade(root, run, { save } = {}) {
     // ---- looking without choosing
     function open(name, make) { if (busy) return; play('uiOpen'); sheet(el, (close) => { const shut = h('button.up-shut', { onclick: close, 'aria-label': 'Close' }, icon('close')); return [h('div.up-sheet-top', h('h2', name), shut), ...make()]; }, { onclose: () => play('uiClose') }); }
     function showDice() {
-      const on = SLOTS.filter((k) => run.dice[k]); const plain = on.filter((k) => ['body', 'hand'].includes(ROLE[k])); const most = Math.max(...plain.map((k) => run.dice[k].size)); const H = HEART[run.heart];
-      const row = (name, side, ...rest) => h('div.up-row', h('p', h('b', name), h('span', side)), ...rest); const strip = (k) => h('div.up-strip', faceStrip(run.dice[k], { slot: k }));
+      const on = SLOTS.filter((k) => run.dice[k]); const job = { N: 'shields and healing', S: 'magic and gold' }; const holds = (k) => { const w = run.dice[k === 'W' ? 'NW' : 'NE']; return w ? `adds to your ${WEAPONS[w.weapon].name}` : 'empty for now'; }; const H = HEART[run.heart];
+      const row = (name, side, ...rest) => h('div.up-row', h('p', h('b', name), h('span', side)), ...rest); const strip = (k) => h('div.up-strip', faceStrip(E.dieAt(run.dice, k), { slot: k }));
       open('My dice', () => [
-        h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
-        ...on.filter((k) => !plain.includes(k) && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
+        h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(E.dieAt(run.dice, k), null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
+        ...on.filter((k) => !BODY_HOW[k] && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
         row(SLOT_NAME.C, `adds its number${H.plus ? ` +${H.plus}` : ''}`, strip('C')),
-        row('Head, hands and feet', 'number and color', h('div.up-pays', FACE_PAY.slice(1, most + 1).map((pay) => h('span', paySyms(pay))))),
+        ...['N', 'W', 'E', 'S'].map((k) => row(SLOT_NAME[k], job[k] || holds(k), strip(k))),
         h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),
       ]);

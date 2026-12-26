@@ -50,7 +50,6 @@
 .up-kick { font: 700 13px/1.1 var(--body); letter-spacing: .02em; color: var(--deck); } .up-say h3 { font-size: 21px; color: #fff; }
 .up-temper { color: var(--gold-hi); } .up-temper.wild { color: #ff9a7a; } .up-temper.steady { color: #9ed8ff; }
 .up-change { font-size: 16px; } .up-change b { font: 400 17px/1 var(--num); color: var(--dim); } .up-change b.new { color: var(--good); font-size: 20px; }
-.up-pays { display: flex; flex-wrap: wrap; gap: 3px 10px; } .up-pays > span { display: inline-flex; align-items: center; gap: 4px; } .up-pays b { font: 400 13px/20px var(--num); min-width: 20px; padding: 0 4px; border-radius: 5px; text-align: center; background: #efe0bd; color: #2b1b0c; }
 .up-quiet { color: var(--dim); } .up-how { color: #cfd6ea; font-size: 15px; line-height: 1.27; } .up-amt { display: inline-flex; align-items: center; } .upgrade .up-amt small { font-weight: 700; color: color-mix(in srgb, currentColor 65%, #fff); } .up-old small { display: none; } .up-power .up-how { flex: 1 0 100%; } .up-word { font-weight: 700; } .up-word .ico { margin-left: .2em; }
 .up-weapon, .up-pic, .up-grow { position: absolute; inset: 0; display: grid; place-items: center; } .up-weapon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7)); }
 .up-pic { border-radius: 10px; overflow: hidden; } .up-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .up-pic.staff img { object-position: 12% 22%; }

@@ -11,16 +11,22 @@ test('symbols climb with the metal: one number, half, then all with the top coun
   assert.ok(E.facesOf({ size: 10, weapon: 'axe', metal: 2 }).every((f) => !f.blank || !f.sym), 'a blank never carries a symbol');
 });
 const set = (s, board) => { s.board = board; s.phase = 'shape'; };
-test('a lane is weapon plus hand; a blank leaves only the hand; a bare hand hits on even and shields on odd', () => {
-  const s = E.newRun({ seed: 1 }); set(s, { NW: 6, W: 2, N: 1, C: 3, E: 3, S: 2 }); let T = E.tally(s);
-  assert.equal(T.atk, 8); assert.equal(T.block, 3); assert.equal(T.gold, D.WEAPONS.sword.per);
-  set(s, { NW: 4, W: 2, N: 4, C: 6, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.atk, 2 + 4 + 6 + 6);
+test('a hand adds to what it holds: attack and pierce with a weapon, shields with a shield; empty, it shields or attacks', () => {
+  const s = E.newRun({ seed: 1 }); set(s, { NW: 6, W: 3, N: 1, C: 1, E: 3, S: 2 }); let T = E.tally(s);
+  assert.equal(T.atk, 9); assert.equal(T.block, 3); assert.equal(T.gold, D.WEAPONS.sword.per + 2);
+  set(s, { NW: 4, W: 2, N: 4, C: 1, E: 4, S: 3 }); T = E.tally(s); assert.equal(T.lanes[0].blank, true); assert.equal(T.pierce, 2, 'a blank leaves only the hand'); assert.equal(T.atk, 4);
+  s.dice.NE = { size: 6, weapon: 'shield', metal: 0 }; set(s, { NW: 5, W: 1, N: 1, C: 2, E: 4, S: 1, NE: 5 }); T = E.tally(s); assert.equal(T.block, 9); assert.equal(T.atk, 6); assert.equal(E.dieAt(s.dice, 'E').holds, 'block');
 });
-test('a white die pays its number in its colour, and the heart only adds its number to what shares its colour', () => {
-  for (let n = 1; n <= 10; n++) assert.deepEqual(D.FACE_PAY[n], { [D.FACE_SYM[n]]: n });
-  const s = E.newRun({ seed: 1 }); set(s, { NW: 2, W: 2, N: 1, C: 4, E: 3, S: 2 }); let T = E.tally(s); assert.equal(T.gold, 0); assert.ok(!T.from.some((x) => x.why === 'heart'), 'no gold on the table, no gold from the heart');
-  set(s, { NW: 2, W: 2, N: 1, C: 2, E: 3, S: 2 }); T = E.tally(s); assert.equal(T.pierce, 2 + 2 + 2 + 2); s.heart = 2; assert.equal(E.tally(s).pierce, 4 + 2 * (2 + D.HEART[2].plus)); s.heart = 1;
-  set(s, { NW: 1, W: 3, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 6); assert.equal(T.lanes.find((l) => l.key === 'L').n, 10); assert.equal(T.block, 1);
+test('each part of the body has one job, every die pays one number in one colour, and the heart only adds to its own colour', () => {
+  for (let n = 1; n <= 10; n++) { assert.ok(['heal', 'block'].includes(D.bodySym('N', n))); assert.ok(['magic', 'gold'].includes(D.bodySym('S', n))); assert.ok(['atk', 'pierce'].includes(D.bodySym('W', n, 'atk'))); assert.equal(D.bodySym('E', n, 'block'), 'block'); }
+  for (const [n, slot] of [[1, 'N'], [5, 'N'], [2, 'W'], [6, 'W'], [3, 'S'], [4, 'S']]) assert.ok([1, 2].some((v) => D.bodySym(slot, v, 'atk') === D.HEART_SYM[n]) || (n === 5 && D.BODY.N.includes('block')), `a heart of ${n} has a part of the body to help`);
+  const s = E.newRun({ seed: 1 }); set(s, { NW: 2, W: 2, N: 1, C: 4, E: 3, S: 1 }); let T = E.tally(s); assert.equal(T.gold, 0); assert.ok(!T.from.some((x) => x.why === 'heart'), 'no gold on the table, no gold from the heart');
+  set(s, { NW: 2, W: 2, N: 1, C: 4, E: 3, S: 4 }); T = E.tally(s); assert.equal(T.gold, 8); s.heart = 2; assert.equal(E.tally(s).gold, 8 + D.HEART[2].plus); s.heart = 1;
+  set(s, { NW: 1, W: 3, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 6 + 6, 'the sword and the hand both show red'); assert.equal(T.block, 1);
+  for (const x of E.slotsOn(s)) assert.ok(T.from.filter((f) => f.slot === x && f.why !== 'heart' && f.why !== 'symbol').length <= 1, `${x} pays once`);
+});
+test('magic comes back every turn, and Magic Spring adds to it', () => {
+  const s = E.newRun({ seed: 1 }); assert.equal(E.springOf(s), D.HERO.spring); s.spring = 1; assert.equal(E.springOf(s), D.HERO.spring + 1);
 });
 test('three across is Attack, three down is Shields, and a blank never matches', () => {
   const s = E.newRun({ seed: 1 }); set(s, { NW: 1, W: 2, N: 2, C: 2, E: 2, S: 2 }); const T = E.tally(s);

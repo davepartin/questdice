@@ -91,3 +91,18 @@ Dave, on his own phone: "why do we need two numbers on the dice?" Most faces sai
 | Careful, after | 14 | 24 | 31 | 24.4 |
 
 Runs are about a round shorter for both, which is close to the noise in this many games. The clearer change is at the bottom: the unluckiest runs end sooner (round 14 to 11 ordinary, 21 to 14 careful, the careful figure from only 60 games). Nothing was retuned for it. Dave's phone gives the game 375 by 636 points, shorter than anything tested before; the fight, the cards, the how-to and the hold-down pages were checked at that size.
+
+## Each part of the body has one job
+
+Dave: "The head needs to be focused on defense. Like a helmet. The feet are magic and gold. The hands are for adding to weapons and strength." Before this all four body dice showed the same mix, and a hand paid twice: its number went to the weapon, and again in its own colour. Now each part has its own two colours and every die pays once.
+
+Paying once made the Knight weaker (an ordinary run fell from about 19 rounds to 13), so two things changed with it. Magic comes back by 2 every turn, because only the feet find it now. Monster health moved by level: level 1 up 5%, level 2 down 2%, level 3 down 5%, level 4 down 3%. The same 150 ordinary and 60 careful runs:
+
+| | Early 10% | Middle | Late 10% | Average round | Felled from full health in one turn |
+|---|---|---|---|---|---|
+| Ordinary, before | 11 | 20 | 24 | 18.9 | 8% |
+| Ordinary, after | 13 | 20 | 25 | 19.3 | 6% |
+| Careful, before | 14 | 24 | 31 | 24.4 | 10% |
+| Careful, after | 20 | 24 | 31 | 24.5 | 8% |
+
+A second set of fresh games agreed (ordinary 11, 20, 24, average 18.9; careful 16, 24, 37, average 25.4). Careless Knights last 8 rounds on average, and 9 in 100 are gone by round 5 (8 rounds and 11 in 100 before).

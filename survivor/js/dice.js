@@ -18,7 +18,7 @@
 // STATES of a flat die (they mix): .held kept, .picked chosen to reroll, .webbed cannot be rerolled, .glow part of a combo (colour: --glow), .dim not in play
 // Also there to style by: [data-blank] when a blank is showing, [data-rolling] while it rolls, [data-mat], [data-metal], [data-size].
 import { h, ICON, calm } from './ui.js';
-import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, FACE_SYM, HEART_SYM, ROLE } from './data.js';
+import { WEAPONS, TALENTS, METALS, SLOT_NAME, SYMS, bodySym, HEART_SYM, ROLE } from './data.js';
 import { facesOf } from './engine.js';
 
 let solid = null;
@@ -70,7 +70,7 @@ function faceOf(die, slot, v, pay = true) {
   if (die.weapon) { const W = WEAPONS[die.weapon]; return { n: v, blank: !!f.blank, big: W.job, bits: f.blank || !f.sym ? [] : [[f.sym, f.count * W.per]] }; }
   if (die.talent) return { n: v, blank: !!f.blank, big: TALENTS[die.talent].sym, bits: [] };
   if (slot === 'C') return { n: v, big: HEART_SYM[v], bits: [] };
-  return { n: v, big: pay && ['body', 'hand'].includes(ROLE[slot]) ? FACE_SYM[v] : null, bits: [] };
+  return { n: v, big: pay && ['body', 'hand'].includes(ROLE[slot]) ? bodySym(slot, v, die.holds) : null, bits: [] };
 }
 export const specOf = (die, slot, pay = true) => ({ size: die.size, mat: matOf(die, slot), metal: die.metal || 0, tint: die.talent ? TALENTS[die.talent].sym : null, faces: facesOf(die).map((f) => faceOf(die, slot, f.n, pay)) });
 
