@@ -2,7 +2,7 @@
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
 import { h, icon, amount, foeArt, heroArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './engine.js';
-import { SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, RUN, ROLLS, STEP_NAME } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TEMPER_TEXT, TALENTS, HEART, RUN, ROLLS, STEP_NAME } from './data.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
 import { loadPrefs, savePrefs } from './store.js';
@@ -221,11 +221,27 @@ export function mountBattle(root, ctx) {
   const payEls = (i, words) => [...Object.entries(i.pay).map(([k, n]) => { const el = k === 'reroll' ? h('span.amt.s-reroll', `+${n}`, icon('reroll')) : k === 'all' ? h('span.amt.s-atk', `${n}`, icon('atk'), h('small', 'to all')) : amount(k, n); return words ? h('span', { class: `word s-${k === 'all' ? 'atk' : k}` }, el, k === 'reroll' ? (n > 1 ? 'free rerolls' : 'free reroll') : k === 'all' ? '' : SYMS[k].name) : el; }), i.counter && !words ? h('span.amt.s-block', mark('counter')) : null];
   function paintPowers() {
     const room = Math.max(3, V.powers.length); powers.dataset.n = room; // an empty place looks like an empty square on the board
-    powers.replaceChildren(...V.powers.map((p) => {
+    powers.replaceChildren(h('div.bt-basics', ['mend', 'heart'].map(basicEl)), ...V.powers.map((p) => {
       const i = E.powerInfo(run, p.id); const used = V.used.includes(p.id); const short = i.cost - V.magic; const off = busy || !i.ok;
       const el = h('button.bt-power', { type: 'button', class: `${used ? 'used' : off ? 'off' : ''} lv${p.lv}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('i.art', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.face', h('b.nm', i.name), h('span.does', payEls(i)), h(`span.cost${!used && V.phase === 'shape' && short > 0 ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')])));
       press(el, () => tapPower(p.id, el), () => !busy && powerSheet(p.id)); return el;
     }), ...Array.from({ length: room - V.powers.length }, () => h('button.bt-power.empty', { type: 'button', 'aria-label': 'Room for a power', onclick: () => { if (!busy) { play('click'); toast('Room for a power. Power cards fill it.'); } } }, icon('magic'))));
+  }
+  // The two you always have: small, at the top of the column, the same place in every fight
+  function basicEl(id) {
+    const i = E.basicInfo(run, id); const used = id === 'heart' && V.used.includes('heart'); const short = V.phase === 'shape' && !used && i.cost > V.magic; const off = busy || !i.ok;
+    const el = h('button.bt-base', { type: 'button', class: `${id}${used ? ' used' : off ? ' off' : ''}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('b', id === 'mend' ? [`+${BASICS.mend.heal}`, icon('heal')] : [icon('heart'), '±1']), h(`span.cost${short ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')]));
+    press(el, () => (id === 'mend' ? tapMend(el) : tapHeart(el)), () => !busy && (id === 'mend' ? mendSheet() : heartSheet())); return el;
+  }
+  const noBasic = (el, i) => { play('error'); shake(el, 4); toast(i.why === 'Roll first' ? 'Roll your dice first.' : `${i.name}: ${i.why[0].toLowerCase()}${i.why.slice(1)}.`); };
+  const learned = (id) => { const knows = loadPrefs().knows || []; if (!knows.includes(id)) savePrefs({ knows: [...knows, id] }); };
+  function tapMend(el, sure = false) {
+    if (busy) return; const i = E.basicInfo(run, 'mend'); if (!i.ok) { noBasic(el, i); return; } if (!sure && !(loadPrefs().knows || []).includes('mend')) { mendSheet(); return; }
+    learned('mend'); const n = E.mend(run); if (!n) return; ctx.save(); play('heal'); float(box(mpBar.el), amount('magic', `−${i.cost}`)); float(box(hpBar.el), amount('heal', `+${n}`), 'gain'); refresh();
+  }
+  function tapHeart(el) { if (busy) return; const i = E.basicInfo(run, 'heart'); if (!i.ok) { noBasic(el, i); return; } heartSheet(); }
+  function turn(dir) {
+    if (busy || !E.turnHeart(run, dir)) return; ctx.save(); sure = false; play('magic'); float(box(mpBar.el), amount('magic', `−${BASICS.heart.cost}`)); refresh(); tray?.hop('C'); pop(cells.C.el, 1.15);
   }
   // The first time you reach for a power, or when you cannot use it yet, its card opens and says what it does. After that, one tap uses it.
   function tapPower(id, el, sure = false) {
@@ -355,7 +371,18 @@ export function mountBattle(root, ctx) {
     else if (d.holds) { const w = run.dice[LANES.find((L) => L.hand === k).weapon]; text = d.holds === 'atk' ? `Your strength. It adds to your ${WEAPONS[w.weapon].name}: odd numbers in Attack, even numbers in Pierce.` : d.holds === 'block' ? `Your strength. It adds to your ${WEAPONS[w.weapon].name}: every number shields you.` : 'Your strength, with nothing to hold yet: odd numbers shield, even numbers attack. Give it a weapon and it adds to that.'; } else text = BODY_HOW[k];
     open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? 'A' : `${SLOT_NAME[k]}, a`} d${d.size}.${d.weapon ? ` ${TEMPER_TEXT[WEAPONS[d.weapon].temper]}` : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
-  function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `${STEP_NAME[i.lv]}. Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.children[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function mendSheet() { const i = E.basicInfo(run, 'mend'); open((close) => [h('h2', i.name), h('p.does', h('span.word.s-magic', amount('magic', i.cost), 'Magic'), h('span.word.s-heal', amount('heal', `+${BASICS.mend.heal}`), 'health')), h('p', BASICS.mend.how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapMend(powers.querySelector('.bt-base.mend'), true); } }, 'Heal') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  // Down on the left, up on the right, and under each what it would change
+  function heartSheet() {
+    const i = E.basicInfo(run, 'heart'); const now = run.board?.C; const T = now ? E.tally(run) : null; const die = E.dieAt(run.dice, 'C');
+    const way = (dir, close) => {
+      const v = E.heartTo(run, dir); const word = dir > 0 ? 'Up' : 'Down'; if (v == null) return h('div.way.none', h('b', word), h('p', now ? `${now} is the ${dir > 0 ? 'top' : 'lowest'}` : ''));
+      const N = E.tally(run, { ...run.board, C: v }); const diff = TOTALS.map((k) => [k, N[k] - T[k]]).filter(([, n]) => n);
+      return h('button.way', { type: 'button', disabled: !i.ok, 'aria-label': `${word} to ${v}`, onclick: () => { close(); turn(dir); } }, h('b', `${word} to ${v}`), dieEl(die, v, { px: 66, slot: 'C' }), h('span.diff', diff.length ? diff.map(([k, n]) => amount(k, n > 0 ? `+${n}` : `−${-n}`)) : h('small', 'No change')));
+    };
+    open((close) => [h('h2', i.name), h('p', `Costs ${i.cost} magic, once a turn.`), i.ok ? null : h('p.warn', `${i.why}.`), now ? h('div.ways', way(-1, close), way(1, close)) : h('div.strip', faceStrip(die, { slot: 'C' })), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
+  }
+  function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `${STEP_NAME[i.lv]}. Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.querySelectorAll('.bt-power')[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   const WHY = { triple: 'Three the same', straight: 'Straight', power: 'Powers', heart: 'Heart' };
   function totalsSheet() {
     if (busy || !plan) return; const T = plan.T; const rows = TOTALS.filter((k) => T[k]).map((k) => { const by = new Map(); for (const x of T.from) if (x.sym === k) { const w = x.why === 'heart' ? 'Heart' : x.slot ? (ROLE[x.slot] === 'weapon' || ROLE[x.slot] === 'talent' ? dieName(run.dice[x.slot], x.slot) : SLOT_NAME[x.slot]) : WHY[x.why] || x.why; by.set(w, (by.get(w) || 0) + x.n); } return h('li', h('i', amount(k, T[k])), h('div', h('b', SYMS[k].name), h('p', [...by].map(([w, n]) => `${w} ${n}`).join(', ')))); });

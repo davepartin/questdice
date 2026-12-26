@@ -1,6 +1,6 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
-import { SLOTS, SIZES, SYMS, WEAPONS, HERO, ROLLS, BLANKS, WEAPON_SIZE, TEMPER_NAME, TEMPER_TEXT, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS } from './data.js';
+import { BASICS, SLOTS, SIZES, SYMS, WEAPONS, HERO, ROLLS, BLANKS, WEAPON_SIZE, TEMPER_NAME, TEMPER_TEXT, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS } from './data.js';
 import { VERSION, endOf, facesOf, dieAt } from './engine.js';
 import { dieEl, faceStrip } from './dice.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
@@ -143,6 +143,7 @@ const HOW = [
     return ['Blanks', h('p.big', 'Every weapon has numbers it ', h('em', 'never rolls.')), Object.keys(TEMPER_NAME).map((t) => { const id = byTemper(t); return h('div.temper', h('h4', WEAPONS[id].name, h('span', TEMPER_NAME[t])), faceStrip(demo(SIZES[2], id)), h('p', TEMPER_TEXT[t])); }),
       adds.length === 1 && h('p.big', `What is missing always adds to ${adds[0]}. `, h('em', 'No weapon is better.'))]; },
   () => ['Seven symbols', h('ul.syms', Object.keys(SYMS).map((k) => h('li', icon(k), h('b', { class: `s-${k}` }, SYMS[k].name), SYM_LINE[k])))],
+  () => ['Magic', h('p.big', h('em', `${HERO.spring} magic`), ' comes back every turn. Your feet find more.'), h('p.big', 'Two powers are ', h('em', 'always yours:')), h('div.reads', [[h('span.hm-base.mend', `+${BASICS.mend.heal}`, icon('heal')), BASICS.mend.name, 'Magic into health, as often as you can pay.', BASICS.mend.cost], [h('span.hm-base.heart', icon('heart'), '±1'), BASICS.heart.name, 'Your heart die, one up or one down. Once a turn.', BASICS.heart.cost]].map(([pic, name, text, cost]) => h('div', pic, h('p', h('b', name, ' ', amount('magic', cost)), text)))), h('p.big', 'Cards teach you ', h('em', 'more.'))],
   () => { const steps = Object.keys(STRAIGHT).map(Number); const n = steps[0];
     return ['Combos', h('div.combo', h('div.pair', h('div', three(4, 'across'), h('p', 'Three across'), h('strong', '+', amount('atk', TRIPLE))), h('div', three(4, 'down'), h('p', 'Three down'), h('strong', '+', amount('block', TRIPLE))))),
       h('div.row5', Array.from({ length: n }, (_, i) => dieEl(demo(SIZES[1]), i + 1, { px: px(46), slot: 'C' }))), h('p.big', 'Numbers in a row, ', h('em', 'anywhere on the board')), h('div.ladder', steps.map((k) => h('div', h('span', String(k)), h('b', `+${STRAIGHT[k]}`)))), h('p.note', 'Blanks never match.')]; },

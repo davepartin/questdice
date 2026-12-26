@@ -2,7 +2,7 @@
 //   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
-import { SLOTS, SLOT_NAME, ROLE, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, HERO, BODY_HOW, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, WEAPONS, TALENTS, TALENT_TEMPER, HERO, BODY_HOW, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
 import * as E from './engine.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
@@ -257,6 +257,7 @@ export function openUpgrade(root, run, { save } = {}) {
         ...on.filter((k) => !BODY_HOW[k] && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
         row(SLOT_NAME.C, `adds its number${H.plus ? ` +${H.plus}` : ''}`, strip('C')),
         ...['N', 'W', 'E', 'S'].map((k) => row(SLOT_NAME[k], job[k] || holds(k), strip(k))),
+        h('h3.up-sub', 'Always yours'), h('div.up-power', h('b', BASICS.mend.name), h('span', amount('magic', BASICS.mend.cost)), h('span.up-now', amount('heal', `+${BASICS.mend.heal}`)), how(BASICS.mend.how)), h('div.up-power', h('b', BASICS.heart.name), h('span', amount('magic', BASICS.heart.cost)), h('span.up-now', '±1'), how('One up or one down, once a turn.')),
         h('h3.up-sub', 'My powers'), ...run.powers.map((p) => h('div.up-power', h('b', POWERS[p.id].name), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),
       ]);

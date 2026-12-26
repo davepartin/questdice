@@ -1,10 +1,10 @@
 // Play one run by hand in a terminal, seeing only what a player sees.   node survivor/tools/play.mjs <file> <what> [, <what> ...]
-//   new 5 | show | roll | reroll NW,W | power cleave | target 3 | lock | deck dice | take 1 better NE | note any words
+//   new 5 | show | roll | reroll NW,W | power cleave | heal | heart up | target 3 | lock | deck dice | take 1 better NE | note any words
 // The run is kept in <file>, so you can stop and come back. Several steps can go in one call, with commas standing alone between them:
 //   node survivor/tools/play.mjs /tmp/run.json target 2 , lock , roll
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs';
 import * as E from '../js/engine.js'; import * as D from '../js/data.js';
-const [file, ...words] = process.argv.slice(2); if (!file || !words.length) { console.log('node survivor/tools/play.mjs <file> new 5 | show | roll | reroll NW,W | power cleave | target 3 | lock | deck dice | take 1 better NE'); process.exit(1); }
+const [file, ...words] = process.argv.slice(2); if (!file || !words.length) { console.log('node survivor/tools/play.mjs <file> new 5 | show | roll | reroll NW,W | power cleave | heal | heart up | target 3 | lock | deck dice | take 1 better NE'); process.exit(1); }
 let s = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; const say = (...a) => console.log(...a);
 const pay = (p) => Object.entries(p).map(([k, n]) => (k === 'all' ? `${n} to every monster` : k === 'reroll' ? `${n} more free reroll${n > 1 ? 's' : ''}` : `${n} ${D.SYMS[k].name}`)).join(' + ');
 const dieText = (d, k) => { const name = d.weapon ? `${D.METALS[d.metal]} ${D.WEAPONS[d.weapon].name}` : d.talent ? D.TALENTS[d.talent].name : D.SLOT_NAME[k]; const faces = d.weapon || d.talent ? ` [${E.facesOf(d).map((f) => (f.blank ? '_' : f.n + (f.count ? '*'.repeat(f.count) : ''))).join(' ')}]` : ''; return `${name} d${d.size}${faces}${d.weapon ? ` *=${D.WEAPONS[d.weapon].per} ${D.SYMS[D.WEAPONS[d.weapon].sym].name}` : ''}`; };
@@ -50,6 +50,8 @@ for (const [cmd, ...a] of steps) {
   else if (cmd === 'roll') ok = E.roll(s);
   else if (cmd === 'reroll') ok = E.reroll(s, a.join(',').toUpperCase().split(',').filter(Boolean));
   else if (cmd === 'power') ok = E.usePower(s, a[0]);
+  else if (cmd === 'heal') ok = !!E.mend(s);
+  else if (cmd === 'heart') ok = E.turnHeart(s, a[0] === 'down' ? -1 : 1);
   else if (cmd === 'target') ok = E.setTarget(s, Number(String(a[0]).replace('#', '')));
   else if (cmd === 'deck') ok = !!E.chooseDeck(s, a[0]);
   else if (cmd === 'take') { const step = a[1] ? D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1].toLowerCase()) : 0; ok = E.takeCard(s, Number(a[0]) - 1, step, a[2]?.toUpperCase() || null); }

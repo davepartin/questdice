@@ -106,3 +106,28 @@ Paying once made the Knight weaker (an ordinary run fell from about 19 rounds to
 | Careful, after | 20 | 24 | 31 | 24.5 | 8% |
 
 A second set of fresh games agreed (ordinary 11, 20, 24, average 18.9; careful 16, 24, 37, average 25.4). Careless Knights last 8 rounds on average, and 9 in 100 are gone by round 5 (8 rounds and 11 in 100 before).
+
+## Two powers that are always there
+
+Dave: "We also need 2 always available powers to turn magic to health and also heart change center dice up one or down one." The original game has both: 2 magic for 3 health, as often as you like, and 3 magic to turn the heart once a round.
+
+Healing kept its price. Turning the heart did not. After the rerolls one step of the heart helps on only 12 turns in 100, because it usually breaks a colour you already match. The computer Knight had to be taught to plan for it, the way a person would ("if I get two 4s I can step the heart to 4"). Then, over 100 runs each:
+
+| Price of turning the heart | Used | Average round |
+|---|---|---|
+| 3 magic | 1 turn in 6 | 19.4 |
+| 2 magic | 1 turn in 4 | 20.3 |
+| 1 magic | 1 turn in 3 | 21.9 |
+
+It costs 2: a real choice, and the same as healing. Both powers made the Knight stronger and one-turn kills more common (10%), so monster health went up 5% for levels 1 and 2 and 2% for level 4, and down 1% for level 3.
+
+| | Early 10% | Middle | Late 10% | Average round | Felled from full health in one turn | Gone by round 5 |
+|---|---|---|---|---|---|---|
+| Ordinary, before | 13 | 20 | 25 | 19.3 | 6% | 0.7% |
+| Ordinary, after | 14 | 21 | 25 | 19.6 | 7% | 0% |
+| Careful, before | 20 | 24 | 31 | 24.5 | 8% | 0% |
+| Careful, after | 13 | 26 | 42 | 26.5 | 7% | 0% |
+| Careless, before | 6 | 8 | 11 | 8.1 | 0% | 9.3% |
+| Careless, after | 7 | 9 | 12 | 9.1 | 0% | 1.3% |
+
+A second set of ordinary games came out at 12, 20, 24, average 18.8. Beginners gain the most, because healing gives them something to lean on. Careful players range wider: planning pays off more, and the unluckiest of their 60 runs ended sooner.

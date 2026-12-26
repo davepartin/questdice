@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, MONSTERS, HERO, bodySym, holdsOf, HEART, HEART_SYM, WEAPONS, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, PRICE, POWERS, BASICS, MONSTERS, HERO, bodySym, holdsOf, HEART, HEART_SYM, WEAPONS, TALENTS, TRIPLE, STRAIGHT, ROLLS } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -55,15 +55,21 @@ export function judge(s, T, magicWorth = 0.8) {
 const worthOf = (s, f) => 5 + E.hitOf(s, f) * 1.2 + (f.traits.howl ? 5 : 0) + (f.traits.rage ? 6 : 0) + (f.helper ? 0 : 6);
 const add = (T, ...more) => { for (const m of more) for (const k in m) T[k] = (T[k] || 0) + m[k]; return T; };
 const payOf = (i) => ({ ...i.pay, ...(i.counter ? { counter: 1 } : {}) });
-// The powers worth using on this board, best first, without using them: { ids, mods, cost }
-function planPowers(s, board = s.board) {
-  const T = add(count(table(s), board), s.mods); const got = { ids: [], mods: {}, cost: 0 }; const left = s.powers.map((p) => E.powerInfo(s, p.id)).filter((i) => i.ok && !i.pay.reroll);
+// The powers worth using on this board, best first, without using them: { ids, mods, cost, v }. 'mend' is the healing everyone has, and may come more than once.
+function planPowers(s, board = s.board, spent = 0, basics = true) {
+  const T = add(count(table(s), board), s.mods); const got = { ids: [], mods: {}, cost: spent, v: 0 }; const left = s.powers.map((p) => E.powerInfo(s, p.id)).filter((i) => i.ok && !i.pay.reroll);
+  if (basics) left.push({ id: 'mend', cost: BASICS.mend.cost, pay: { heal: BASICS.mend.heal } });
   const all = s.powers.reduce((a, p) => a + POWERS[p.id].cost[p.lv], 0); let base = judge(s, T).v;
   for (;;) {
-    let pick = null; let gain = 0; const magic = s.magic - got.cost;
-    for (const i of left) { if (i.cost > magic) continue; const g = judge(s, add({ ...T }, payOf(i))).v - base; const spare = magic - i.cost + T.magic + E.springOf(s) >= Math.min(all, s.maxMagic) ? 0.3 : 0.75; const n = g - i.cost * spare; if (n > gain) { gain = n; pick = i; } }
-    if (!pick) return got; left.splice(left.indexOf(pick), 1); got.ids.push(pick.id); got.cost += pick.cost; add(got.mods, payOf(pick)); add(T, payOf(pick)); base = judge(s, T).v;
+    let pick = null; let gain = 0; const magic = s.magic - got.cost; got.v = base;
+    for (const i of left) { if (i.cost > magic) continue; if (i.id === 'mend' && s.hp + T.heal >= s.maxHp) continue; const g = judge(s, add({ ...T }, payOf(i))).v - base; const spare = magic - i.cost + T.magic + E.springOf(s) >= Math.min(all, s.maxMagic) ? 0.3 : 0.75; const n = g - i.cost * spare; if (n > gain) { gain = n; pick = i; } }
+    if (!pick) { got.v -= got.cost * 0.5; return got; } if (pick.id !== 'mend') left.splice(left.indexOf(pick), 1); got.ids.push(pick.id); got.cost += pick.cost; add(got.mods, payOf(pick)); add(T, payOf(pick)); base = judge(s, T).v;
   }
+}
+// Is it worth turning the heart up or down one, for what it then lets every power do? 0 for no.
+function planHeart(s) {
+  if (!E.basicInfo(s, 'heart').ok) return 0; let best = 0; let bestV = planPowers(s).v + 0.5;
+  for (const dir of [1, -1]) { const v = E.heartTo(s, dir); if (v == null) continue; const p = planPowers(s, { ...s.board, C: v }, BASICS.heart.cost).v; if (p > bestV) { bestV = p; best = dir; } } return best;
 }
 // ----- rerolls
 const shows = (s, k, v) => { const f = E.faceAt(s.dice[k], v); return f.blank ? 0 : v; };
@@ -81,7 +87,9 @@ function goals(s, tries) {
   return out.sort((a, b) => b.p - a.p).slice(0, 7);
 }
 function pickReroll(s, how, mods, rally = false) { // rally: as if one more free reroll were already in hand
-  const look = how.look; const tb = table(s); const val = (b) => judge(s, add(count(tb, b), s.mods, mods)).v;
+  const look = how.look; const tb = table(s); const worth = (b) => judge(s, add(count(tb, b), s.mods, mods)).v;
+  // A throw is worth what it pays, or what it would pay with the heart turned one up or down, less the magic
+  const turn = how.basics !== false && s.dice.C && !s.used.includes('heart') && s.magic >= BASICS.heart.cost; const val = (b) => { const v = worth(b); if (!turn) return v; let top = v; const c = b.C; for (const d of [1, -1]) { if (c + d < 1 || c + d > s.dice.C.size) continue; b.C = c + d; top = Math.max(top, worth(b) - BASICS.heart.cost * 0.9); } b.C = c; return top; };
   const now = val(s.board); const can = E.slotsOn(s).filter((k) => !E.isWebbed(s, k)); const info = rally ? { kind: 'free' } : E.rerollInfo(s); if (info.kind === 'none' || (info.kind === 'paid' && how.paid === false)) return null;
   const flood = s.magic + 2 > s.maxMagic - E.springOf(s); const each = info.kind === 'paid' ? (flood ? 0.4 : 1.1) : 0; const most = info.kind === 'paid' ? Math.min(ROLLS.most, info.most) : ROLLS.most; const edge = info.kind === 'paid' ? 1 : 0.3;
   const throwIt = (b, slots) => { for (const k of slots) b[k] = 1 + Math.floor(rnd() * s.dice[k].size); }; let set = []; let bestV = now + edge; let best = null;
@@ -140,13 +148,15 @@ export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best' } =
 export function playTurn(s, how = {}) {
   const { reroll = true, powers = true, throws = 9 } = how; const H = { look: 5, ...how }; E.roll(s);
   if (reroll) for (let g = 0; g < throws; g++) {
-    const plan = powers ? planPowers(s) : { mods: {}, cost: 0 }; const cry = powers && !s.freeLeft && s.powers.some((p) => p.id === 'rally') ? E.powerInfo(s, 'rally') : null;
+    const plan = powers ? planPowers(s, s.board, 0, how.basics !== false) : { mods: {}, cost: 0 }; const cry = powers && !s.freeLeft && s.powers.some((p) => p.id === 'rally') ? E.powerInfo(s, 'rally') : null;
     if (cry?.ok) { const set = pickReroll(s, H, plan.mods, true); const short = Math.max(0, plan.cost + cry.cost - s.magic); if (set && set.gain > cry.cost * 0.6 + short * 2 && E.usePower(s, 'rally')) { E.reroll(s, set); continue; } }
     const set = pickReroll(s, H, plan.mods); if (!set) break; E.reroll(s, set);
   }
   if (powers) {
-    for (const id of planPowers(s).ids) E.usePower(s, id);
+    if (how.basics !== false) { const dir = planHeart(s); if (dir && E.turnHeart(s, dir) && how.use) how.use.heart += 1; }
+    const plan = planPowers(s, s.board, 0, how.basics !== false); for (const id of plan.ids) if (id !== 'mend') E.usePower(s, id); for (const id of plan.ids) if (id === 'mend' && E.mend(s) && how.use) how.use.mend += 1;
   }
+  how.peek?.(s); // for looking at a turn just before it is locked in
   E.setTarget(s, judge(s, add(count(table(s), s.board), s.mods)).target); return E.lockIn(s);
 }
 export function playRun(n, how = {}, each) {

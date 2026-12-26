@@ -25,6 +25,16 @@ test('each part of the body has one job, every die pays one number in one colour
   set(s, { NW: 1, W: 3, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 6 + 6, 'the sword and the hand both show red'); assert.equal(T.block, 1);
   for (const x of E.slotsOn(s)) assert.ok(T.from.filter((f) => f.slot === x && f.why !== 'heart' && f.why !== 'symbol').length <= 1, `${x} pays once`);
 });
+test('healing with magic is always there: as often as you can pay, never past full, and never when the dice already do it', () => {
+  const s = E.newRun({ seed: 1 }); assert.equal(E.mend(s), 0, 'not before the roll'); set(s, { NW: 1, W: 1, N: 2, C: 6, E: 1, S: 1 }); s.magic = 5; s.hp = s.maxHp; assert.equal(E.mend(s), 0, 'not at full health'); assert.equal(s.magic, 5);
+  s.hp = 40; const { cost, heal } = D.BASICS.mend; assert.equal(E.mend(s), heal); assert.equal(E.mend(s), heal); assert.equal(s.hp, 40 + heal * 2); assert.equal(s.magic, 5 - cost * 2); assert.equal(E.mend(s), 0, 'not without the magic');
+  s.magic = 9; s.hp = s.maxHp - 1; assert.equal(E.mend(s), 1); set(s, { NW: 1, W: 1, N: 3, C: 6, E: 1, S: 1 }); s.hp = s.maxHp - 3; assert.equal(E.mend(s), 0, 'the head already heals 3'); assert.equal(s.magic, 9 - cost);
+});
+test('the heart turns one up or one down, once a turn, and stops at the ends of the die', () => {
+  const s = E.newRun({ seed: 1 }); set(s, { NW: 6, W: 3, N: 4, C: 5, E: 3, S: 4 }); s.magic = 9; const { cost } = D.BASICS.heart; assert.equal(E.heartTo(s, 1), 6); assert.ok(E.turnHeart(s, -1)); assert.equal(s.board.C, 4); assert.equal(s.magic, 9 - cost); assert.ok(E.tally(s).combos.some((x) => x.kind === 'triple' && x.of === 4));
+  assert.equal(E.turnHeart(s, 1), false, 'once a turn'); assert.equal(s.board.C, 4); const pv = E.preview(s); E.lockIn(s); assert.equal(s.hp, pv.hp);
+  const e = E.newRun({ seed: 1 }); set(e, { NW: 6, W: 3, N: 4, C: 6, E: 3, S: 4 }); e.magic = 9; assert.equal(E.turnHeart(e, 1), false, 'no seven'); assert.equal(e.magic, 9); e.board.C = 1; assert.equal(E.heartTo(e, -1), null); e.magic = cost - 1; assert.equal(E.turnHeart(e, 1), false);
+});
 test('magic comes back every turn, and Magic Spring adds to it', () => {
   const s = E.newRun({ seed: 1 }); assert.equal(E.springOf(s), D.HERO.spring); s.spring = 1; assert.equal(E.springOf(s), D.HERO.spring + 1);
 });

@@ -15,7 +15,7 @@ const nameOf = (c) => (c.kind === 'grow' ? `grow ${{ weapon: 'weapon', hand: 'ha
 export function record(n, how) {
   const r = { first: null, fell: [], steps: [0, 0, 0], cards: [], offers: [], foes: {}, band: {}, spent: 0, alone: 0, mop: 0, turnsSeen: 0 }; const swings = {}; const ids = {};
   const foe = (id) => (r.foes[id] ||= { seen: 0, turns: 0, hurt: 0, beat: 0, killer: 0 }); const bandAt = (round) => (r.band[Math.min(7, Math.floor((round - 1) / 5))] ||= { turns: 0, dealt: 0, taken: 0, gold: 0, magic: 0, foes: 0, hp: 0 });
-  const s = playRun(n, how, (e) => {
+  const use = { mend: 0, heart: 0 }; const s = playRun(n, { ...how, use }, (e) => {
     if (e.kind === 'upgrade') { r.steps[e.step] += 1; r.spent += D.PRICE[e.step]; r.cards.push({ at: e.s.round, name: nameOf(e.card), step: e.step, deck: e.deck }); r.offers.push(...e.offered.map(nameOf)); return; }
     const b = bandAt(e.before.round); b.turns += 1; b.gold += e.before.gold; b.magic += e.before.magic; b.foes += e.before.foes.length; b.hp += e.before.hp / e.s.maxHp; r.turnsSeen += 1; if (e.before.foes.length === 1) { r.alone += 1; if (e.before.foes[0].left < 1 / 3) r.mop += 1; }
     for (const f of e.before.foes) { ids[f.uid] = { ...f, first: (ids[f.uid]?.first ?? e.s.turn) }; if (!f.helper) { const m = foe(f.id); m.turns += 1; if (!swings[f.uid]) { swings[f.uid] = { n: 0 }; m.seen += 1; } } }
@@ -26,7 +26,7 @@ export function record(n, how) {
     }
   });
   if (s.killer) foe(s.killer.id).killer += 1;
-  return { ...r, round: s.round, turn: s.turn, kills: s.stats.kills, ups: s.stats.upgrades, gold: s.stats.goldEarned, left: s.gold, combos: s.stats.triples + s.stats.straights, killer: s.killer?.id, over: s.phase === 'over' };
+  return { ...r, use, round: s.round, turn: s.turn, kills: s.stats.kills, ups: s.stats.upgrades, gold: s.stats.goldEarned, left: s.gold, combos: s.stats.triples + s.stats.straights, killer: s.killer?.id, over: s.phase === 'over' };
 }
 const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; }; const sum = (a) => a.reduce((x, y) => x + y, 0); const avg = (a) => sum(a) / (a.length || 1); const pc = (a, b) => `${Math.round(100 * a / (b || 1))}%`;
 export async function measure(N, how = {}, change = {}) {
@@ -42,7 +42,7 @@ export function report(R, how, change) {
   const S = summary(R); const N = R.length; console.log(`${JSON.stringify(how)} ${Object.keys(change).length ? JSON.stringify(change) : ''}`);
   console.log(`round ${S.round.join('/')}/${S.best} (early 10%, middle, late 10%, best; average ${S.mean.toFixed(1)})  turns ${S.turns} (longest ${S.longest})  kills ${S.kills.toFixed(1)}  upgrades ${S.ups.toFixed(1)}  gone by round 5: ${(100 * S.by5).toFixed(1)}%${S.unfinished ? `  STILL STANDING at the turn limit: ${S.unfinished}` : ''}`);
   console.log(`fell from full health in one turn ${pc(S.oneBlow, 1)} (needed only one swing, counting ones already worn down: ${pc(S.swing, 1)}); by rounds ${[1, 6, 11, 16, 21, 26].map((a) => { const f = S.fell.filter((x) => x.round >= a && x.round < a + 5); return f.length ? `${a}-${a + 4}: ${pc(S.one(f), f.length)}` : ''; }).filter(Boolean).join('  ')}; by level ${[1, 2, 3, 4].map((l) => { const f = S.fell.filter((x) => x.lv === l); return `${pc(S.one(f), f.length)} (${avg(f.map((x) => x.turns)).toFixed(1)} turns)`; }).join(' ')}`);
-  console.log(`gold earned ${avg(R.map((r) => r.gold)).toFixed(0)}, left at the end ${avg(R.map((r) => r.left)).toFixed(0)}  sizes ${[0, 1, 2].map((i) => pc(sum(R.map((r) => r.steps[i])), sum(R.map((r) => r.ups)))).join('/')}  combos a turn ${(sum(R.map((r) => r.combos)) / sum(R.map((r) => r.turn))).toFixed(2)}  turns with one monster ${pc(sum(R.map((r) => r.alone)), sum(R.map((r) => r.turnsSeen)))}, mopping up (one monster, under a third left) ${pc(sum(R.map((r) => r.mop)), sum(R.map((r) => r.turnsSeen)))}`);
+  console.log(`gold earned ${avg(R.map((r) => r.gold)).toFixed(0)}, left at the end ${avg(R.map((r) => r.left)).toFixed(0)}  sizes ${[0, 1, 2].map((i) => pc(sum(R.map((r) => r.steps[i])), sum(R.map((r) => r.ups)))).join('/')}  combos a turn ${(sum(R.map((r) => r.combos)) / sum(R.map((r) => r.turn))).toFixed(2)}  a turn: healed with magic ${(sum(R.map((r) => r.use.mend)) / sum(R.map((r) => r.turn))).toFixed(2)}, heart turned ${(sum(R.map((r) => r.use.heart)) / sum(R.map((r) => r.turn))).toFixed(2)}  turns with one monster ${pc(sum(R.map((r) => r.alone)), sum(R.map((r) => r.turnsSeen)))}, mopping up (one monster, under a third left) ${pc(sum(R.map((r) => r.mop)), sum(R.map((r) => r.turnsSeen)))}`);
   if (!how.brief) for (let b = 0; b < 8; b++) { const x = R.map((r) => r.band[b]).filter(Boolean); if (!x.length) continue; const t = sum(x.map((y) => y.turns)); const a = (k) => (sum(x.map((y) => y[k])) / t).toFixed(1); console.log(`  rounds ${b * 5 + 1}-${b < 7 ? b * 5 + 5 : 'on'}: damage a turn ${a('dealt')}, health lost ${a('taken')}, health ${pc(sum(x.map((y) => y.hp)), t)}, monsters ${a('foes')}, magic ${a('magic')}, gold in hand ${a('gold')} (${x.length} runs)`); }
   if (how.monsters) monsters(R); if (how.cards) cards(R, how);
 }
