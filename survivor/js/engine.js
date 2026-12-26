@@ -81,7 +81,7 @@ function makeFaces(d) {
   if (d.weapon) {
     const live = faces.filter((f) => !f.blank); const metal = d.metal || 0;
     const n = metal >= 2 ? live.length : metal === 1 ? Math.ceil(live.length / 2) : 1;
-    if (metal >= 0) live.slice(-n).forEach((f, i, a) => { f.sym = WEAPONS[d.weapon].sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; });
+    if (metal >= 0) live.slice(-n).forEach((f, i, a) => { f.sym = WEAPONS[d.weapon].sym; f.count = metal >= 2 && i === a.length - 1 && WEAPONS[d.weapon].per ? 2 : 1; f.pays = f.count * (WEAPONS[d.weapon].per || f.n); });
   }
   return faces;
 }
@@ -115,7 +115,7 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   for (const L of LANES) {
     const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L); add(job, hand, L.hand, 'strength');
     const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d, blank: !!f?.blank }); if (!f || f.blank) continue;
-    add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.count * WEAPONS[d.weapon].per, L.weapon, 'symbol'); show(f.sym, L.weapon); }
+    add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); show(f.sym, L.weapon); }
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
   if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, board.C + HEART[s.heart].plus, k, 'heart'); }
@@ -224,9 +224,12 @@ export function cardPool(s, deck) {
   if (deck === 'dice') {
     for (const k of SLOTS) { const d = s.dice[k]; if (!d || k === 'C') continue; const room = SIZES.length - 1 - SIZES.indexOf(d.size); if (room > 0) out.push({ key: `grow:${k}`, kind: 'grow', slot: k, w: 1, steps: Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(d.size, i + 1) })) }); }
     const free = ['NW', 'NE'].filter((k) => !s.dice[k]); const metalAt = (k) => Math.max(0, s.dice[k].metal || 0); // a special weapon is never plainer than Bronze
-    if (s.round >= RUN.enchantAt || free.length) for (const id of Object.keys(WEAPONS)) {
-      const held = ['NW', 'NE'].filter((k) => s.dice[k]?.weapon === id);
-      if (held.length) { const k = held.sort((a, b) => (s.dice[a].metal || 0) - (s.dice[b].metal || 0))[0]; const m0 = s.dice[k].metal || 0; if (m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); }
+    // trading colours: with a red and a blue weapon, the blue one can become a sword; with none of a colour, that colour can come back
+    const side = (job) => ['NW', 'NE'].filter((k) => s.dice[k] && WEAPONS[s.dice[k].weapon].job === job); const red = side('atk'); const blue = side('block');
+    if (!free.length) { const id = blue.length ? 'sword' : 'shield'; const k = !red.length ? 'NW' : blue[0] || 'NE'; const at = s.dice[k].size; const room = SIZES.length - 1 - SIZES.indexOf(at); out.push({ key: `swap:${id}`, kind: 'swap', id, slot: k, w: 1.2, steps: room ? Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(at, i + 1) })) : [{ size: at }] }); }
+    for (const id of Object.keys(WEAPONS)) {
+      const held = ['NW', 'NE'].filter((k) => s.dice[k]?.weapon === id); const plain = WEAPONS[id].temper === 'plain'; if (!held.length && (plain || (s.round < RUN.specialAt && !free.length))) continue;
+      if (held.length) { for (const k of held) { const m0 = s.dice[k].metal ?? 0; if (m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); } }
       else { const from = free.length ? 0 : Math.min(...['NW', 'NE'].map(metalAt)); out.push({ key: `weapon:${id}`, kind: 'weapon', id, w: free.length ? 1.2 : 0.8, needsSide: !free.length, slot: free[0] || null, steps: METALS.slice(from).map((_, i) => ({ metal: from + i })) }); }
     }
     const corner = ['SW', 'SE'].find((k) => !s.dice[k]);
@@ -252,6 +255,7 @@ export const weaponSize = (s, side) => s.dice[side]?.size || WEAPON_SIZE; // the
 // The weapon you would hold after taking weapon card `c` at this step on this side. A new weapon keeps the size and the metal of the one it
 // replaces, so changing your style costs nothing; Better and Best raise the metal one or two. null: that side is already too fine for this step.
 export function weaponAfter(s, c, step, side) { const k = c.needsSide ? side : c.slot; const metal = Math.max(0, s.dice[k]?.metal || 0) + step; return metal < METALS.length ? { size: weaponSize(s, k), weapon: c.id, metal } : null; }
+export const swapAfter = (s, c, step) => ({ size: c.steps[step].size, weapon: c.id, metal: s.dice[c.slot].metal ?? 0 }); // a trade keeps the metal
 export const priceOf = (step) => PRICE[step];
 export function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || ['NW', 'NE'].includes(side)) && (c.kind !== 'weapon' || !!weaponAfter(s, c, step, side)); }
 export function takeCard(s, i, step = 0, side = null) {
@@ -259,6 +263,7 @@ export function takeCard(s, i, step = 0, side = null) {
   const c = s.offer.cards[i]; const S = c.steps[step]; s.gold -= PRICE[step];
   if (c.kind === 'grow') s.dice[c.slot].size = S.size;
   if (c.kind === 'metal') s.dice[c.slot].metal = S.metal;
+  if (c.kind === 'swap') s.dice[c.slot] = swapAfter(s, c, step);
   if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; s.dice[k] = weaponAfter(s, c, step, side); }
   if (c.kind === 'talent') s.dice[c.slot] = { size: S.size, talent: c.id };
   if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });

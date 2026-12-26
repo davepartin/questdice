@@ -108,3 +108,4 @@
   .up-card.on .up-art { min-height: 84px; } .up-card.on .up-front { gap: 5px 12px; } .up-size { min-height: 66px; gap: 3px; } .up-say h3 { font-size: 19px; } .up-label h3 { font-size: 27px; } .up-gain:not(.up-stay) { display: none !important; }
   .swapping .up-title { display: none; } .up-card.on.swap :is(.up-kick, .up-tt) { display: none; } .up-card.on.swap .up-art { min-height: 46px; } .up-card.on.swap .up-base .faces { max-width: calc(var(--n) * 35px); } .up-hand .up-strip .faces { max-width: calc(var(--n) * 27px); } .up-hands { gap: 5px; margin-bottom: 5px; } .up-hand { min-height: 50px; padding-block: 3px; }
 }
+.up-word { white-space: nowrap; }

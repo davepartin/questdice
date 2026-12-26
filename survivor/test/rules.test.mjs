@@ -30,10 +30,24 @@ test('the white dice show the same symbols as the heart, round and round, and th
   set(s, { NW: 1, W: 3, NE: 4, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 6, 'a 6 is red: once for the red weapon'); set(s, { NW: 1, W: 3, NE: 4, N: 1, C: 5, E: 1, S: 2 }); assert.equal(E.tally(s).block, 4 + 1 + 5);
   for (const x of E.slotsOn(s)) assert.ok(E.tally(s).from.filter((f) => f.slot === x && f.why !== 'heart' && f.why !== 'symbol').length <= 1, `${x} pays once`);
 });
-test('until round 7 a Dice card is only a bigger die or a new one; after that weapons can be enchanted', () => {
-  const s = E.newRun({ seed: 3 }); const kinds = () => new Set(E.cardPool(s, 'dice').map((c) => c.kind)); s.round = D.RUN.enchantAt - 1; assert.deepEqual([...kinds()].sort(), ['grow', 'talent']); s.round = D.RUN.enchantAt; assert.ok(kinds().has('metal') && kinds().has('weapon'));
-  const c = E.cardPool(s, 'dice').find((x) => x.key === 'metal:NW'); assert.deepEqual(c.steps.map((x) => x.metal), [0, 1, 2]); const f = (metal) => E.facesOf({ size: 4, weapon: 'sword', metal }).map((x) => x.count || 0); assert.deepEqual([f(-1), f(0), f(1), f(2)], [[0, 0, 0, 0], [0, 0, 0, 1], [0, 0, 1, 1], [1, 1, 1, 2]]);
-  const w = E.cardPool(s, 'dice').find((x) => x.key === 'weapon:axe'); assert.deepEqual([0, 1, 2].map((i) => E.weaponAfter(s, w, i, 'NW').metal), [0, 1, 2]);
+test('a heart 5 helps every blue die and a 6 every red one, so two swords make a 6 count twice and leave a 5 with nothing', () => {
+  const s = E.newRun({ seed: 1 }); const heart = (C) => { set(s, { NW: 2, W: 1, NE: 3, E: 2, N: 1, C, S: 3 }); const T = E.tally(s); return [T.from.filter((x) => x.why === 'heart').map((x) => x.slot), T.atk, T.block]; };
+  assert.deepEqual(heart(6), [['NW'], 2 + 1 + 6, 3 + 2]); assert.deepEqual(heart(5), [['NE'], 2 + 1, 3 + 2 + 5]);
+  s.dice.SW = { size: 4, talent: 'block' }; set(s, { NW: 2, W: 1, NE: 3, E: 2, N: 1, C: 5, S: 3, SW: 1 }); assert.equal(E.tally(s).block, 3 + 2 + 1 + 5 + 5, 'a Guard Die is blue too'); delete s.dice.SW;
+  s.dice.NE = { size: 4, weapon: 'sword', metal: -1 }; assert.deepEqual(heart(6), [['NW', 'NE'], 2 + 1 + 3 + 2 + 12, 0]); assert.deepEqual(heart(5), [[], 8, 0]);
+  s.dice.NE.metal = 1; assert.deepEqual(heart(5), [['NE'], 8, 3 + 5], 'its 3 is a side that blocks too: 3, and the heart adds 5'); assert.deepEqual(heart(6), [['NW', 'NE'], 20, 3]);
+});
+test('a side that does both pays the number on it, and Gold is every side; the shield can hit the same way', () => {
+  const pays = (weapon, metal, size = 6) => E.facesOf({ size, weapon, metal }).map((f) => [f.sym || '', f.pays || 0]);
+  assert.deepEqual(pays('sword', 0, 4), [['', 0], ['', 0], ['', 0], ['block', 4]]); assert.deepEqual(pays('shield', 1).slice(2), [['', 0], ['atk', 4], ['atk', 5], ['atk', 6]]); assert.deepEqual(pays('sword', 2).map((x) => x[1]), [1, 2, 3, 4, 5, 6]); assert.equal(pays('axe', 0)[5][1], D.WEAPONS.axe.per);
+});
+test('from the first card you can go bigger, better a side, or trade the shield for a second sword and back; special weapons wait for round 7', () => {
+  const s = E.newRun({ seed: 3 }); s.gold = 200; const pool = () => E.cardPool(s, 'dice'); const keys = () => pool().map((c) => c.key).filter((k) => !/grow|talent/.test(k)).sort(); const take = (key, step) => { s.phase = 'card'; s.picks = [{ from: 1 }]; s.offer = { deck: 'dice', cards: [pool().find((c) => c.key === key)] }; assert.ok(E.takeCard(s, 0, step)); };
+  assert.deepEqual(keys(), ['metal:NE', 'metal:NW', 'swap:sword']); for (const k of ['W', 'E', 'N', 'S', 'NW', 'NE']) assert.ok(pool().some((c) => c.key === `grow:${k}`));
+  take('swap:sword', 0); assert.deepEqual(s.dice.NE, { size: 6, weapon: 'sword', metal: -1 }, 'one size bigger, still plain'); assert.deepEqual(keys(), ['metal:NE', 'metal:NW', 'swap:shield'], 'each sword can be bettered');
+  take('metal:NE', 1); assert.equal(s.dice.NE.metal, 1); take('swap:shield', 1); assert.deepEqual(s.dice.NE, { size: 10, weapon: 'shield', metal: 1 }, 'a trade keeps the metal');
+  assert.deepEqual(pool().find((c) => c.kind === 'swap').steps, [{ size: 10 }], 'a die at its biggest can still be traded'); s.dice.NW = { size: 6, weapon: 'tower', metal: 0 }; assert.equal(pool().find((c) => c.kind === 'swap').slot, 'NW', 'with no red weapon, a sword can come back');
+  s.dice.NW = { size: 4, weapon: 'sword', metal: 0 }; s.round = D.RUN.specialAt; assert.deepEqual(pool().filter((c) => c.kind === 'weapon').map((c) => c.id).sort(), ['axe', 'dagger', 'staff', 'tower']); const w = pool().find((x) => x.key === 'weapon:axe'); assert.deepEqual([0, 1, 2].map((i) => E.weaponAfter(s, w, i, 'NW').metal), [0, 1, 2]);
 });
 test('healing with magic is always there: as often as you can pay, never past full, and never when the dice already do it', () => {
   const s = E.newRun({ seed: 1 }); assert.equal(E.mend(s), 0, 'not before the roll'); set(s, { NW: 1, W: 1, N: 2, C: 6, E: 1, S: 2 }); s.magic = 5; s.hp = s.maxHp; assert.equal(E.mend(s), 0, 'not at full health'); assert.equal(s.magic, 5);
@@ -76,7 +90,7 @@ test('gold buys a bigger step, never a second card; a boss pays one card from ea
 });
 test('every monster has art, a trait with words, and a level', () => { for (const m of Object.values(D.MONSTERS)) { assert.ok(D.TRAITS[Object.keys(m.traits)[0]]); assert.ok(m.lv >= 1 && m.lv <= 4); if (m.traits.call) assert.ok(D.MONSTERS[m.helper]); } });
 test('changing weapon keeps the size and metal you had; paying raises the metal, never past Gold', () => {
-  const s = E.newRun({ seed: 9 }); s.dice.NW = { size: 10, weapon: 'sword', metal: 1 }; s.dice.NE = { size: 6, weapon: 'shield', metal: 0 }; s.gold = 200; s.phase = 'card'; s.round = D.RUN.enchantAt;
+  const s = E.newRun({ seed: 9 }); s.dice.NW = { size: 10, weapon: 'sword', metal: 1 }; s.dice.NE = { size: 6, weapon: 'shield', metal: 0 }; s.gold = 200; s.phase = 'card'; s.round = D.RUN.specialAt;
   const c = E.cardPool(s, 'dice').find((x) => x.key === 'weapon:axe'); assert.equal(c.steps.length, 3); s.offer = { deck: 'dice', cards: [c] }; s.picks = [{ from: 1 }];
   assert.equal(E.canTake(s, 0, 2, 'NW'), false); assert.equal(E.canTake(s, 0, 2, 'NE'), true); assert.equal(E.canTake(s, 0, 0, null), false);
   assert.ok(E.takeCard(s, 0, 0, 'NW')); assert.deepEqual(s.dice.NW, { size: 10, weapon: 'axe', metal: 1 }); assert.equal(s.gold, 200);

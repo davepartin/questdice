@@ -27,18 +27,19 @@ export const SYMS = {
   splash: { name: 'Splash', color: '#ff4fb8', how: 'Hurts every other monster.' },
 };
 
-// Weapons. job: what the lane does (atk or block). A Basic weapon (metal -1) is only a red or a blue die. Enchanting puts its symbol on its
+// Weapons. job: what the lane does (atk or block). A Basic weapon (metal -1) is only a red or a blue die. Better metal puts its symbol on its
 // top number (Bronze), its top half (Silver), or every number it has, the top one counting double (Gold). `per` is what one symbol pays.
+// per 0 is a side that does both, for the number on it: the Sword's side also blocks, the Shield's side also hits. Gold is every side, once each.
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const BASIC = -1;
 export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 export const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', temper: 'plain', sym: 'gold', per: 7, art: 'sword', line: 'A plain red die. Every number is Attack.' },
+  sword: { name: 'Sword', job: 'atk', temper: 'plain', sym: 'block', per: 0, art: 'sword', line: 'A plain red die. Every number is Attack.' },
   dagger: { name: 'Dagger', job: 'atk', temper: 'steady', sym: 'pierce', per: 5, art: 'dagger', line: 'Small and sure. Slips past armor.' },
   axe: { name: 'Battle Axe', job: 'atk', temper: 'wild', sym: 'splash', per: 9, art: 'axe', line: 'Miss, or hit like a falling tree.' },
   staff: { name: 'Staff', job: 'atk', temper: 'steady', sym: 'magic', per: 4, art: 'staff', line: 'Feeds your powers.' },
-  shield: { name: 'Shield', job: 'block', temper: 'plain', sym: 'heal', per: 3, art: 'shield', line: 'A plain blue die. Every number is Shields.' },
-  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'atk', per: 7, art: 'tower', line: 'A wall, or nothing. Bashes back.' },
+  shield: { name: 'Shield', job: 'block', temper: 'plain', sym: 'atk', per: 0, art: 'shield', line: 'A plain blue die. Every number is Shields.' },
+  tower: { name: 'Tower Shield', job: 'block', temper: 'wild', sym: 'heal', per: 6, art: 'tower', line: 'A wall, or nothing. You catch your breath behind it.' },
 };
 
 // Talent dice (the bottom corners): a normal die that pays its number in one symbol. Basic, Better and Best give these sizes.
@@ -61,7 +62,8 @@ export const strengthOf = (dice, L) => (dice[L.weapon] ? WEAPONS[dice[L.weapon].
 const ADDS = 'A hand adds its number to the weapon above it.'; const PAYS = 'Pays its number in its symbol, and helps line up three the same.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
 // The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it adds its number to every one that matches,
-// in all four places. Its 5 is blue and adds to a blue weapon; its 6 is red and adds to a red one. By heart level, `plus` more each time.
+// in all four places. Its 5 is blue: it adds to every blue die, and to a red die showing a blue side. Its 6 is red: every red die. Two swords
+// make a 6 worth twice as much, and leave a 5 with nothing to do until something is blue again. By heart level, `plus` more each time.
 export const HEART = [null, { plus: 0 }, { plus: 2 }, { plus: 4 }];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 
@@ -119,7 +121,7 @@ export const RUN = {
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   levelAt: [1, 7, 13, 19], // the round each monster deck opens
   meaner: { from: 6, every: 4, late: 22 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
-  enchantAt: 7,      // before this round a Dice card is only ever a bigger die or a new one
+  specialAt: 7,      // special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
 export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15 };

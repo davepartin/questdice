@@ -17,7 +17,7 @@ export function table(s) {
     for (let v = 1; v <= d.size; v++) {
       const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = f.blank ? 0 : v; t.pay[k][v] = a; let has = 0; const show = (x) => { has |= 1 << AT[x]; };
       if (WHITE.includes(k)) { const x = whiteSym(v); show(x); a[AT[BODY.includes(k) ? x : strengthOf(s.dice, LANES.find((L) => L.hand === k))]] += v; }
-      if (d.weapon && !f.blank) { a[AT[WEAPONS[d.weapon].job]] += v; show(WEAPONS[d.weapon].job); if (f.sym) { a[AT[f.sym]] += f.count * WEAPONS[d.weapon].per; show(f.sym); } }
+      if (d.weapon && !f.blank) { a[AT[WEAPONS[d.weapon].job]] += v; show(WEAPONS[d.weapon].job); if (f.sym) { a[AT[f.sym]] += f.pays; show(f.sym); } }
       if (d.talent && !f.blank) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
       t.has[k][v] = has;
     } }
@@ -122,7 +122,7 @@ export function kit(s) {
 export function cardValue(s, c, step, side, from = kit(s)) {
   const S = c.steps[step]; const t = { ...s, dice: structuredClone(s.dice), powers: structuredClone(s.powers) }; const hurt = 1 - s.hp / s.maxHp; const n = S.n;
   if (c.kind === 'boon') { if (c.id === 'health') return n * (0.13 + hurt * 0.2); if (c.id === 'rest') return Math.min(n, s.maxHp - s.hp) * (0.05 + hurt * 0.2); if (c.id === 'purse') return n * (s.round < 14 ? 0.13 : 0.05); if (c.id === 'well') t.maxMagic += n; else if (c.id === 'heart') t.heart = Math.min(3, t.heart + 1); else t[c.id] += n; }
-  if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.kind === 'talent') t.dice[c.slot] = { size: S.size, talent: c.id };
+  if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.kind === 'swap') t.dice[c.slot] = E.swapAfter(s, c, step); if (c.kind === 'talent') t.dice[c.slot] = { size: S.size, talent: c.id };
   if (c.kind === 'weapon') { const k = c.needsSide ? side : c.slot; t.dice[k] = E.weaponAfter(s, c, step, side); }
   if (c.kind === 'learn') t.powers.push({ id: c.id, lv: S.lv }); if (c.kind === 'level') t.powers.find((p) => p.id === c.id).lv = S.lv;
   return kit(t) - from;

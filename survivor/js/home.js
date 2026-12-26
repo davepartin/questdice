@@ -1,6 +1,6 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
-import { BASICS, SLOTS, SIZES, SYMS, WEAPONS, HERO, ROLLS, BASIC, WEAPON_SIZE, TEMPER_NAME, TEMPER_TEXT, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS } from './data.js';
+import { BASICS, SLOTS, SIZES, SYMS, WEAPONS, HERO, ROLLS, BASIC, WEAPON_SIZE, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS } from './data.js';
 import { VERSION, endOf, facesOf } from './engine.js';
 import { dieEl, faceStrip } from './dice.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
@@ -137,9 +137,10 @@ const HOW = [
     h('div.sums', sum(HERO.weapons.NW, 4, 3), sum(HERO.weapons.NE, 3, 2)), h('p.big', 'A weapon and the hand below it ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'All four are ', h('em', 'the same die.')), faceStrip(demo(SIZES[2]), { slot: 'N' }), h('p.big', 'Where it sits ', h('em', 'decides what it does.')),
     h('div.reads', [[['W', 3], 'Hands', ['Add their number to the weapon above.']], [['N', 3], 'Head and feet', ['Pay their symbol. This is ', amount('magic', 3), '.']],
-      [['C', 3], 'Heart', ['Adds its number to every white die that matches it.']]].map(([[slot, v], name, text]) => h('div', dieEl(demo(SIZES[slot === 'C' ? 1 : 0]), v, { px: px(50), slot }), h('p', h('b', name), text))))],
-  () => ['Weapons', h('p.big', 'You start with ', h('em', 'plain dice.')), [HERO.weapons.NW, HERO.weapons.NE].map((id) => h('div.temper.plain', h('h4', WEAPONS[id].name, h('span', WEAPONS[id].job === 'atk' ? 'Red hits' : 'Blue shields')), faceStrip(demo(WEAPON_SIZE, id)))), h('p.big', 'Dice cards make them ', h('em', 'bigger.')),
-    h('p.big', `From round ${RUN.enchantAt} you can `, h('em', 'enchant'), ' them, or find special ones.'), h('div.temper', h('h4', WEAPONS.axe.name, h('span', TEMPER_NAME[WEAPONS.axe.temper])), faceStrip(demo(SIZES[2], 'axe', 1)), h('p', TEMPER_TEXT[WEAPONS.axe.temper]))],
+      [['C', 3], 'Heart', ['Adds its number to every die that matches. ', h('b.in.s-block', '5'), ' is defense, ', h('b.in.s-atk', '6'), ' is attack.']]].map(([[slot, v], name, text]) => h('div', dieEl(demo(SIZES[slot === 'C' ? 1 : 0]), v, { px: px(50), slot }), h('p', h('b', name), text))))],
+  () => ['Weapons', h('p.big', 'You start with ', h('em', 'plain dice.')), [HERO.weapons.NW, HERO.weapons.NE].map((id) => h('div.temper.plain', h('h4', WEAPONS[id].name, h('span', WEAPONS[id].job === 'atk' ? 'Red hits' : 'Blue shields')), faceStrip(demo(WEAPON_SIZE, id)))), h('p.big', 'Then Dice cards let you ', h('em', 'choose:')),
+    h('div.reads.tight', [[[demo(SIZES[2], HERO.weapons.NW), 8], 'Go bigger', 'Hands and dice can all grow.'], [[demo(SIZES[1], HERO.weapons.NW), 6], 'Two Swords', ['Trade a Shield. ', h('b.in.s-atk', '6'), ' helps both.']], [[demo(WEAPON_SIZE, HERO.weapons.NW, 0), 4], 'A side of both', ['Hits and blocks. ', h('b.in.s-block', '5'), ' or ', h('b.in.s-atk', '6'), ' helps.']]].map(([[die, v], name, text]) => h('div', dieEl(die, v, { px: px(44), slot: 'NW' }), h('p', h('b', name), text)))),
+    h('p.note', `Special weapons turn up from round ${RUN.specialAt}.`)],
   () => ['Seven symbols', h('ul.syms', Object.keys(SYMS).map((k) => h('li', icon(k), h('b', { class: `s-${k}` }, SYMS[k].name), SYM_LINE[k])))],
   () => ['Magic', h('p.big', h('em', `${HERO.spring} magic`), ' comes back every turn. White 3s and 7s find more.'), h('p.big', 'Two powers are ', h('em', 'always yours:')), h('div.reads', [[h('span.hm-base.mend', `+${BASICS.mend.heal}`, icon('heal')), BASICS.mend.name, 'Magic into health, as often as you can pay.', BASICS.mend.cost], [h('span.hm-base.heart', icon('heart'), '±1'), BASICS.heart.name, 'Your heart die, one up or one down. Once a turn.', BASICS.heart.cost]].map(([pic, name, text, cost]) => h('div', pic, h('p', h('b', name, ' ', amount('magic', cost)), text)))), h('p.big', 'Cards teach you ', h('em', 'more.'))],
   () => { const steps = Object.keys(STRAIGHT).map(Number); const n = steps[0];

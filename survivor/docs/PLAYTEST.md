@@ -164,3 +164,21 @@ Smaller weapons make the Knight weaker at first and the shield makes the start s
 | Careless Knights gone by round 5 | 1.3% | 0% |
 
 The start is gentler on a new player, a monster hardly ever falls to one blow, and good play still goes much further.
+
+## Heart 5 is defense, heart 6 is attack
+
+Dave: "Heart 5 helps defense dice and heart 6 helps attack dice. Work this out. Clean and fun. You can upgrade size of hands or dice or switch to 2 swords or we can make one side a defense on a dice."
+
+The colour of the die decides: a 5 adds to every blue die, a 6 to every red one. White hands are left out on purpose. With four white dice, a 1, 2, 3 or 4 on the heart matches one of them on average, so each is worth about its own number, and a 5 or 6 that helps one weapon is worth exactly its own number. Counting the hands too would have made 5 and 6 worth twice as much as anything else on the die.
+
+Three directions come with it, from the first Dice card: bigger, a trade for a second sword (and back), or a side that does both. The old gold on the sword and healing on the shield made way for that side, so there is no extra thing to learn; the Tower Shield heals instead of hitting.
+
+| Computer Knight | Before | Now |
+|---|---|---|
+| Ordinary (early, middle, late, average) | 12 / 21 / 26, 19.8 (130 runs) | 12 / 22 / 27, 20.9 and 11 / 21 / 27, 20.0 (130 runs each) |
+| Ordinary, starting with two swords | | 17 / 22 / 28, 22.7 (130 runs) |
+| Careful | 17 / 26 / 45, 28.5 (45 runs) | 17 / 25 / 52, 29.3 (50 runs) |
+| Careless | 8 / 11 / 14, 11.3 (120 runs) | 8 / 11 / 14, 11.1 (120 runs) |
+| Monsters felled from full health in one turn | 2% | 2 to 3%, with two swords 5% |
+
+Two swords come out about two rounds ahead for this player when it has them from the start. Taken blind as a card, the trade is worth about one round less than the average card (give or take 0.8). So it is a style, not the answer. The longest ordinary run was 69 rounds; every run ended. The careless figure was measured just before Gold's top number stopped counting twice, which moved the ordinary average by half a round.

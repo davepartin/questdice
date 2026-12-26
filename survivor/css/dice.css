@@ -60,3 +60,5 @@
 .q-face.q-up .q-tile { stroke: var(--good); stroke-width: 3.2; } .q-face .q-plus circle { fill: var(--good); stroke: #08120c; stroke-width: 1.4; } .q-face .q-plus path { stroke: #04210f; stroke-width: 2.4; fill: none; stroke-linecap: round; }
 .q-face.q-down .q-tile { stroke: var(--bad); stroke-width: 1.8; stroke-dasharray: 4 3; } .q-face .q-ghost { --ink: #a58c98; } .q-face .q-strike { stroke: var(--bad); stroke-width: 2; stroke-linecap: round; } .q-face.q-down .q-scar { display: none; }
 .q-face.q-other .q-tile { stroke: #fff; stroke-width: 3; }
+/* A side that hits and blocks: its lower half in the other colour */
+.q-half { stroke: rgba(8, 5, 10, .75); stroke-width: 1.4; } .q-half.c-block { fill: #2458a8; } .q-half.c-atk { fill: #a11a27; }

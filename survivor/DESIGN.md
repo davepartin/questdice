@@ -13,20 +13,23 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 
 ## The dice rule
 
-**Every die is a normal die, 1 up to its size, and everyone starts plain.** Four white dice (d4), a red **Basic Sword** (d4, every number is Attack), a blue **Basic Shield** (d4, every number is Shields) and the heart (d6). Nothing is blank and nothing carries an extra. Dice cards make a die bigger or add a talent die. Enchanting and special weapons wait until round 7 (`RUN.enchantAt`), when the first idea has settled.
+**Every die is a normal die, 1 up to its size, and everyone starts plain.** Four white dice (d4), a red **Basic Sword** (d4, every number is Attack), a blue **Basic Shield** (d4, every number is Shields) and the heart (d6). Nothing is blank and nothing carries an extra. 
+
+**Dice cards then offer a direction, from the first one:** go bigger (any die, hands too), **trade** (the Shield for a second Sword, or back again; the new weapon is a size bigger and keeps its metal), or **better a side** so that it does both. Talent dice fill the bottom corners. Special weapons wait until round 7 (`RUN.specialAt`), when the first ideas have settled.
 
 - **The white dice are the same die in all four places.** A big number with its symbol under it, round and round as the die grows: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce. Where it sits decides what it does:
   - **A hand adds its number to the weapon above it**, in that weapon's colour, shown as a tag on the seam ("+3" and the red star). Put a red weapon on the right and that hand adds Attack too. Its own symbol pays only when the heart matches it.
   - **Head and feet pay their number in their symbol.** They are also what lines up three the same.
-- **Heart:** pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it **adds its number to every one that matches**, hands included. A 5 adds to a blue weapon and a 6 to a red one.
-- **Enchanting** puts a symbol on a weapon's numbers: Bronze the top one, Silver the top half, Gold every number (the top one twice).
+- **Heart:** pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice, and it **adds its number to every one that matches**, hands included. **A 5 is defense: it adds to every blue die. A 6 is attack: it adds to every red die.** The colour of the die is what counts, so hands (white) are not helped by either, while a Guard Die or a Battle Die is. At the start every number on the heart is worth its own number on average. Two swords make a 6 pay 12 and leave a 5 with nothing; a side that does both, a Guard Die or the Shield gives the 5 something to help again.
+- **A side that does both** is painted half red and half blue. On a Sword it also blocks, on a Shield it also hits, for the number on it, and the heart's 5 and 6 both help it. Bronze is the top side, Silver the top half, Gold every side.
+- **Special weapons' symbols** climb with the metal the same way, except that Gold's top number counts twice.
 - **Special weapons** give up some numbers for a stronger symbol. The missing ones are the same at every size and add up to 6. Bigger dice keep every number they had. The first special weapon taken arrives in Bronze.
 
 | Temper | Never has | Feels like | Weapons |
 |---|---|---|---|
-| Plain | nothing missing | always does something | Sword (Gold), Shield (Heal); all Talent dice |
+| Plain | nothing missing | always does something | Sword (also blocks), Shield (also hits); all Talent dice |
 | Steady | 6 | nearly always does something | Dagger (Pierce), Staff (Magic) |
-| Wild | 1, 2, 3 | misses, or hits big | Battle Axe (Splash), Tower Shield (Attack) |
+| Wild | 1, 2, 3 | misses, or hits big | Battle Axe (Splash), Tower Shield (Heal) |
 
 - **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more.
 - **Two powers are always yours**, as in the original. They take no card and no place, and each costs 2 magic. **Heal** gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.

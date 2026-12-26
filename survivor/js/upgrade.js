@@ -2,7 +2,7 @@
 //   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, TEMPER_NAME, TEMPER_TEXT, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS } from './data.js';
 import * as E from './engine.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
@@ -23,6 +23,7 @@ function powerDoes(id, lv) {
   if (pay.reroll) out.push(h('span.amt.up-plain', `+${pay.reroll}`, icon('reroll'), h('small', pay.reroll > 1 ? 'free rerolls' : 'free reroll')));
   return out;
 }
+const heartDie = (n) => h('b', { class: `s-${HEART_SYM[n]}` }, String(n));
 const symbolOn = (metal) => ['on its top number', 'on its top half', 'on every number'][metal];
 const dieLine = (d) => (d.weapon ? [icon(WEAPONS[d.weapon].job), ` ${WEAPONS[d.weapon].temper === 'plain' ? '' : `${TEMPER_NAME[WEAPONS[d.weapon].temper]} `}d${d.size}`] : [`d${d.size}`]);
 
@@ -31,6 +32,7 @@ function diceOf(run, c, step, side) {
   const S = c.steps[step]; const now = c.slot ? run.dice[c.slot] : null;
   if (c.kind === 'grow') return { before: now, after: { ...now, size: S.size } };
   if (c.kind === 'metal') return { before: now, after: { ...now, metal: S.metal } };
+  if (c.kind === 'swap') return { before: now, after: E.swapAfter(run, c, step) };
   if (c.kind === 'talent') return { after: { size: S.size, talent: c.id } };
   if (c.kind === 'weapon') return { after: E.weaponAfter(run, c, step, c.needsSide ? side || likely(run, c, step) : null) }; // null: that hand is already too fine for this size
   return {};
@@ -54,6 +56,17 @@ function say(run, c, step, side) {
         BODY_HOW[c.slot] ? how(BODY_HOW[c.slot]) : null],
       base: strip(),
     };
+  }
+  if (c.kind === 'swap') {
+    const W = WEAPONS[c.id]; const other = run.dice[HANDS.find((k) => k !== c.slot)]; const two = WEAPONS[other.weapon].job === W.job;
+    return { art: [`s${c.id}${after.size}`, () => h('div.up-grow', dieEl(before, null, { px: 38, slot: c.slot }), h('i', '›'), dieEl(after, null, { px: 62, slot: c.slot }))], kick: `Trade your ${WEAPONS[before.weapon].name}`, name: two && other.weapon === c.id ? `Second ${W.name}` : W.name,
+      lines: [h('p.up-change', h('b', icon(WEAPONS[before.weapon].job), ` d${before.size}`), ' › ', h('b.new', icon(W.job), ` d${after.size}`)), h('p', ['A heart ', heartDie(W.job === 'atk' ? 6 : 5), two ? ' helps both.' : ' helps it.'])],
+      base: h('div.up-strip', faceStrip(after, { slot: c.slot }), h('b', `d${after.size}`)) };
+  }
+  if (c.kind === 'metal' && !WEAPONS[c.id].per) { // a side that does both
+    const W = WEAPONS[c.id]; const F = E.facesOf(after); const on = F.filter((f) => f.sym).map((f) => f.n); const top = on.at(-1);
+    return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: W.sym === 'block' ? 'A side that blocks too' : 'A side that hits too', name: W.name,
+      lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), h('p', on.length === 1 ? [`Its ${top} pays `, amount(W.job, top), ' and ', amount(W.sym, top)] : on.length < F.length ? `${andList(on)} pay both` : 'Every side pays both'), how(`A heart ${W.sym === 'block' ? 5 : 6} helps it too.`)], base: strip() };
   }
   if (c.kind === 'metal') {
     const W = WEAPONS[c.id];
