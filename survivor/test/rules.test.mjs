@@ -155,3 +155,9 @@ test('a double kill fills your magic, scores extra, and shows before you lock in
 });
 test('a run saved before double kills were counted can still have one', () => { const s = armed(5); delete s.stats.multis; const f = s.foes[0]; Object.assign(f, { hp: 1, traits: {}, roll: 1 }); s.foes.push({ ...structuredClone(f), uid: 901 }); s.target = f.uid; s.mods = {}; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1 }); s.mods = { splash: 5 }; E.lockIn(s); assert.equal(s.stats.multis, 1); });
 test('the one-file game for playtesters is up to date (if not: node survivor/tools/pack.mjs)', async () => { const { readFileSync } = await import('node:fs'); const { pack } = await import('../tools/pack.mjs'); assert.ok(readFileSync(new URL('../playtest/questdice-playtest.js', import.meta.url), 'utf8') === pack()); });
+test('a card that says every turn begins with the turn you take it', () => {
+  for (const [id, seen] of [['quick', (s) => s.freeLeft], ['spring', (s) => s.magic]]) { const s = armed(9); s.magic = 5; s.phase = 'card'; s.picks = [{ from: 0, foe: 'wolf', each: false }]; const c = E.cardPool(s, 'hero').find((x) => x.id === id); s.offer = { deck: 'hero', cards: [c] }; const was = seen(s); assert.ok(E.takeCard(s, 0, 0)); assert.equal(seen(s), was + c.steps[0].n, id); }
+});
+test('the game does not aim for you at a monster that attack passes through', () => {
+  const s = armed(4); const f = s.foes[0]; Object.assign(f, { hp: 60, maxHp: 60, traits: { fade: 1 }, faded: false }); s.foes.push({ ...structuredClone(f), uid: 950, traits: {}, hp: 90, maxHp: 90 }); s.target = f.uid; s.clock = 9; set(s, { NW: 1, W: 1, NE: 1, E: 1, N: 1, S: 1, C: 1 }); E.lockIn(s); assert.ok(s.foes.find((x) => x.uid === f.uid).faded); assert.equal(s.target, 950); assert.ok(E.setTarget(s, f.uid), 'you may still choose it');
+});

@@ -311,3 +311,23 @@ Dave: "knowing the monsters were going to attack hard, then defense this round i
 ## Double kills
 
 Less than one a run (14 in 45 runs), with magic a little over half full at the time. Filling it makes an ordinary run a little longer: 22.9 before and 23.9 after on one set of 90 games, 22.9 and 23.1 on another. The limit on a middle run in `test/balance.test.mjs` was 23, which is where a middle run is, so it is now 26.
+
+## Four players, two runs each
+
+Four computer testers played by hand: a first-timer, a game designer, a puzzle lover and one on the real phone screen. They fell in rounds 14 and 23, or stopped still standing (rounds 13, 14, 25, 30, 30 and 40).
+
+**All or most of them said:** the joy is in straights, turning the heart one step, and turns where you must block or kill. Rounds 10 to 20 have a sleepy stretch, one monster at a time. Magic is nearly always full early, so rerolls need no thought. From about round 20 the cards go stale: 56% of dice cards then swap out something you have, and in 22% of those picks all three do (45 runs), with no way to say no.
+
+**Repaired:** a monster's card closed as the finger that opened it lifted; Lock in shrank and slid away after the last reroll; the game aimed for you at a monster attack passes through; "×2" beside a slam that was already doubled; the first straight's tip came late and covered the cheer; the web hid the number under it; "My dice" broke onto two lines; Quick Hands and Magic Spring, which say every turn, began a turn late.
+
+**Tried in a copy, not in the game** (60 to 65 runs each, give or take 0.5 to 0.8, or 1.1 for the gold; sleepy = one monster and over 70% health, rounds 10 to 19):
+
+| Change | Round | Turns | Sleepy turns |
+|---|---|---|---|
+| As it is | 22.7 and 22.4 | 45 | 42% and 36% |
+| Half of leftover damage hits the next monster | 23.2 and 24.3 | 46 to 48 | 48% and 42% |
+| All of it does | 24.8 | 49 | 50% |
+| Clear the table from round 8 on, and two come | 20.4 | 38 | 11% |
+| Two come, and all leftover damage carries over | 21.8 and 21.2 | 40 | 14% and 11% |
+| Magic past the top becomes gold | 26.8, with some very long runs | 53 | 49% |
+| 1 magic back each turn, not 3 (full in rounds 1 to 5: 32%, not 54%) | 18.1 | | |

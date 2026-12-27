@@ -27,7 +27,7 @@
 .bt-foe .hit { position: relative; flex: none; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 58px; height: 36px; padding: 0 10px 0 7px; border-radius: 11px; background: linear-gradient(#d32a35, #8f0f1c); box-shadow: 0 0 0 2px #2a0509, inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 10px rgba(0, 0, 0, .6); color: #fff; font: 400 25px/1 var(--num); transition: opacity .15s, background .2s; }
 .bt-foe .hit::after { content: ''; position: absolute; bottom: -7px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-bottom-width: 0; border-top-color: #8f0f1c; }
 .bt-foe .hit b { font-weight: 400; } .bt-foe .hit .ico { width: 17px; height: 17px; color: rgba(255, 255, 255, .85); } .bt-foe .hit .ic { display: flex; font-style: normal; }
-.bt-foe .hit u { position: absolute; right: -14px; top: -4px; padding: 2px 5px; border-radius: 8px; background: #ffd45e; color: #3a1500; font: 400 14px/1.1 var(--num); text-decoration: none; }
+.bt-foe .hit.slam { outline: 3px solid #ffd45e; outline-offset: 1px; } /* the number is already doubled */
 .bt-foe .hit.prc { background: linear-gradient(#f0812a, #a53f06); } .bt-foe .hit.prc::after { border-top-color: #a53f06; }
 .bt-foe .hit.held { background: linear-gradient(#3f7fd0, #1c447f); } .bt-foe .hit.held::after { border-top-color: #1c447f; }
 .bt-foe .hit.off { background: #2a2c3a; color: #9a9eb4; text-decoration: line-through; text-decoration-thickness: 3px; box-shadow: 0 0 0 2px #0c0d14; opacity: .85; } .bt-foe .hit.off::after { border-top-color: #2a2c3a; } .bt-foe .hit.off u { display: none; }
@@ -186,3 +186,4 @@
 .bt-banner.row b { font-size: 32px; } .bt-banner.row span { color: #ff8d86; font-size: 19px; } .bt-banner.r6 b { font-size: 35px; } .bt-banner.r7 b { font-size: 39px; } .bt-banner.r8 b { font-size: 43px; } .bt-banner.r9 b { font-size: 50px; color: #fff; text-shadow: 0 0 22px #ffc62e, 0 2px 8px #000; } .bt-float.big { font-size: 46px; }
 .bt-grid > .bt-chain { inset: 0; width: 100%; height: 100%; z-index: 1; } .bt-grid > .bt-halo { inset: 0; z-index: 1; } .bt-grid .bt-cell > .die { z-index: 2; } /* flat dice lie in the grid itself, so the light goes in there with them */
 .bt-banner.multi span { color: #d9b3ff; }
+.bt-mark .web { -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent 27%, #000 46%); mask-image: radial-gradient(circle at 50% 46%, transparent 27%, #000 46%); } /* the number under a web must still be read */

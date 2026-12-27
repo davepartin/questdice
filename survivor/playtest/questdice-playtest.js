@@ -330,7 +330,7 @@ const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.tr
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
 const hitOf = (s, f) => (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1);
 const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
-function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); if (!pool.some((f) => f.uid === s.target)) s.target = pool.length ? [...pool].sort((a, b) => a.hp - b.hp)[0].uid : null; }
+function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = pool.length ? [...pool].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || a.hp - b.hp)[0].uid : null; } // never left on one that attack passes through this turn, if there is another
 function setTarget(s, uid) { const f = s.foes.find((x) => x.uid === uid && x.hp > 0); const g = mustHit(s); if (!f || (g.length && !g.includes(f))) return false; s.target = uid; return true; }
 
 const springOf = (s) => HERO.spring + s.spring; // magic that comes back every turn
@@ -546,7 +546,7 @@ function takeCard(s, i, step = 0, side = null) {
     s.boons[c.id] = (s.boons[c.id] || 0) + 1; const n = S.n;
     if (c.id === 'health') { s.maxHp += n; s.hp += n; } if (c.id === 'rest') s.hp = Math.min(s.maxHp, s.hp + n);
     if (c.id === 'well') { s.maxMagic += n; s.magic += n; } if (c.id === 'heart') s.heart = Math.min(3, s.heart + 1);
-    if (['spring', 'edge', 'skin', 'purse', 'quick'].includes(c.id)) s[c.id] += n;
+    if (['spring', 'edge', 'skin', 'purse', 'quick'].includes(c.id)) s[c.id] += n; if (c.id === 'quick') s.freeLeft += n; if (c.id === 'spring') s.magic = Math.min(s.maxMagic, s.magic + n); // 'every turn' begins with this one
   }
   const p = s.picks.shift(); if (p.each) for (const q of s.picks) if (q.from === p.from) q.gone = [...(q.gone || p.gone || []), s.offer.deck];
   s.taken.push({ round: s.round, key: c.key, step }); s.stats.upgrades += 1; s.offer = null;

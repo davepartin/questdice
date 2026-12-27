@@ -5,9 +5,9 @@
 .upgrade .amt { display: inline-flex; align-items: center; gap: .1em; font-family: var(--num); white-space: nowrap; }
 
 /* what you have, and what is waiting */
-.up-hud { display: flex; align-items: center; gap: 12px; height: 44px; }
-.up-stat { display: inline-flex; align-items: center; gap: 5px; font: 400 17px/1 var(--num); } .up-stat b { font-weight: 400; color: var(--text); }
-.up-peek { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(#262e4a, #171c30); font-weight: 700 !important; }
+.up-hud { display: flex; align-items: center; gap: 9px; height: 44px; }
+.up-stat { display: inline-flex; align-items: center; gap: 4px; font: 400 17px/1 var(--num); } .up-stat b { font-weight: 400; color: var(--text); }
+.up-peek { white-space: nowrap; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 11px 0 9px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(#262e4a, #171c30); font-weight: 700 !important; }
 .up-nine { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; } .up-nine i { height: 6px; border-radius: 1.5px; background: var(--gold); } .up-nine i:nth-child(5) { background: #ff4d68; }
 .up-foes { display: flex; align-items: center; gap: 13px; height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: rgba(8, 10, 20, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 .up-foes[hidden] { display: none; }

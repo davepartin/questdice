@@ -37,7 +37,8 @@ export const powerArt = (id) => `${A}cards/magic/${POWERS[id].art}.webp`;
 export const bgArt = (name) => `${A}bg/${name}.webp`;
 
 // sheet(root, content | (close) => content) -> close(). Slides up; tapping outside closes it.
-export function sheet(root, make, { onclose } = {}) { const back = h('div.sheet-back', { onclick: (e) => { if (e.target === back) close(); } }); const close = () => { if (!back.isConnected) return; back.remove(); onclose?.(); }; back.append(h('div.sheet', typeof make === 'function' ? make(close) : make)); root.append(back); return close; }
+// Only a touch that began on the dark part closes a card, not the finger that held a monster to open it
+export function sheet(root, make, { onclose } = {}) { let began = false; const back = h('div.sheet-back', { onpointerdown: (e) => { began = e.target === back; }, onclick: (e) => { if (e.target === back && began) close(); } }); const close = () => { if (!back.isConnected) return; back.remove(); onclose?.(); }; back.append(h('div.sheet', typeof make === 'function' ? make(close) : make)); root.append(back); return close; }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The game's own synthesised sounds: play('dieHit', ...). Names are the keys of sfx in js/audio.js; an unknown name is simply silent.
 export const play = (name, ...args) => { try { sfx[name]?.(...args); } catch { /* sound never stops the game */ } };

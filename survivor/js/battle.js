@@ -107,8 +107,8 @@ export function mountBattle(root, ctx) {
   // ---------------------------------------------------------------- the monsters
   const footing = { 1: 0.86, 2: 0.92, 3: 1, 4: 1.1 }; // bigger monsters stand bigger
   function makeCard(f) {
-    const c = { uid: f.uid, id: f.id, hit: h('b'), hitIcon: h('i.ic'), twice: h('u', '×2'), fill: h('i.fill'), loss: h('i.loss'), hp: h('b'), marks: h('span.marks'), name: h('span.nm'), img: h('img', { src: foeArt(f.id), alt: '', draggable: 'false' }) };
-    c.badge = h('span.hit', c.hitIcon, c.hit, c.twice); c.stand = h('span.stand', { style: { '--big': (footing[f.lv] || 1) * (f.helper ? 0.8 : 1) } }, h('i.spot'), c.img); c.life = h('span.life', c.fill, c.loss, c.hp);
+    const c = { uid: f.uid, id: f.id, hit: h('b'), hitIcon: h('i.ic'), fill: h('i.fill'), loss: h('i.loss'), hp: h('b'), marks: h('span.marks'), name: h('span.nm'), img: h('img', { src: foeArt(f.id), alt: '', draggable: 'false' }) };
+    c.badge = h('span.hit', c.hitIcon, c.hit); c.stand = h('span.stand', { style: { '--big': (footing[f.lv] || 1) * (f.helper ? 0.8 : 1) } }, h('i.spot'), c.img); c.life = h('span.life', c.fill, c.loss, c.hp);
     c.el = h('button.bt-foe', { type: 'button' }, c.badge, c.stand, c.marks, c.life, c.name); press(c.el, () => tapFoe(f.uid), () => !busy && foeSheet(f.uid)); return c;
   }
   function syncFoes(list, { stride = null } = {}) {
@@ -121,7 +121,7 @@ export function mountBattle(root, ctx) {
   function markList(f) {
     const T = f.traits; const out = []; const add = (id, text, hot) => out.push({ id, text, hot });
     for (const id of Object.keys(T)) {
-      if (id === 'slam') add(id, f.slamIn === 1 ? 'now' : `in ${f.slamIn - 1}`, f.slamIn === 1); else if (id === 'call') add(id, f.callIn === 1 ? 'now' : `in ${f.callIn - 1}`, f.callIn === 1);
+      if (id === 'slam') add(id, f.slamIn === 1 ? 'Slam!' : `in ${f.slamIn - 1}`, f.slamIn === 1); else if (id === 'call') add(id, f.callIn === 1 ? 'now' : `in ${f.callIn - 1}`, f.callIn === 1);
       else if (id === 'bounty') { if (f.bountyLeft > 0) add(id, `${f.bountyLeft} left`, f.bountyLeft === 1); } else if (id === 'fade') add(id, f.faded ? 'now' : '', f.faded);
       else if (id === 'howl' || id === 'rage' || id === 'regrow') add(id, `+${T[id]}`); else if (id === 'thief' || id === 'drain') add(id, `−${T[id]}`); else add(id, id === 'armour' || id === 'thorns' ? String(T[id]) : '');
     }
@@ -133,9 +133,8 @@ export function mountBattle(root, ctx) {
       const c = cards.get(f.uid); if (!c) continue; const left = plan ? plan.pv.foes[f.uid] : f.hp; const blow = plan?.blows.get(f.uid); const falling = falls.includes(f.uid);
       const n = blow ? blow.n : E.hitOf(V, f); const held = !!blow && blow.hurt === 0;
       if (c.shown !== n) { if (c.shown != null && !c.badge.classList.contains('spent')) pop(c.badge); c.shown = n; c.hit.textContent = n; }
-      c.badge.className = `hit${f.traits.pierce ? ' prc' : ''}${held && !falling ? ' held' : ''}${falling && !blow ? ' off' : ''}${c.badge.classList.contains('spent') ? ' spent' : ''}${c.el.classList.contains('down') ? ' gone' : ''}`;
+      c.badge.className = `hit${f.slamIn === 1 && !falling ? ' slam' : ''}${f.traits.pierce ? ' prc' : ''}${held && !falling ? ' held' : ''}${falling && !blow ? ' off' : ''}${c.badge.classList.contains('spent') ? ' spent' : ''}${c.el.classList.contains('down') ? ' gone' : ''}`;
       const ic = held && !falling ? 'block' : f.traits.pierce ? 'pierce' : 'atk'; if (c.ic !== ic) { c.ic = ic; c.hitIcon.replaceChildren(icon(ic)); }
-      c.twice.hidden = f.slamIn !== 1;
       const pc = (v) => `${Math.max(0, Math.min(100, (v / f.maxHp) * 100))}%`; c.fill.style.width = pc(left); c.loss.style.left = pc(left); c.loss.style.width = pc(f.hp - left);
       c.hp.replaceChildren(...(falling ? [icon('skull'), ' Falls'] : left !== f.hp ? [`${f.hp}`, h('s', '→'), h('em', `${left}`)] : [`${f.hp}`]));
       const key = JSON.stringify(markList(f)); if (c.key !== key) { c.key = key; c.marks.replaceChildren(...markList(f).map((m) => h(`span.mk${m.hot ? '.hot' : ''}`, mark(m.id), m.text ? h('b', m.text) : null))); }
@@ -192,7 +191,7 @@ export function mountBattle(root, ctx) {
     await rest(560 + more * 60); if (gone()) return false; chain.replaceChildren(); chain.getAnimations().forEach((a) => a.cancel()); halo.replaceChildren(); sparks.replaceChildren(); return true;
   }
   // after a throw, or a turn of the heart: is there a straight that was not there before, or a longer one?
-  function cheer(then) { const row = rowOf(); const was = rowWas; rowWas = row?.length || 0; festive = false; if (row && row.length > was) parade(row).then((ok) => { if (ok && !dead) then?.(); }); else then?.(); }
+  function cheer(then) { const row = rowOf(); const was = rowWas; rowWas = row?.length || 0; festive = false; if (row && row.length > was) parade(row).then((ok) => { const id = show; if (ok && !dead && then) later(520, () => { if (id === show) then(); }); }); else then?.(); }
   // The lines of a three-of-a-kind, across or down, straight through its dice: the original's, so you can see what belongs together
   function drawWires(list) {
     const key = `${px}|${list.map((x) => x.sym + x.slots.join('')).join()}`; if (wires.dataset.is === key) return; wires.dataset.is = key; const gap = parseFloat(getComputedStyle(grid).columnGap) || 7; const size = px * 3 + gap * 2; wires.setAttribute('viewBox', `0 0 ${size} ${size}`);
@@ -422,7 +421,7 @@ export function mountBattle(root, ctx) {
     };
     open((close) => [h('h2', i.name), h('p', `Costs ${i.cost} magic, once a turn.`), i.ok ? null : h('p.warn', `${i.why}.`), now ? h('div.ways', way(-1, close), way(1, close)) : h('div.strip', faceStrip(die, { slot: 'C' })), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
-  function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name), h('p.sum', `Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.querySelectorAll('.bt-power')[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function powerSheet(id) { const i = E.powerInfo(run, id); open((close) => [h('div.head', h('i.art', { style: { backgroundImage: `url(${powerArt(id)})` } }), h('div', h('h2', i.name.replace(/ (\d)$/, '\u00a0$1')), h('p.sum', `Costs ${i.cost} magic, once a turn.`))), h('p.does', payEls(i, true)), h('p', POWERS[id].how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapPower(id, powers.querySelectorAll('.bt-power')[run.powers.findIndex((p) => p.id === id)], true); } }, 'Use it') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   const WHY = { triple: 'Three the same', straight: 'Straight', power: 'Powers', heart: 'Heart' };
   function totalsSheet() {
     if (busy || !plan) return; const T = plan.T; const rows = TOTALS.filter((k) => T[k]).map((k) => { const by = new Map(); for (const x of T.from) if (x.sym === k) { const w = x.why === 'heart' ? 'Heart' : x.slot ? (ROLE[x.slot] === 'weapon' || ROLE[x.slot] === 'talent' ? dieName(run.dice[x.slot], x.slot) : SLOT_NAME[x.slot]) : WHY[x.why] || x.why; by.set(w, (by.get(w) || 0) + x.n); } return h('li', h('i', amount(k, T[k])), h('div', h('b', SYMS[k].name), h('p', [...by].map(([w, n]) => `${w} ${n}`).join(', ')))); });
@@ -445,8 +444,8 @@ export function mountBattle(root, ctx) {
     const seen = prefs.tips || []; const wide = [...new Set(T.from.filter((x) => x.sym === 'splash' && x.slot).map((x) => x.slot))]; const row = T.combos.find((x) => x.kind === 'straight'); const same = T.combos.find((x) => x.kind === 'triple'); const total = (sym) => WHITE.reduce((a, k) => a + (whiteSym(B[k]) === sym ? B[k] : 0), 0);
     const about = (f) => Object.keys(f.traits).find((id) => !seen.includes(`foe-${id}`)); const why = (f) => { const [id, n] = Object.entries(f.traits)[0] || []; return id ? [`${TRAITS[id].text(n)} `, h('em', TRAITS[id].aim)] : 'A plain fighter.'; }; const crowd = [...new Map(run.foes.map((f) => [f.id, f])).values()].slice(0, 3); const fresh = run.foes.find(about); const news = fresh && about(fresh);
     const tip = [
-      { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Put up your fists', say: ['No weapon yet, so your hands punch: ', h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Tap up to ${ROLLS.most} dice to roll them again.`] },
       { id: `run${row?.length}`, when: !!row, at: row?.slots, name: `${row?.length} in a row!`, say: [`Numbers in a row, anywhere on the board, are extra Attack. ${STRAIGHT[row?.length + 1] ? 'The more the better:' : 'It gets no better than this:'}`], more: () => ladder(row.length) },
+      { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Put up your fists', say: ['No weapon yet, so your hands punch: ', h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Tap up to ${ROLLS.most} dice to roll them again.`] },
       { id: 'same', when: !!same, at: same?.slots, name: `Three ${same?.of}s!`, say: ['Three the same across is ', amount('atk', TRIPLE), ' more. Three down is ', amount('block', TRIPLE), ' more.'] },
       { id: 'white', when: true, at: WHITE, name: 'Every white die pays', say: ['A 1 is 1 health, a 2 is 2 pierce, a 3 is 3 magic and a 4 is 4 gold. This roll: ', ['heal', 'pierce', 'magic', 'gold'].filter(total).map((sym, i) => [i ? ', ' : '', amount(sym, total(sym))]), '.'] },
       { id: 'turn', when: run.basics.includes('heart'), at: [base('heart'), 'C'], name: `New: ${BASICS.heart.name}`, say: ['For ', amount('magic', BASICS.heart.cost), ', move your heart one up or one down, and light up different dice.'] },
@@ -458,7 +457,7 @@ export function mountBattle(root, ctx) {
       { id: `foe-${news}`, when: !!news, at: fresh ? [cards.get(fresh.uid).el] : [], name: fresh?.name, say: news ? [`${TRAITS[news].text(fresh.traits[news])} `, h('em', TRAITS[news].aim)] : '' },
       { id: 'three', when: !!line && run.freeLeft > 0, at: line?.l, name: 'So close', say: [`Two ${twin}s in a line. Three the same is `, amount(line?.across ? 'atk' : 'block', TRIPLE), ' more.'] },
     ].find((t) => t.when && !seen.includes(t.id)); if (!tip) return; tipTurn = run.turn; const top = typeof tip.at[0] !== 'string' && stage.contains(tip.at[0]); // about the monsters: the words go just under them, over the dice
-    const S = screen.getBoundingClientRect(); const rect = (k) => { const r = (typeof k === 'string' ? cells[k].el : k).getBoundingClientRect(); return [r.left - S.left, r.top - S.top, r.right - S.left, r.bottom - S.top]; }; const o = 4; const r = 14; const low = top ? rect(stage)[3] : Math.max(...SLOTS.map((k) => rect(k)[3])); const high = rect('N')[1];
+    const S = screen.getBoundingClientRect(); const rect = (k) => { const el = typeof k === 'string' ? cells[k].el : k; const all = [el, el.querySelector?.('.hit')].filter(Boolean).map((x) => x.getBoundingClientRect()); const m = (how, side) => Math[how](...all.map((x) => x[side])); return [m('min', 'left') - S.left, m('min', 'top') - S.top, m('max', 'right') - S.left, m('max', 'bottom') - S.top]; }; const o = 4; const r = 14; const low = top ? rect(stage)[3] : Math.max(...SLOTS.map((k) => rect(k)[3])); const high = rect('N')[1];
     const holes = tip.at.map(rect).map(([x, y, x2, y2]) => `M${x - o + r} ${y - o}H${x2 + o - r}q${r} 0 ${r} ${r}V${y2 + o - r}q0 ${r} ${-r} ${r}H${x - o + r}q${-r} 0 ${-r} ${-r}V${y - o + r}q0 ${-r} ${r} ${-r}z`);
     const dark = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); dark.setAttribute('aria-hidden', 'true');
     dark.innerHTML = `<mask id="g-see" maskUnits="userSpaceOnUse" x="0" y="0" width="${S.width}" height="${S.height}"><rect width="100%" height="100%" fill="#fff"/><path d="${holes.join('')}"/></mask><rect width="100%" height="100%" fill="rgba(5,3,10,.72)" mask="url(#g-see)"/>${holes.map((d) => `<path class="ring" d="${d}"/>`).join('')}`;
