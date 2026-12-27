@@ -268,6 +268,7 @@ export function chooseDeck(s, deck) {
   if (s.picks[0].first) { s.offer = { deck, cards: FIRST.map((id) => pool.find((c) => c.key === `weapon:${id}`)) }; s.phase = 'card'; return s.offer; } // your first card is a weapon
   const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
+  if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
   while (cards.length < OFFER && pool.length) draw(pool);
   if (deck === 'dice' && cards.every((c) => c.needsSide && SIDES[c.kind].every((k) => s.dice[k]))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade a die away: one becomes no, thank you
   shuffle(s, cards);

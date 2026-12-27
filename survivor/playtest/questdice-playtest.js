@@ -191,7 +191,7 @@ const RUN = {
   opens: { heart: 2, mend: 3 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
-  angry: 2,
+  angry: 1,          // how much harder everyone hits each time that happens. It lasts
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 8, 14, 20], // the round each monster deck opens
@@ -541,6 +541,7 @@ function chooseDeck(s, deck) {
   if (s.picks[0].first) { s.offer = { deck, cards: FIRST.map((id) => pool.find((c) => c.key === `weapon:${id}`)) }; s.phase = 'card'; return s.offer; } // your first card is a weapon
   const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
+  if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
   while (cards.length < OFFER && pool.length) draw(pool);
   if (deck === 'dice' && cards.every((c) => c.needsSide && SIDES[c.kind].every((k) => s.dice[k]))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade a die away: one becomes no, thank you
   shuffle(s, cards);

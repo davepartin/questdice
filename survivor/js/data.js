@@ -119,7 +119,7 @@ export const RUN = {
   opens: { heart: 2, mend: 3 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
-  angry: 2,
+  angry: 1,          // how much harder everyone hits each time that happens. It lasts
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 8, 14, 20], // the round each monster deck opens

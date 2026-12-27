@@ -341,3 +341,13 @@ Four computer testers played by hand: a first-timer, a game designer, a puzzle l
 | Hasty (120 and 120 runs) | 10.3 | 10.5 | 21, now 22 | 0% |
 
 Damage carries on about 7 times a run, and through a second monster about once in seven runs. Two monsters from round 6 or 11 instead made little difference (21.9 and 22.9). No computer player reads the missing number, so what that label is worth is not measured.
+
+## Grok's playtest (the version before those three)
+
+Two runs by hand: fell in round 11 and in round 6. Best moments: three in a line that stopped a hit, a first straight, a last reroll. His three ideas, tried in a copy:
+
+| Idea | Measured | In the game? |
+|---|---|---|
+| A talent die offered early (the game designer asked for it too) | One of the three dice cards is a talent until you hold one: first offered in round 3.2, not 4.3, and always by round 5 (it was 3 runs in 4). Runs last about as long: 22.1 and 21.6; for a player who takes the first one, 21.1 and 20.4, then 20.1 and 21.4 | Yes |
+| Gentler anger when the table is full | 1 harder each time, not 2. Ordinary 22.1 and 21.9, then 21.7 and 21.7; hasty 10.6, then 11.7 (150 and 100 runs, give or take 0.2) | Yes |
+| A Shieldbearer with less health | It already falls in 3 turns, like the rest of its level, and ends 3% of the hasty runs' meetings with it (the Razorback 30%). With 74 health, not 86: hasty 10.7 | No |
