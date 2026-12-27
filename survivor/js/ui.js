@@ -28,7 +28,7 @@ export function icon(name, cls = '') { const s = document.createElementNS('http:
 // "7 [sword]" as one tight group, coloured
 export const amount = (sym, n) => h('span', { class: `amt s-${sym}` }, String(n), icon(sym));
 
-const A = '../assets/';
+const A = new URL('../../assets/', import.meta.url).href; // found from this file, so the same screens work from the main address and from survivor/
 export const foeArt = (id) => `${A}miniatures/${id}.webp`;
 export const heroArt = (look = 'knight-blue') => `${A}miniatures/${look}.webp`;
 export const HERO_LOOKS = ['knight-blue', 'knight-crimson', 'knight-green', 'knight'];

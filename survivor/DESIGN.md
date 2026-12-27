@@ -98,6 +98,12 @@ Plain ES modules, no build step. Everything Survivor owns is in `survivor/`; it 
 
 A dark table by firelight. Big numbers, few words. Dave reads on an iPhone: plain words, 16px or larger for anything you need, 44px or larger for anything you tap, nothing that needs a page scroll during a fight. Check 390 x 844, 430 x 932 and 375 x 667 (and the short 390 x 664 that Safari leaves with its bars showing). Colours and type come from `css/base.css`; the seven symbols always use their own colour and icon. Nothing demonic, satanic, cultic or occult, and no pentagrams; skeletons, ghosts and dragons are fine.
 
+### Where it lives, and who is watching
+
+Since 27 December 2026 this is the game at the main address, https://davepartin.github.io/questdice/. Dave: "I don't need the old game... This is the game we're gonna move forward with." `tools/stamp.mjs` writes that page from `survivor/index.html`; the `/survivor/` link still opens the same game with the same saves, for friends who already have it. Pictures are found from the scripts' own place (`ui.js`, `upgrade.js`), never from the page's.
+
+Dave wanted to "keep track of all the activity of the game" for his playtesters. The screens call `track.js`, which passes every move on to `engine.js` and writes one short line about it; `send.js` sends the run to the database now and then. Because every die comes from the run's seed, seed and moves are the whole run, and it can be played again exactly. The rules (`engine.js`) know nothing about any of this. The first screen tells people. See `docs/PLAYTESTERS.md`.
+
 ### Checking
 
-`node --test survivor/test/*.test.mjs` for the rules; `node survivor/tools/sim.mjs 60` for balance; `node dev/serve.mjs <port>` then `/survivor/?debug&seed=5` to look (`window.QDS.ctx` is there with `?debug`). After changing any file a phone loads: `node survivor/tools/stamp.mjs`.
+`node --test survivor/test/*.test.mjs` for the rules; `node survivor/tools/sim.mjs 60` for balance; `node dev/serve.mjs <port>` then `/?debug&seed=5` to look (`window.QDS.ctx` is there with `?debug`). After changing any file a phone loads: `node survivor/tools/stamp.mjs`.

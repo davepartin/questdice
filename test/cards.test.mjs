@@ -118,11 +118,6 @@ test('rewardChips is exported for the card, and the envelope view carries the st
   assert.equal(CW.envelopeCardParts({ id: 'nopotion', name: 'n', rule: 'r', stake: 10, gold: 30 }, true)[0], 'objective');
 });
 
-test('index.html links the card stylesheet (without it the cards render at full-screen size)', async () => {
-  const { readFileSync } = await import('node:fs'); const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /<link rel="stylesheet" href="css\/cards\.css\?v=[A-Za-z0-9]+">/);
-});
-
 test('objective fronts: every Objective and Secret Objective has a focus emblem and tint, the files exist, and the chip names the deck', async () => {
   const { existsSync } = await import('node:fs');
   const dir = new URL('../assets/cards/objectives/', import.meta.url);
@@ -155,9 +150,8 @@ test('T30: every size keeps the smaller die\'s faces and adds two, so each corne
   }
 });
 
-test('index.html links the weapon card stylesheet and every die and card asset exists', async () => {
-  const { readFileSync, existsSync } = await import('node:fs'); const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /<link rel="stylesheet" href="css\/cards17\.css\?v=[A-Za-z0-9]+">/);
+test('every die and card asset exists', async () => {
+  const { existsSync } = await import('node:fs');
   assert.ok(existsSync(new URL('../assets/cards/frame-t17.webp', import.meta.url)) && existsSync(new URL('../js/g3/dice3d.js', import.meta.url)));
   for (const m of ['bronze', 'silver', 'gold']) assert.ok(existsSync(new URL(`../assets/cards/weapons/dagger-${m}-wide.webp`, import.meta.url)));
 });

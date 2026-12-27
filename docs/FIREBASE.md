@@ -1,5 +1,7 @@
 # QuestDice online, in plain words
 
+**Since 27 December 2026 this project also holds QuestDice Survivor's playtest runs (`svRuns`, `svKeys`): see [PLAYTESTERS.md](PLAYTESTERS.md).** The rest of this page is about the first game.
+
 This is for the person who owns the game. If "Play on your own phone" stops working, start here.
 
 ## The setup

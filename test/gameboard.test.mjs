@@ -40,7 +40,6 @@ test('pb3: a loop - rows 1-5 and 7-10 with a gap between them, joined only by th
   for (const p of ps) assert.ok(p.y - hexH / 2 >= 0 && p.y + hexH / 2 <= BH, 'inside the tight frame');
   assert.ok(BH < 50, 'tighter than a 2:1 frame');
   assert.ok(readFileSync(new URL('../assets/board/act1.webp', import.meta.url)).length < 250000);
-  assert.match(readFileSync(new URL('../offline-files.json', import.meta.url), 'utf8'), /assets\/board\/act1\.webp/);
   const css = readFileSync(new URL('../css/gameboard.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /gb-road|gb-pines|gb-flag/); assert.match(css, /\.gb-pieces\.r1 \.gb-piece/);
   assert.match(readFileSync(new URL('../js/g3/gameboard.js', import.meta.url), 'utf8'), /heroes\.slice\(0, 6\)/);

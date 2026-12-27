@@ -3,7 +3,7 @@
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
 import { BASICS, SLOTS, SLOT_NAME, ROLE, SIDES, LANES, SYMS, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS, powerName } from './data.js';
-import * as E from './engine.js';
+import * as E from './track.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
 const waiting = (run) => run.phase === 'deck' || run.phase === 'card';
@@ -83,7 +83,7 @@ function say(run, c, step, side) {
 const E_lv = (run, id) => run.powers.find((p) => p.id === id).lv;
 const weaponPic = (id, metal) => (id === 'staff' ? h('div.up-pic.staff', img(weaponArt(id, metal))) : h('div.up-weapon', img(weaponArt(id, metal))));
 // A picture for each boon, and the symbol it feeds: [picture, where to look in it, symbol]
-const CARDS = '../assets/cards/';
+const CARDS = new URL('../../assets/cards/', import.meta.url).href;
 const BOON_PIC = {
   health: [`${CARDS}utilities/potion-belt.webp`, '42% 50%', 'heal'], rest: [bgArt('practice-camp'), '62% 60%', 'heal'], well: [bgArt('magic-vellum'), '50% 8%', 'magic'], spring: [`${CARDS}utilities/heal.webp`, '34% 50%', 'magic'],
   edge: [`${CARDS}scene-forge.webp`, '30% 60%', 'atk'], skin: [`${CARDS}magic/dwarf-stonehide.webp`, '50% 30%', 'block'], purse: [bgArt('hoardfall-mine'), '82% 40%', 'gold'], quick: [`${CARDS}magic/bard-luckyverse.webp`, '82% 0', 'reroll'],

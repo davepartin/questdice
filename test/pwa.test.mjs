@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { offlineList } from '../tools/offline-list.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
@@ -13,28 +12,6 @@ test('manifest is installable: name, standalone, start URL and icons that exist'
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
   for (const i of m.icons) assert.ok(fs.existsSync(path.join(root, i.src)), i.src);
   assert.match(read('index.html'), /<link rel="manifest" href="manifest\.webmanifest">/);
-});
-test('service worker carries the stamped build and never touches other sites, the API, previews or non-GET', () => {
-  const html = read('index.html'); const build = html.match(/main\.js\?v=([A-Za-z0-9]+)/)[1];
-  const sw = read('sw.js'); assert.equal(sw.match(/const BUILD = '([^']*)'/)[1], build, 'tools/stamp.mjs keeps sw.js in step with the import map');
-  for (const needle of ["req.method !== 'GET'", "url.origin !== SCOPE.origin", "rel.startsWith('api/')", "rel.startsWith('preview/')", "headers.has('range')"]) assert.ok(sw.includes(needle), needle);
-});
-test('the offline list covers every module, stylesheet and icon of this build, and all art', () => {
-  const l = offlineList(); const have = new Set(l.files.map((f) => f.u)); const html = read('index.html');
-  assert.equal(l.build, html.match(/main\.js\?v=([A-Za-z0-9]+)/)[1]);
-  const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
-  for (const [k, v] of Object.entries(map)) if (k.startsWith('./')) assert.ok(have.has(v.replace(/^\.\//, '')), v);
-  for (const m of html.matchAll(/href="(css\/[^"]+\?v=[A-Za-z0-9]+)"/g)) assert.ok(have.has(m[1]), m[1]);
-  assert.ok(have.has('vendor/three/build/three.module.js')); assert.ok(have.has('assets/brand/icon-512.png'));
-  assert.ok([...have].some((u) => u.startsWith('assets/miniatures/')) && [...have].some((u) => u.startsWith('assets/cards/')));
-  for (const f of l.files) assert.ok(fs.existsSync(path.join(root, f.u.split('?')[0])), `${f.u} exists`);
-  assert.equal(JSON.parse(read('offline-files.json')).build, l.build, 'offline-files.json is current: run node tools/stamp.mjs');
-});
-test('version.json names the stamped build and the worker never saves it', () => {
-  const build = read('index.html').match(/main\.js\?v=([A-Za-z0-9]+)/)[1];
-  assert.equal(JSON.parse(read('version.json')).build, build, 'run node tools/stamp.mjs');
-  assert.ok(read('sw.js').includes("rel === 'version.json'"));
-  assert.match(read('js/pwa.js'), /fetch\('version\.json', \{ cache: 'no-store' \}\)/);
 });
 test('graphics settings: saved on the device, the address wins, saver forces Low, Auto avoids High on phones', async () => {
   const mem = new Map(); globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };

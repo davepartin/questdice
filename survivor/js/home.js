@@ -2,7 +2,7 @@
 import { h, icon, amount, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
 import { BASICS, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, powerName, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, TRAITS, whiteSym } from './data.js';
 import { VERSION, endOf, facesOf } from './engine.js';
-import { dieEl, faceStrip } from './dice.js';
+import { dieEl, faceStrip } from './dice.js'; import { sending, atOnce, answer } from './send.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
 
 // ------------------------------------------------------------------ small pieces
@@ -39,7 +39,7 @@ function page(root, title, cls, make, onclose) {
 }
 
 // ------------------------------------------------------------------ sharing
-const pageUrl = () => location.origin + location.pathname;
+const pageUrl = () => (location.hostname === 'davepartin.github.io' ? new URL('../../', import.meta.url).href : location.origin + location.pathname); // always the short address
 const shareText = (r) => `${r.name === NAMELESS ? 'My Knight' : r.name} reached round ${r.round} in QuestDice Survivor. ${n0(r.score)} points.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* the older way */ }
@@ -52,6 +52,24 @@ function shareBtn(r) {
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
     said = (await copy(text)) ? 'Copied' : 'Could not copy'; label.textContent = said; clearTimeout(back); back = setTimeout(() => { label.textContent = 'Share'; }, 2200);
   } }, glyph('send'), label);
+}
+
+// ------------------------------------------------------------------ the test version: what is kept, and three small questions when a run ends (js/send.js sends it)
+const openTest = (root) => sheet(root, (shut) => h('div.hm-ask.hm-told', h('h2', 'You are a playtester'),
+  h('p', 'Thank you! Dave is still shaping this game, and seeing real runs is how it gets better.'),
+  h('p', 'The game saves the name you type, your kind of phone, the choices you make, and what you say when a run ends. Only Dave and the AI helping him build the game see it. Any name will do, and Dave can take your runs out if you ask.'),
+  h('button.btn.main', { onclick: tap(shut, 'uiClose') }, 'Got it')));
+function askHow(root) {
+  const say = { again: '', best: '', stuck: '' }; let told = ''; const tell = () => { const now = JSON.stringify(say); if (now === told || now === '{"again":"","best":"","stuck":""}') return; told = now; answer({ ...say }); };
+  const again = h('div.hm-again', { role: 'radiogroup', 'aria-label': 'Would you play again?' }, ['Yes', 'Maybe', 'No'].map((w) => h('button.btn', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: tap(() => { say.again = w; for (const b of again.children) b.setAttribute('aria-checked', String(b.textContent === w)); tell(); }, 'select') }, w)));
+  const box = (k, ask) => { const t = h('textarea', { maxlength: 500, rows: 2, 'aria-label': ask, oninput: () => { say[k] = t.value.trim(); }, onblur: tell }); return h('label', h('span', ask), t); };
+  let back; const vv = globalThis.visualViewport; const room = () => { if (back?.isConnected) back.style.setProperty('--room', `${Math.round(vv?.height || innerHeight)}px`); };
+  const close = sheet(root, (shut) => h('form.hm-how', { onsubmit: (e) => { e.preventDefault(); play('uiClose'); shut(); } }, h('h2', 'How was that run?'), h('div.q', h('span', 'Would you play again?'), again), box('best', 'What was the best moment?'), box('stuck', 'Were you ever confused or bored?'),
+    h('div.pair', h('button.btn', { type: 'button', onclick: tap(shut, 'uiClose') }, 'Skip'), h('button.btn.main', 'Send to Dave'))), { onclose: () => { vv?.removeEventListener('resize', room); tell(); scrollTo(0, 0); } });
+  back = root.lastElementChild; vv?.addEventListener('resize', room); room(); // the keyboard takes half the screen: the questions move to the top half and the one being answered stays in sight
+  back.addEventListener('focusin', (e) => { if (e.target.tagName !== 'TEXTAREA') return; back.classList.add('typing'); setTimeout(() => e.target.closest('label').scrollIntoView({ block: 'nearest' }), 350); });
+  back.addEventListener('focusout', () => setTimeout(() => { if (!back.contains(document.activeElement) || document.activeElement.tagName !== 'TEXTAREA') { back.classList.remove('typing'); scrollTo(0, 0); } }, 120));
+  return close;
 }
 
 // ------------------------------------------------------------------ the title
@@ -73,6 +91,7 @@ export function mountHome(root, ctx) {
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
         : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', `Room for ${['no', 'one', 'two', 'three'][SLOTS_MAX] || SLOTS_MAX} heroes at once`)]),
       h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
+      sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, 'This is a test version. ', h('u', 'Dave can see how your runs go.')),
     ].filter(Boolean));
   }
   function soundBtn() {
@@ -97,7 +116,7 @@ export function mountHome(root, ctx) {
     const counts = r.round > 1 || r.stats?.kills > 0;
     const close = sheet(el, (shut) => h('div.hm-ask', pic(heroArt(looks(r.look)), 'stand'), h('h2', `Retire ${name}?`),
       h('p', old ? 'The rules have changed, so this hero cannot fight on. ' : '', counts ? `Round ${r.round} goes into your records. ` : '', old ? '' : 'Then this hero is gone for good.'),
-      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: r.score }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
+      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: r.score }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
     return close;
   }
 
@@ -179,7 +198,8 @@ export function mountOver(root, ctx, { slot, end, place }) {
     h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
     h('p.ho-fell', end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'),
     h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.score), 'Points', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
-    h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, 'Try again'), h('div.pair', shareBtn({ ...end, name }), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
+    h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
   root.append(el); if (!isMuted()) music.start('camp'); const cheer = top && setTimeout(() => play('level'), 900);
-  return { destroy() { clearTimeout(cheer); el.remove(); } };
+  const runs = loadPrefs().runs || 1; const ask = sending && (runs === 1 || runs % 3 === 0) ? setTimeout(() => askHow(el), 2600) : 0; // comes up by itself after the first run and every third; the button is always there
+  return { destroy() { clearTimeout(cheer); clearTimeout(ask); el.remove(); } };
 }

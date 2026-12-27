@@ -19,7 +19,7 @@ A short guide for every contributor (Claude, Grokbot, anyone new). Start with [B
 1. **Pull first:** `git fetch origin main && git merge origin/main`. Claim the task on the board before editing; do not edit files another active owner has claimed.
 2. **Tests:** `npm test` (`node --test test/*.test.mjs`), all must pass. `test/syntax.test.mjs` checks that every file in `js/`, `tools/` and `dev/` parses. A stray `//` mid-line once broke the whole page and, separately, a night of measurements. Add or extend a test for any rule change.
 3. **Look at it** when it changes what a player sees (see "Screenshots").
-4. **Cache stamp** after changing anything the browser loads (`js/`, `css/`, `index.html`): `node tools/stamp.mjs <new-version>`, for example `20261024a`. Use a value newer than the one in `index.html`, or phones keep the old files.
+4. **Cache stamp** after changing anything the browser loads (`js/`, `css/`, `index.html`): `node survivor/tools/stamp.mjs <new-version>`, for example `20261024a`. Use a value newer than the one in `index.html`, or phones keep the old files.
 5. **Write it down:** append a dated note at the end of `docs/PLAN.md` (what changed, why, how it was checked), and record the result on the board. Put detailed evidence in `docs/team/tasks/<ID>.md`.
 6. **Commit messages** say what changed and why, in plain words. No AI model names in commits, code or docs.
 7. **Publishing:**

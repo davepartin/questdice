@@ -52,7 +52,7 @@ test('two phones can sit, and a lock stays private on the wire', async () => {
 
     const page = await fetch(`http://127.0.0.1:${port}/`);
     assert.equal(page.status, 200);
-    assert.match(await page.text(), /own phone/);
+    assert.match(await page.text(), /QuestDice Survivor/); // the front page is Survivor's now
 
     const friend = await post(port, { op: 'join', code: host.data.code, name: 'Bea', cls: 'bard' });
     assert.equal(friend.status, 200);

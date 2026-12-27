@@ -34,9 +34,8 @@ test('loading an old save: a LOCKED talent die loses the auto face 4; an unlocke
   const e = migrateHero(migrateHero(oldHero('bard'))); assert.deepEqual(e.talent.SE, [[]], 'loading twice changes nothing more');
   const f = oldHero('dwarf'); f.dice = null; migrateHero(f); assert.deepEqual(f.talent.SE, [['heal']], 'every-die heroes keep theirs');
 });
-test('one shared price chip: price.js + css/price.css, linked, used for every gold cost on the camp, store, spoils and card', () => {
+test('one shared price chip: price.js + css/price.css, used for every gold cost on the camp, store, spoils and card', () => {
   assert.match(read('js/g3/price.js'), /export function priceChip/);
-  assert.match(read('index.html'), /css\/price\.css\?v=/);
   const css = read('css/price.css'); assert.match(css, /\.qd-price\{/); assert.match(css, /\.qd-price\.poor b\{color:#/);
   const ui = read('js/g3/scrui.js'), cb = read('js/g3/cardboard.js'), cw = read('js/g3/cards.js');
   assert.doesNotMatch(ui, /class: 'cw-price' \}, ico\('coin'\)/, 'grid tile'); assert.doesNotMatch(ui, /sh-buy-p' \}, ico\('coin'\)/, 'Add this die / shBuy');

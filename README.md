@@ -1,5 +1,11 @@
 # QuestDice
 
+**The game now is [QuestDice Survivor](https://davepartin.github.io/questdice/):** one Knight, nine dice, and the monsters keep coming. How many rounds can you last? It lives in [`survivor/`](survivor/DESIGN.md), and [`docs/PLAYTESTERS.md`](docs/PLAYTESTERS.md) tells how playtest runs are saved and read. After changing anything it loads, run `node survivor/tools/stamp.mjs <version>`.
+
+What follows describes the first QuestDice, a co-op campaign. It is no longer on the site, but its code is still here because Survivor borrows its dice, sounds and pictures.
+
+---
+
 *Roll your body. Break the dark.*
 
 A cooperative fantasy dice campaign for one to six friends, built on the same 3×3 board idea as [Fleet Dice](https://davepartin.github.io/fleetdice/). Your nine dice are your body: heart in the middle, head and feet above and below, a strength die in each hand, a weapon and a special gift in each corner. You roll yourself, shape the result with a few rerolls, and fight monsters that tell you what they are about to do.

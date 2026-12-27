@@ -1,7 +1,7 @@
 // QuestDice Survivor: the fight. One phone screen: the crowd above, your nine dice below, two big buttons under your thumb.
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
-import * as E from './engine.js';
+import * as E from './track.js';
 import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TALENTS, HEART, HEART_SYM, heartAdds, WHITE, whiteSym, strengthOf, TRIPLE, STRAIGHT, RUN, ROLLS } from './data.js';
 import * as chime from './chime.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';

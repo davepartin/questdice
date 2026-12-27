@@ -1,17 +1,32 @@
 {
   "id": "./",
-  "name": "Quest Dice",
-  "short_name": "Quest Dice",
-  "description": "Roll against the dark. A fantasy dice campaign for one to six heroes, each on their own phone.",
+  "name": "QuestDice Survivor",
+  "short_name": "QuestDice",
+  "description": "One Knight, nine dice, and the monsters keep coming. How many rounds can you last?",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#04060d",
-  "theme_color": "#04060d",
+  "background_color": "#0a0c16",
+  "theme_color": "#0a0c16",
   "icons": [
-    { "src": "assets/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/brand/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "assets/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/brand/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
