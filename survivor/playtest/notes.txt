@@ -1,0 +1,63 @@
+QUESTDICE SURVIVOR: play it with code, no browser needed
+
+You are a playtester. This one file is the whole game: the same rules, dice, monsters and numbers as the phone game,
+without the pictures. It needs only Node (18 or newer), nothing to install and no internet.
+
+  node questdice-playtest.js run1.json new 5 , roll
+  node questdice-playtest.js run1.json reroll N,W , lock , roll
+
+The run is saved in run1.json, so you play it a few steps at a time. Put a comma with a space on each side between steps.
+  new <number>                 start a run. The same number and the same choices always give the same run
+  roll                         throw all your dice
+  reroll NW,W                  throw up to three dice again: 2 times free, then up to 3 times for 1 magic a die
+  target 3                     aim at monster #3
+  power cleave                 use a power you have
+  heal                         2 magic for 3 health (opens early on)
+  heart up | heart down        2 magic: move the heart die one up or down, once a turn (opens early on)
+  lock                         strike. You hit first, then every monster still standing hits you
+  deck dice | power | hero     after you beat a monster: pick a deck, see three cards
+  take 1 | take 1 better NE    keep a card: its number, its size (basic free, better 30 gold, best 70), its side if it needs one
+  show                         look again
+  note <words>                 write down a thought (kept in run1.json.notes)
+
+THE RULES
+The board is 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
+You start with four white dice (N, W, E, S) and the heart. Cards fill the empty places.
+- White dice pay their number: 1 and 5 heal, 2 and 6 pierce armor, 3 and 7 magic, 4 and 8 gold.
+- A hand also adds its number to the weapon above it, or punches if there is none.
+- Weapon sides are red (Attack) or blue (Shields).
+- The heart lights up every die showing its symbol, and each pays more. On a 5 it helps blue sides, on a 6 red sides.
+- Three the same across is +10 Attack, three down is +10 Shields.
+- Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
+- Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
+- A new monster comes every 2 turns. The table holds four; after that they all get angry and hit harder.
+- Points do not matter much. How many rounds you last does.
+
+PART 1: REALLY PLAY (this matters most)
+Play at least two runs to the end, making every choice yourself by reading the board. No loop or bot for this part.
+Use "note" when something feels good, dull, confusing or unfair.
+
+PART 2: ONLY IF YOU LIKE (say clearly that these are computer runs, not your own play)
+Write a small bot and see how far different styles get:
+  const { E, D } = require('./questdice-playtest.js');
+  const s = E.newRun({ seed: 1 });   // s.phase is 'roll', 'shape', 'deck', 'card' or 'over'
+  E.roll(s); E.tally(s); E.preview(s); E.rerollInfo(s); E.reroll(s, ['N', 'W']); E.setTarget(s, uid); E.lockIn(s);
+  E.usePower(s, id); E.mend(s); E.turnHeart(s, 1); E.decksOpen(s); E.chooseDeck(s, 'dice'); E.canTake(s, i, step, side); E.takeCard(s, i, step, side);
+Use 100 runs or more before you believe a difference. Changing the numbers in D is a fine way to test an idea.
+
+WHAT THE MAKER WANTS
+Fast, cool and loose, with the freedom to slash away without overthinking. Not too many decisions, but the ones you make should matter.
+Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
+
+ALREADY DECIDED OR TRIED (please do not suggest these again)
+Straights are always Attack. Powers stop at level 4. Knight only and solo only for now. No new monsters or items yet.
+Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back.
+Already being thought about: a big boss around round 20 that you can beat to win.
+
+YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
+1. How far each run you played yourself got, and what beat you. If you could not run this file, say so and stop: do not make up a run.
+2. Your best two or three moments, with the turn or round, and why they felt good.
+3. Where it was dull, confusing, unfair or on autopilot, and in which rounds.
+4. Which choices mattered and which did not.
+5. Your three best ideas, best first. Keep each small and add no new button or decision. Say what could go wrong with each.
+Be honest. A hard truth helps more than a compliment.

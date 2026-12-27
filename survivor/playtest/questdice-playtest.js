@@ -1,0 +1,625 @@
+/*
+QUESTDICE SURVIVOR: play it with code, no browser needed
+
+You are a playtester. This one file is the whole game: the same rules, dice, monsters and numbers as the phone game,
+without the pictures. It needs only Node (18 or newer), nothing to install and no internet.
+
+  node questdice-playtest.js run1.json new 5 , roll
+  node questdice-playtest.js run1.json reroll N,W , lock , roll
+
+The run is saved in run1.json, so you play it a few steps at a time. Put a comma with a space on each side between steps.
+  new <number>                 start a run. The same number and the same choices always give the same run
+  roll                         throw all your dice
+  reroll NW,W                  throw up to three dice again: 2 times free, then up to 3 times for 1 magic a die
+  target 3                     aim at monster #3
+  power cleave                 use a power you have
+  heal                         2 magic for 3 health (opens early on)
+  heart up | heart down        2 magic: move the heart die one up or down, once a turn (opens early on)
+  lock                         strike. You hit first, then every monster still standing hits you
+  deck dice | power | hero     after you beat a monster: pick a deck, see three cards
+  take 1 | take 1 better NE    keep a card: its number, its size (basic free, better 30 gold, best 70), its side if it needs one
+  show                         look again
+  note <words>                 write down a thought (kept in run1.json.notes)
+
+THE RULES
+The board is 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
+You start with four white dice (N, W, E, S) and the heart. Cards fill the empty places.
+- White dice pay their number: 1 and 5 heal, 2 and 6 pierce armor, 3 and 7 magic, 4 and 8 gold.
+- A hand also adds its number to the weapon above it, or punches if there is none.
+- Weapon sides are red (Attack) or blue (Shields).
+- The heart lights up every die showing its symbol, and each pays more. On a 5 it helps blue sides, on a 6 red sides.
+- Three the same across is +10 Attack, three down is +10 Shields.
+- Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
+- Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
+- A new monster comes every 2 turns. The table holds four; after that they all get angry and hit harder.
+- Points do not matter much. How many rounds you last does.
+
+PART 1: REALLY PLAY (this matters most)
+Play at least two runs to the end, making every choice yourself by reading the board. No loop or bot for this part.
+Use "note" when something feels good, dull, confusing or unfair.
+
+PART 2: ONLY IF YOU LIKE (say clearly that these are computer runs, not your own play)
+Write a small bot and see how far different styles get:
+  const { E, D } = require('./questdice-playtest.js');
+  const s = E.newRun({ seed: 1 });   // s.phase is 'roll', 'shape', 'deck', 'card' or 'over'
+  E.roll(s); E.tally(s); E.preview(s); E.rerollInfo(s); E.reroll(s, ['N', 'W']); E.setTarget(s, uid); E.lockIn(s);
+  E.usePower(s, id); E.mend(s); E.turnHeart(s, 1); E.decksOpen(s); E.chooseDeck(s, 'dice'); E.canTake(s, i, step, side); E.takeCard(s, i, step, side);
+Use 100 runs or more before you believe a difference. Changing the numbers in D is a fine way to test an idea.
+
+WHAT THE MAKER WANTS
+Fast, cool and loose, with the freedom to slash away without overthinking. Not too many decisions, but the ones you make should matter.
+Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
+
+ALREADY DECIDED OR TRIED (please do not suggest these again)
+Straights are always Attack. Powers stop at level 4. Knight only and solo only for now. No new monsters or items yet.
+Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back.
+Already being thought about: a big boss around round 20 that you can beat to win.
+
+YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
+1. How far each run you played yourself got, and what beat you. If you could not run this file, say so and stop: do not make up a run.
+2. Your best two or three moments, with the turn or round, and why they felt good.
+3. Where it was dull, confusing, unfair or on autopilot, and in which rounds.
+4. Which choices mattered and which did not.
+5. Your three best ideas, best first. Keep each small and add no new button or decision. Say what could go wrong with each.
+Be honest. A hard truth helps more than a compliment.
+*/
+'use strict';
+const { readFileSync, writeFileSync, existsSync, appendFileSync } = require('node:fs');
+
+// ==================== the numbers: dice, weapons, talents, powers, monsters ====================
+const D = (() => {
+// QuestDice Survivor: every number in the game. No DOM. The rules that read these are in engine.js.
+//
+// THE DICE RULE (Dave): every die is a normal die, 1 up to its size, and every new one starts as a d4. You begin with your bare self: four white
+// dice that are all the same (hands, head, feet) and the heart. Cards fill the four corners: a weapon on the left and the right, a talent on the left
+// and the right. A weapon's sides are red (Attack) or blue (Shields). A weapon for attack always has more red than blue, a shield more blue than
+// red, and at any size every weapon is worth exactly the same points: only the colours differ.
+
+const SLOTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
+const SLOT_NAME = { NW: 'Left weapon', N: 'Head', NE: 'Right weapon', W: 'Left hand', C: 'Heart', E: 'Right hand', SW: 'Left talent', S: 'Feet', SE: 'Right talent' };
+const ROLE = { NW: 'weapon', NE: 'weapon', N: 'body', S: 'body', W: 'hand', E: 'hand', C: 'heart', SW: 'talent', SE: 'talent' };
+const LANES = [{ key: 'L', weapon: 'NW', hand: 'W' }, { key: 'R', weapon: 'NE', hand: 'E' }];
+const SIZES = [4, 6, 8, 10];
+const SIDES = { weapon: ['NW', 'NE'], talent: ['SW', 'SE'] }; // where a card of each kind can go
+
+
+// The symbols, in one place, in the original game's colours (css/base.css has the same seven). Everything a die or a card can pay is one of these.
+const SYMS = {
+  atk: { name: 'Attack', color: '#ff4a4a', how: 'Hurts the monster you are aiming at.' },
+  block: { name: 'Shields', color: '#3aa4ff', how: 'Stops damage when they hit back.' },
+  pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Goes straight through armor.' },
+  magic: { name: 'Magic', color: '#b46cff', how: 'Pays for your powers.' },
+  heal: { name: 'Heal', color: '#38e87a', how: 'Health back, before they hit you.' },
+  gold: { name: 'Gold', color: '#ffd21a', how: 'Buys bigger upgrades.' },
+  splash: { name: 'Splash', color: '#ff4fb8', how: 'Hurts every other monster.' },
+};
+
+// Weapons. job: its main colour (atk is red, block is blue). turns: the numbers that wear the other colour, the same at every size, so a growing
+// weapon keeps every side it had. A d4 is all one colour for a Sword; the first mixed side comes with the d6.
+// Later in a run a weapon can carry a bonus icon: on its top number (Bronze), its top half (Silver), or every number, the top one counting
+// double (Gold). `per` is what one icon pays. Basic (metal -1) has none.
+const METALS = ['Bronze', 'Silver', 'Gold'];
+const BASIC = -1;
+const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
+// `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
+const WEAPONS = {
+  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'gold', per: 8, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
+  dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue: it slips in and slips away.' },
+  axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
+  staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
+  shield: { name: 'Shield', job: 'block', big: 1, turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
+  tower: { name: 'Tower Shield', job: 'block', big: 1, turns: [], sym: 'atk', per: 5, art: 'tower', line: 'All blue. A wall.' },
+};
+
+// Talent dice (the bottom corners): a normal die that pays its number in one symbol.
+const TALENTS = {
+  magic: { name: 'Magic Die', sym: 'magic' }, gold: { name: 'Gold Die', sym: 'gold' }, heal: { name: 'Healing Die', sym: 'heal' },
+  atk: { name: 'Battle Die', sym: 'atk' }, block: { name: 'Guard Die', sym: 'block' }, splash: { name: 'Storm Die', sym: 'splash' },
+};
+
+// The white dice (Dave's rule): the same die in all four places. Its symbols go round and round: 1 health, 2 pierce, 3 magic, 4 gold, 5 health,
+// 6 pierce, 7 magic, 8 gold... Every one of them pays its number in its symbol, wherever it sits.
+//   Hands also add their number to the weapon above them. A bare hand punches: its number is Attack.
+const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
+const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
+const WHITE = ['N', 'W', 'E', 'S'];
+const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includes(n) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
+const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
+const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
+const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
+// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
+// defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing. A bare hand is not an attack die, so a 6 does nothing for it (Dave). By heart level.
+const HEART = [null, { white: 2, colour: 4 }, { white: 4, colour: 8 }, { white: 6, colour: 12 }];
+const heartAdds = (level, v) => HEART[level][v > 4 ? 'colour' : 'white'];
+const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
+
+const TRIPLE = 10; // three the same: across = Attack, down = Shields
+const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
+
+// spring: magic that comes back every turn, whatever you roll
+const HERO = { hp: 50, magic: 5, maxMagic: 20, spring: 3, gold: 0 };
+const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
+const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
+
+// Powers cost magic, once each a turn, after you roll. Four levels, and the level is part of its name: Cleave 1, Cleave 2, Cleave 3, Cleave 4.
+// how: what it does for you, in one plain sentence.
+const POWER_MAX = 4; // how many you can have
+const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
+// Two powers every hero gets early on (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
+const BASICS = {
+  mend: { name: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
+  heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
+};
+const POWERS = {
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }], art: 'bard-goldhymn' },
+};
+
+// The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
+const BOONS = {
+  health: { name: 'Max Health', how: 'How much harm you can take before you fall.', steps: [10, 16, 24], text: (n) => `+${n} max health, and heal ${n}`, max: 5 },
+  rest: { name: 'Rest', how: 'Health back, right now.', steps: [20, 34, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
+  well: { name: 'Deep Well', how: 'Powers cost magic. Now you can save up more of it.', steps: [3, 5, 8], text: (n) => `+${n} max magic, and gain ${n}` },
+  spring: { name: 'Magic Spring', how: 'Magic pays for your powers. This comes whatever you roll.', steps: [1, 2, 3], text: (n) => `+${n} magic every turn`, max: 2 },
+  edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
+  skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
+  purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
+  heart: { name: 'Lion Heart', how: 'Your heart adds more to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
+  quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
+};
+
+const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
+const STEP_NAME = ['Basic', 'Better', 'Best'];
+const PRICE = [0, 30, 70];
+const OFFER = 3; // cards dealt from the deck you choose
+
+// The run. A round is a new monster; a turn is one throw of your dice.
+const RUN = {
+  first: 'training-dummy',    // you learn to punch on this one. Nothing else comes until it falls
+  gentle: ['goblin', 'wolf', 'puffball'], // the second monster is one of these
+  young: { 2: 0.55, 3: 0.7, 4: 0.85 }, // the share of its health a monster has when it comes this early
+  opens: { heart: 2, mend: 3 }, // the round each of the two powers everyone gets turns up
+  clock: 2,          // a new monster every this many turns, ready or not
+  cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
+  angry: 2,
+  clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
+  levelAt: [1, 8, 14, 20], // the round each monster deck opens
+  meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
+  specialAt: 7,      // bonus icons and special weapons turn up from this round on
+  picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
+};
+const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15, multi: 50 }; // multi: for every monster past the first that falls in the same turn
+
+// Traits: one sentence each, and each one a reason to hit (or leave) that monster.
+// text: what it does. aim: why that matters when you choose who to hit.
+const TRAITS = {
+  thief: { name: 'Thief', aim: 'Block it or beat it soon, and your gold stays yours.', text: (n) => `When it hurts you, it steals ${n} gold. Beat it to get it back.` },
+  howl: { name: 'Howl', aim: 'Beat it first, and the rest hit softer.', text: (n) => `Every other monster hits ${n} harder.` },
+  pierce: { name: 'Piercing', aim: 'The only way to stop it is to beat it.', text: () => 'Your shields do not stop it.' },
+  armour: { name: 'Armor', aim: 'Hit it when you roll pierce. If not, hit someone else.', text: (n) => `Stops ${n} of your attack. Pierce gets through.` },
+  rage: { name: 'Rage', aim: 'It only gets worse, so beat it early.', text: (n) => `Hits ${n} harder every turn it lives.` },
+  drain: { name: 'Drain', aim: 'Block it or beat it soon, and keep your magic.', text: (n) => `When it hurts you, you lose ${n} magic.` },
+  web: { name: 'Web', aim: 'Beat it to free your dice.', text: () => 'One of your dice cannot be rerolled each turn.' },
+  regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} at the end of every turn.` },
+  fade: { name: 'Fade', aim: 'On the turns it fades, hit someone else.', text: () => 'Every other turn, only pierce can hurt it.' },
+  slam: { name: 'Slam', aim: 'Beat it before the big one, or save shields for it.', text: () => 'Every third turn it hits double.' },
+  call: { name: 'Call', aim: 'Beat it before more of them come.', text: () => 'Every third turn it calls a helper. Helpers pay nothing.' },
+  bounty: { name: 'Bounty', aim: 'Go now, or let the gold go.', text: (n) => `Beat it within 2 turns for ${n} extra gold.` },
+  thorns: { name: 'Thorns', aim: 'A few big blows hurt you less than many small ones.', text: (n) => `Hurts you ${n} whenever you attack it.` },
+  taunt: { name: 'Guard', aim: 'Put everything into it, and the others open up.', text: () => 'You must attack it first. Splash still gets past.' },
+};
+
+// Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
+const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
+const MONSTERS = Object.fromEntries([
+  { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first
+
+  m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { thief: 6 }),
+  m('wolf', 'Dire Wolf', 1, 74, 4, 0, 7, { howl: 2 }),
+  m('cultist', 'Ember Mage', 1, 63, 4, 0, 8, { pierce: 1 }),
+  m('shieldbearer', 'Shieldbearer', 1, 86, 4, 1, 8, { taunt: 1 }),
+  m('hedgeboar', 'Razorback', 1, 76, 4, 0, 7, { rage: 1 }),
+  m('magpies', 'Magpie Gang', 1, 74, 6, 0, 5, { bounty: 15 }),
+  m('wisp', 'Will-o’-the-Wisp', 1, 57, 6, 0, 8, { fade: 1 }),
+  m('puffball', 'Puffball', 1, 69, 4, 0, 7, { regrow: 4 }),
+
+  m('skeleton', 'Bone Soldier', 2, 96, 6, 1, 10, { armour: 4 }),
+  m('spider', 'Crypt Spider', 2, 123, 6, 1, 10, { web: 1 }),
+  m('wraith', 'Wraith', 2, 112, 6, 2, 11, { drain: 3 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 120, 6, 1, 11, { slam: 1 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 127, 6, 3, 10, { thief: 10 }),
+  m('dirgesinger', 'Dirge Singer', 2, 112, 6, 1, 11, { howl: 4 }),
+  m('cinderling', 'Cinderling', 2, 112, 6, 1, 11, { thorns: 2 }),
+  m('nightblade', 'The Nightblade', 2, 109, 6, 0, 12, { pierce: 1 }),
+  m('foxrogue', 'Sir Reginald Brush', 2, 121, 8, 0, 7, { bounty: 25 }),
+  m('hivedrone', 'Glass-Hive Stinger', 2, 100, 6, 1, 11, { rage: 1 }),
+
+  m('ogre', 'Hill Ogre', 3, 176, 10, 1, 18, { slam: 1 }),
+  m('treant', 'The Wrath-Oak', 3, 171, 8, 2, 18, { regrow: 8 }),
+  m('ironwarden', 'Ironclad Warden', 3, 149, 8, 2, 18, { armour: 8 }),
+  m('direbear', 'Gravelhide, the Dire Bear', 3, 160, 8, 2, 18, { rage: 2 }),
+  m('yeti', 'Big Muriel', 3, 198, 8, 3, 18, { taunt: 1 }),
+  m('bonewarden', 'Bone Warden', 3, 166, 8, 2, 20, { call: 1 }, 'skeleton'),
+  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 160, 8, 0, 20, { pierce: 1 }),
+  m('lampsnuffer', 'The Lamp-Snuffer', 3, 182, 8, 4, 18, { drain: 5 }),
+
+  m('goblinking', 'The Goblin King', 4, 320, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 320, 10, 6, 36, { howl: 6, thief: 20 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 281, 10, 1, 36, { armour: 8, slam: 1 }),
+  m('silkwood', 'The Grave-Silk Matriarch', 4, 320, 10, 3, 36, { web: 1, regrow: 12 }),
+  m('hivequeen', 'The Glass-Hive Queen', 4, 286, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
+  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 310, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 310, 10, 2, 36, { howl: 4, rage: 2 }),
+  m('lich', 'The Hollow Lich', 4, 331, 10, 6, 36, { drain: 6, fade: 1 }),
+].map((x) => [x.id, x]));
+
+return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, SCORE, TRAITS, MONSTERS };
+})();
+
+// ==================== the rules: pure functions on one run ====================
+const E = (() => {
+const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, SCORE, TRAITS, MONSTERS } = D;
+// QuestDice Survivor: the rules. Plain functions over one plain object, so a run can be saved after every tap, replayed and simulated.
+// No DOM, no clock, no Math.random: every die comes from the run's own seed (s.rng), so leaving and coming back never changes a roll.
+//
+//   const s = newRun({ name, look, seed })
+//   s.phase: 'roll' -> roll(s) -> 'shape' -> reroll / usePower / setTarget -> lockIn(s) -> 'deck' (an upgrade is waiting) or 'roll' -> ... -> 'over'
+//   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
+
+
+const VERSION = 1;
+
+// ------------------------------------------------------------------ chance
+function rand(s) { s.rng = (s.rng + 0x6d2b79f5) | 0; let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const die = (s, n) => 1 + Math.floor(rand(s) * n);
+function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ------------------------------------------------------------------ a new run
+function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
+  const s = {
+    v: VERSION, id: `${seed.toString(36)}-${Date.now().toString(36)}`, name, look, seed, rng: seed | 0, phase: 'roll',
+    turn: 1, round: 0, clock: null, hp: HERO.hp, maxHp: HERO.hp, magic: HERO.magic, maxMagic: HERO.maxMagic, magicBase: HERO.maxMagic, gold: HERO.gold, score: 0,
+    // the dice on your body; a slot that is not here is still empty. basics: which of the two powers everyone gets have opened
+    dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } },
+    heart: 1, powers: [], basics: [], boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
+    board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
+    foes: [], uid: 0, decks: [[], [], [], []], next: null, picks: [], offer: null, killer: null,
+    stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0 }, taken: [],
+  };
+  s.round = 1; s.score = SCORE.round; s.foes.push(makeFoe(s, RUN.first)); s.next = drawFoe(s, 2); // no clock: you have all the time you need for the first one
+  startTurn(s);
+  return s;
+}
+// A run saved under earlier rules of this version carries on. It started with everything in hand; cards dealt in an old shape are dealt again.
+function carryOn(s) {
+  if (!s.basics) { s.basics = Object.keys(BASICS); s.dice.NE ||= { size: 4, weapon: 'shield', metal: BASIC }; if (s.phase === 'card') { s.phase = 'deck'; s.offer = null; } }
+  const base = s.magicBase || 10; if (base !== HERO.maxMagic) { s.maxMagic += HERO.maxMagic - base; s.magicBase = HERO.maxMagic; } // room for more magic reaches a run that has already begun
+  return s;
+}
+
+// ------------------------------------------------------------------ monsters
+const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
+const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
+function drawFoe(s, round) {
+  const lv = levelOf(round); const deck = s.decks[lv - 1];
+  if (!deck.length) deck.push(...shuffle(s, Object.keys(MONSTERS).filter((k) => MONSTERS[k].lv === lv && !MONSTERS[k].solo && !s.foes.some((f) => f.id === k && !f.helper))));
+  if (round === 2) { const i = deck.findIndex((k) => RUN.gentle.includes(k)); if (i >= 0) return deck.splice(i, 1)[0]; }
+  return deck.pop();
+}
+const healthOf = (id, round) => Math.round(MONSTERS[id].hp * (MONSTERS[id].solo ? 1 : RUN.young[round] || 1)); // the first few come young
+function makeFoe(s, id, { helper = false } = {}) {
+  const M = MONSTERS[id]; const T = M.traits; const hp = helper ? Math.ceil(M.hp * 0.6) : healthOf(id, s.round);
+  return { uid: ++s.uid, id, name: M.name, lv: M.lv, hp, maxHp: hp, die: M.die, bonus: M.hit + meanerBy(s.round), traits: { ...T }, helper, gold: helper ? 0 : M.gold,
+    roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0 };
+}
+function arrive(s, ev) {
+  const id = s.next; s.round += 1; s.clock = RUN.clock; s.score += SCORE.round;
+  for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
+  if (s.foes.length >= RUN.cap) { for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
+  const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id });
+}
+const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.traits.howl || 0 : 0), 0);
+// Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
+const hitOf = (s, f) => (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1);
+const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
+function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); if (!pool.some((f) => f.uid === s.target)) s.target = pool.length ? [...pool].sort((a, b) => a.hp - b.hp)[0].uid : null; }
+function setTarget(s, uid) { const f = s.foes.find((x) => x.uid === uid && x.hp > 0); const g = mustHit(s); if (!f || (g.length && !g.includes(f))) return false; s.target = uid; return true; }
+
+const springOf = (s) => HERO.spring + s.spring; // magic that comes back every turn
+function startTurn(s) {
+  s.board = null; s.used = []; s.mods = {}; s.freeLeft = ROLLS.free + s.quick; s.paidLeft = ROLLS.paid;
+  for (const f of s.foes) f.roll = die(s, f.die);
+  const webs = s.foes.filter((f) => f.traits.web).length; const slots = shuffle(s, slotsOn(s)); s.webbed = webs ? slots.slice(0, webs) : null;
+  s.magic = Math.min(s.maxMagic, s.magic + springOf(s));
+  pickTarget(s);
+}
+
+// ------------------------------------------------------------------ dice
+const slotsOn = (s) => SLOTS.filter((k) => s.dice[k]);
+// Every face of a die, 1 to its size: { n, side, sym, count, pays } (side: a weapon side's colour. sym: its bonus icon, how many, and what they pay)
+const FACES = new Map(); // the same die always has the same faces, so each is worked out once
+function facesOf(d) { const id = d.weapon || d.talent || 'body'; let row = FACES.get(id); if (!row) FACES.set(id, row = []); const i = d.size * 4 + (d.metal || 0); return row[i] || (row[i] = makeFaces(d)); }
+function makeFaces(d) {
+  const faces = Array.from({ length: d.size }, (_, i) => ({ n: i + 1 })); if (d.talent) for (const f of faces) f.sym = TALENTS[d.talent].sym;
+  if (d.weapon) {
+    const W = WEAPONS[d.weapon]; const metal = d.metal || 0; for (const f of faces) f.side = sideOf(d.weapon, f.n);
+    const n = metal >= 2 ? d.size : metal === 1 ? d.size / 2 : 1;
+    if (metal >= 0) faces.slice(-n).forEach((f, i, a) => { f.sym = W.sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; f.pays = f.count * W.per; });
+  }
+  return faces;
+}
+const faceAt = (d, v) => facesOf(d)[v - 1];
+function roll(s) {
+  if (s.phase !== 'roll') return false;
+  s.board = {}; for (const k of slotsOn(s)) s.board[k] = die(s, s.dice[k].size);
+  s.phase = 'shape'; return true;
+}
+const isWebbed = (s, k) => !!s.webbed?.includes(k);
+function rerollInfo(s) { return s.phase !== 'shape' ? { kind: 'none' } : s.freeLeft > 0 ? { kind: 'free', left: s.freeLeft, perDie: 0 } : s.paidLeft > 0 && s.magic > 0 ? { kind: 'paid', left: s.paidLeft, perDie: 1, most: s.magic } : { kind: 'none' }; }
+function canReroll(s, slots) { const i = rerollInfo(s); return i.kind !== 'none' && slots.length > 0 && slots.length <= ROLLS.most && slots.every((k) => s.board[k] && !isWebbed(s, k)) && (i.kind === 'free' || slots.length <= s.magic); }
+function reroll(s, slots) {
+  if (!canReroll(s, slots)) return false;
+  if (s.freeLeft > 0) s.freeLeft -= 1; else { s.paidLeft -= 1; s.magic -= slots.length; }
+  for (const k of SLOTS) if (slots.includes(k)) s.board[k] = die(s, s.dice[k].size);
+  return true;
+}
+
+// ------------------------------------------------------------------ reading the board
+const LINES = [[[['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE']], 'atk'], [[['NW', 'W', 'SW'], ['N', 'C', 'S'], ['NE', 'E', 'SE']], 'block']]; // rows hit, columns shield
+const ZERO = () => ({ atk: 0, block: 0, pierce: 0, magic: 0, heal: 0, gold: 0, splash: 0 });
+// What the board pays: totals, each lane, combos, and where every point came from ({ slot, sym, n, why }).
+function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) {
+  const T = ZERO(); const from = []; const lanes = []; const combos = [];
+  const add = (sym, n, slot, why) => { if (!n) return; T[sym] += n; if (trace) from.push({ slot, sym, n, why }); };
+  if (!board) return { ...T, all: 0, from, lanes, combos };
+  const num = (k) => { const d = s.dice[k]; const v = board[k]; return d && v ? v : 0; };
+  const shown = {}; const show = (sym, slot) => (shown[sym] ||= []).push(slot); // which dice show which colour: what the heart can add to
+  for (const k of WHITE) if (board[k]) { const sym = whiteSym(board[k]); show(sym, k); add(sym, board[k], k, 'number'); } // every white die pays what it shows, wherever it sits
+  for (const L of LANES) {
+    const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L, board[L.weapon]); add(job, hand, L.hand, 'strength');
+    const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d }); if (!f) continue; // a bare hand punches, but it is not an attack die: the heart's 6 does nothing for it
+    add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); show(f.sym, L.weapon); }
+  }
+  for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
+  if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, heartAdds(s.heart, board.C), k, 'heart'); }
+  if (s.edge) add('atk', s.edge, null, 'Keen Edge'); if (s.skin) add('block', s.skin, null, 'Thick Skin');
+  for (const [set, sym] of LINES) for (const l of set) { const a = l.map(num); if (a[0] && a[0] === a[1] && a[1] === a[2]) { combos.push({ kind: 'triple', sym, n: TRIPLE, slots: l, of: a[0] }); add(sym, TRIPLE, null, 'triple'); } }
+  const seen = new Map(); for (const k of SLOTS) { const v = num(k); if (v && !seen.has(v)) seen.set(v, k); }
+  let best = []; let runNow = []; for (let v = 1; v <= 10; v++) { if (seen.has(v)) { runNow.push(v); if (runNow.length > best.length) best = [...runNow]; } else runNow = []; }
+  if (STRAIGHT[best.length]) { combos.push({ kind: 'straight', sym: 'atk', n: STRAIGHT[best.length], slots: best.map((v) => seen.get(v)), length: best.length }); add('atk', STRAIGHT[best.length], null, 'straight'); }
+  let all = 0; for (const [sym, n] of Object.entries(mods || {})) { if (sym === 'all') all += n; else if (sym in T) add(sym, n, null, 'power'); }
+  return { ...T, all, from, lanes, combos };
+}
+
+// ------------------------------------------------------------------ powers
+function powerInfo(s, id) { const p = s.powers.find((x) => x.id === id); if (!p) return null; const P = POWERS[id]; const cost = P.cost[p.lv]; const why = s.phase !== 'shape' ? 'Roll first' : s.used.includes(id) ? 'Used this turn' : s.magic < cost ? `Need ${cost - s.magic} more magic` : ''; return { id, lv: p.lv, name: powerName(id, p.lv), cost, pay: P.pay[p.lv], counter: !!P.counter, ok: !why, why }; }
+function usePower(s, id) {
+  const i = powerInfo(s, id); if (!i?.ok) return false;
+  s.magic -= i.cost; s.used.push(id);
+  for (const [k, n] of Object.entries(i.pay)) { if (k === 'reroll') s.freeLeft += n; else s.mods[k] = (s.mods[k] || 0) + n; }
+  if (i.counter) s.mods.counter = 1;
+  return true;
+}
+
+// The two everyone gets. heartTo: what the heart would show one up (dir 1) or one down (dir -1), or null at the end of the die.
+const heartTo = (s, dir) => { const v = (s.board?.C || 0) + dir; return s.board?.C && v >= 1 && v <= s.dice.C.size ? v : null; };
+function basicInfo(s, id) {
+  const { name, cost } = BASICS[id]; let why = !s.basics.includes(id) ? `Opens in round ${RUN.opens[id]}` : s.phase !== 'shape' ? 'Roll first' : id === 'heart' && s.used.includes('heart') ? 'Used this turn' : id === 'mend' && s.hp >= s.maxHp ? 'Your health is full' : '';
+  if (!why && s.magic < cost) why = `Need ${cost - s.magic} more magic`; if (!why && id === 'mend' && s.hp + tally(s).heal >= s.maxHp) why = 'What you have already heals you to full';
+  return { id, name, cost, ok: !why, why };
+}
+function mend(s) { if (!basicInfo(s, 'mend').ok) return 0; const n = Math.min(BASICS.mend.heal, s.maxHp - s.hp); s.magic -= BASICS.mend.cost; s.hp += n; s.stats.healed += n; return n; }
+function turnHeart(s, dir) { const v = heartTo(s, dir); if (v == null || !basicInfo(s, 'heart').ok) return false; s.magic -= BASICS.heart.cost; s.used.push('heart'); s.board.C = v; return true; }
+
+// ------------------------------------------------------------------ locking in
+// Your blow lands first, then every monster still standing hits back. Nothing here is random, so preview() can say exactly what will happen.
+function clash(s, ev) {
+  const T = tally(s); const tgt = s.foes.find((f) => f.uid === s.target); let thorn = 0;
+  const hurt = (f, n, how) => { const d = Math.min(f.hp, Math.max(0, n)); f.hp -= d; s.stats.dealt += d; ev.push({ t: how, uid: f.uid, n: d, left: f.hp }); return d; };
+  if (tgt && T.atk + T.pierce > 0) {
+    const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1;
+    if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: tgt.faded ? 'faded' : 'armour' });
+    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); s.stats.best = Math.max(s.stats.best, d);
+    if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
+  }
+  for (const f of s.foes) {
+    if (f.hp <= 0) continue; const sp = f === tgt || f.faded ? 0 : Math.max(0, T.splash - (f.traits.armour || 0)); const all = f.faded ? 0 : T.all;
+    if (sp + all > 0) hurt(f, sp + all, 'splash');
+  }
+  let shields = T.block; let taken = 0;
+  const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
+  s.magic = Math.min(s.maxMagic, s.magic + T.magic); s.gold += T.gold; s.stats.goldEarned += T.gold;
+  // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
+  let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
+  for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
+    const n = hitOf(s, f); const stop = f.traits.pierce ? 0 : Math.min(shields, n); shields -= stop; const net = n - stop; taken += net; s.stats.blocked += stop;
+    if (net > 0 && (!worst || net > worst.net)) worst = { net, uid: f.uid, id: f.id, name: f.name };
+    if (net > 0) steal.push(f); ev.push({ t: 'foe', uid: f.uid, n, blocked: stop, hurt: net, slam: f.slamIn === 1 });
+  }
+  for (const f of steal) {
+    if (f.traits.thief) { const g = Math.min(s.gold, f.traits.thief); s.gold -= g; f.carried += g; if (g) ev.push({ t: 'steal', uid: f.uid, n: g }); }
+    if (f.traits.drain) { const g = Math.min(s.magic, f.traits.drain); s.magic -= g; if (g) ev.push({ t: 'drain', uid: f.uid, n: g }); }
+  }
+  if (s.mods.counter && shields > 0) { const f = tgt?.hp > 0 ? tgt : s.foes.find((x) => x.hp > 0); if (f && !f.faded) hurt(f, Math.max(0, shields - (f.traits.armour || 0)), 'counter'); }
+  s.hp = Math.max(0, s.hp - taken - thorn); s.stats.taken += taken + thorn;
+  if (s.hp <= 0) s.killer = worst || (tgt && { uid: tgt.uid, id: tgt.id, name: tgt.name });
+  const fell = s.foes.filter((f) => f.hp <= 0).length; if (fell > 1 && s.hp > 0) { const n = s.maxMagic - s.magic; s.magic = s.maxMagic; ev.push({ t: 'multi', count: fell, n }); } // a double kill: go for them both, and the magic you did not roll for comes anyway
+  return { T, taken: taken + thorn, spare: shields };
+}
+// What locking in now would do: { T, taken, hp, dies, falls: [uid], foes: { uid: hp left }, magic, gold }
+function preview(s) {
+  if (s.phase !== 'shape') return null; const c = structuredClone(s); const r = clash(c, []);
+  return { T: r.T, taken: r.taken, spare: r.spare, hp: c.hp, dies: c.hp <= 0, falls: c.foes.filter((f) => f.hp <= 0).map((f) => f.uid), foes: Object.fromEntries(c.foes.map((f) => [f.uid, f.hp])), magic: c.magic, gold: c.gold };
+}
+// Lock in the turn. Returns the events in the order they happened, for the screen to play.
+function lockIn(s) {
+  if (s.phase !== 'shape') return null;
+  const ev = []; const { T } = clash(s, ev);
+  for (const c of T.combos) { s.stats[c.kind === 'triple' ? 'triples' : 'straights'] += 1; s.score += SCORE[c.kind]; }
+  if (s.hp <= 0) { s.phase = 'over'; ev.push({ t: 'over', killer: s.killer }); return ev; }
+  const many = ev.find((e) => e.t === 'multi'); if (many) { s.stats.multis = (s.stats.multis || 0) + 1; s.score += SCORE.multi * (many.count - 1); }
+  for (const f of s.foes.filter((x) => x.hp <= 0)) {
+    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = f.helper ? f.carried : f.gold + f.carried + bounty + s.purse; s.gold += g; s.stats.goldEarned += g;
+    if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; s.score += SCORE.kill[f.lv - 1]; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
+    ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] });
+  }
+  s.foes = s.foes.filter((f) => f.hp > 0);
+  // the monsters' own upkeep
+  for (const f of [...s.foes]) {
+    f.age += 1; if (f.bountyLeft) f.bountyLeft -= 1;
+    if (f.traits.rage) f.bonus += f.traits.rage;
+    if (f.traits.regrow && f.hp < f.maxHp) { const n = Math.min(f.traits.regrow, f.maxHp - f.hp); f.hp += n; ev.push({ t: 'regrow', uid: f.uid, n, left: f.hp }); }
+    if (f.traits.fade) f.faded = !f.faded;
+    if (f.slamIn) f.slamIn = f.slamIn === 1 ? 3 : f.slamIn - 1;
+    if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
+  }
+  s.turn += 1; if (s.clock != null) s.clock -= 1;
+  if (!s.foes.length) { s.gold += RUN.clearGold; s.stats.goldEarned += RUN.clearGold; s.stats.clears += 1; s.score += SCORE.clear; ev.push({ t: 'clear', gold: RUN.clearGold }); arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
+  startTurn(s);
+  s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
+  return ev;
+}
+
+// ------------------------------------------------------------------ upgrades
+// Beat a monster, choose a deck, see three cards, keep one. The first step is free; gold buys a second or a third step on the same card.
+const bigger = (size, n) => SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + n)];
+// Every card a deck could deal this hero right now: { key, kind, id, slot, steps: [..up to 3 previews], w }
+function cardPool(s, deck) {
+  const out = [];
+  if (deck === 'dice') {
+    for (const k of SLOTS) { const d = s.dice[k]; if (!d || k === 'C') continue; const room = SIZES.length - 1 - SIZES.indexOf(d.size); if (room > 0) out.push({ key: `grow:${k}`, kind: 'grow', slot: k, w: 1, steps: Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(d.size, i + 1) })) }); }
+    // a new weapon or a new talent: you say left or right, and it fills an empty place or takes the place of what is there
+    const deal = (kind, id, w) => { const c = { key: `${kind}:${id}`, kind, id, w, needsSide: true, steps: [{}, {}, {}] }; if (SIDES[kind].some((k) => dieAfter(s, c, 0, k))) out.push(c); };
+    const held = (id) => SIDES.weapon.filter((k) => s.dice[k]?.weapon === id).length; const room = SIDES.weapon.some((k) => !s.dice[k]); const late = s.round >= RUN.specialAt;
+    if (held('sword') < 2) deal('weapon', 'sword', room ? 1.8 : 1.2); if (!held('shield')) deal('weapon', 'shield', room ? 1.8 : 1.2);
+    if (late) for (const id of Object.keys(WEAPONS)) if (!FIRST.includes(id) && !held(id)) deal('weapon', id, room ? 1.2 : 0.8);
+    if (late) for (const k of SIDES.weapon) { const d = s.dice[k]; const m0 = d?.metal ?? 0; if (d && m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id: d.weapon, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); }
+    const corner = SIDES.talent.some((k) => !s.dice[k]); for (const id of Object.keys(TALENTS)) if (!SIDES.talent.some((k) => s.dice[k]?.talent === id)) deal('talent', id, corner ? 0.8 : 0.35);
+  }
+  if (deck === 'power') for (const id of Object.keys(POWERS)) {
+    const p = s.powers.find((x) => x.id === id);
+    if (p) { if (p.lv < 3) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: [0, 1, 2, 3].slice(p.lv + 1).map((lv) => ({ lv })) }); }
+    else if (s.powers.length < POWER_MAX) out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, steps: [0, 1, 2].map((lv) => ({ lv })) });
+  }
+  if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
+  return out;
+}
+const decksOpen = (s) => { const p = s.picks[0]; if (p?.first) return ['dice']; const gone = p?.each ? p.gone || [] : []; const open = Object.keys(DECKS).filter((d) => cardPool(s, d).length); const left = open.filter((d) => !gone.includes(d)); return left.length ? left : open; };
+const skipIfEmpty = (s) => { if (!decksOpen(s).length) { s.picks = []; s.phase = 'roll'; } };
+function chooseDeck(s, deck) {
+  if (s.phase !== 'deck' || !decksOpen(s).includes(deck)) return false;
+  const pool = cardPool(s, deck); const cards = [];
+  if (s.picks[0].first) { s.offer = { deck, cards: FIRST.map((id) => pool.find((c) => c.key === `weapon:${id}`)) }; s.phase = 'card'; return s.offer; } // your first card is a weapon
+  const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
+  if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
+  while (cards.length < OFFER && pool.length) draw(pool);
+  shuffle(s, cards);
+  s.offer = { deck, cards }; s.phase = 'card'; return s.offer;
+}
+// The die you would hold after taking a new weapon or talent at this step on this side. In an empty place it is a d4 (then d6, d8); a shield starts one size bigger. In place of
+// another it keeps that one's size and metal and goes one bigger (then two, three). null: it is that die already, or this step adds nothing.
+function dieAfter(s, c, step, side) {
+  const old = s.dice[side]; if (!SIDES[c.kind]?.includes(side) || old?.[c.kind] === c.id) return null; const at = Math.max(old ? SIZES.indexOf(old.size) + 1 : 0, WEAPONS[c.id]?.big || 0) + step; const top = SIZES.length - 1;
+  if (step && at > top) return null; const size = SIZES[Math.min(top, at)]; if (c.kind === 'talent') return { size, talent: c.id };
+  return { size, weapon: c.id, metal: Math.max(FIRST.includes(c.id) ? BASIC : 0, old?.metal ?? (old ? 0 : BASIC)) }; // a special weapon is never plainer than Bronze
+}
+const sidesFor = (s, c) => (c.needsSide ? SIDES[c.kind].filter((k) => dieAfter(s, c, 0, k)) : []); // where this card can go
+const priceOf = (step) => PRICE[step];
+function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || !!dieAfter(s, c, step, side)); }
+function takeCard(s, i, step = 0, side = null) {
+  if (!canTake(s, i, step, side)) return false;
+  const c = s.offer.cards[i]; const S = c.steps[step]; s.gold -= PRICE[step];
+  if (c.kind === 'grow') s.dice[c.slot].size = S.size;
+  if (c.kind === 'metal') s.dice[c.slot].metal = S.metal;
+  if (c.needsSide) s.dice[side] = dieAfter(s, c, step, side);
+  if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
+  if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;
+  if (c.kind === 'boon') {
+    s.boons[c.id] = (s.boons[c.id] || 0) + 1; const n = S.n;
+    if (c.id === 'health') { s.maxHp += n; s.hp += n; } if (c.id === 'rest') s.hp = Math.min(s.maxHp, s.hp + n);
+    if (c.id === 'well') { s.maxMagic += n; s.magic += n; } if (c.id === 'heart') s.heart = Math.min(3, s.heart + 1);
+    if (['spring', 'edge', 'skin', 'purse', 'quick'].includes(c.id)) s[c.id] += n;
+  }
+  const p = s.picks.shift(); if (p.each) for (const q of s.picks) if (q.from === p.from) q.gone = [...(q.gone || p.gone || []), s.offer.deck];
+  s.taken.push({ round: s.round, key: c.key, step }); s.stats.upgrades += 1; s.offer = null;
+  s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
+  return true;
+}
+
+// ------------------------------------------------------------------ the end
+const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, score: s.score, kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
+
+
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, levelOf, meanerBy, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, sidesFor, priceOf, canTake, takeCard, endOf };
+})();
+
+// ==================== playing by hand ====================
+function play() {
+const [file, ...words] = process.argv.slice(2); if (!file || !words.length) { console.log('node questdice-playtest.js <file> new 5 | show | roll | reroll NW,W | power cleave | heal | heart up | target 3 | lock | deck dice | take 1 better NE'); process.exit(1); }
+let s = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; const say = (...a) => console.log(...a);
+const pay = (p) => Object.entries(p).map(([k, n]) => (k === 'all' ? `${n} to every monster` : k === 'reroll' ? `${n} more free reroll${n > 1 ? 's' : ''}` : `${n} ${D.SYMS[k].name}`)).join(' + ');
+const dieText = (d, k) => { const name = d.weapon ? `${D.metalName(d.metal)} ${D.WEAPONS[d.weapon].name}` : d.talent ? D.TALENTS[d.talent].name : D.SLOT_NAME[k]; const faces = d.weapon || d.talent ? ` [${E.facesOf(d).map((f) => `${f.n}${f.side ? (f.side === 'atk' ? 'r' : 'b') : ''}${'*'.repeat(f.count || 0)}`).join(' ')}]` : ''; return `${name} d${d.size}${faces}${d.weapon ? ` *=${D.WEAPONS[d.weapon].per} ${D.SYMS[D.WEAPONS[d.weapon].sym].name}` : ''}`; };
+function foes() {
+  for (const f of s.foes) {
+    const tr = Object.entries(f.traits).map(([k, n]) => `${D.TRAITS[k].name}: ${D.TRAITS[k].text(n)}`).join(' '); const now = [f.faded ? 'FADED NOW' : '', f.slamIn === 1 ? 'SLAMS THIS TURN' : f.slamIn ? `slam in ${f.slamIn - 1}` : '', f.callIn ? `calls in ${f.callIn}` : '', f.bountyLeft ? `bounty for ${f.bountyLeft} more turns` : '', f.carried ? `holds ${f.carried} of your gold` : '', f.helper ? 'helper' : ''].filter(Boolean).join(', ');
+    say(` ${f.uid === s.target ? '>' : ' '}#${f.uid} ${f.name} L${f.lv}  health ${f.hp}/${f.maxHp}  WILL HIT ${E.hitOf(s, f)}  | ${tr}${now ? ` (${now})` : ''}`);
+  }
+}
+function show() {
+  const total = s.foes.reduce((a, f) => a + E.hitOf(s, f), 0);
+  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  score ${s.score}  [${s.phase}]`);
+  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold earned ${s.stats.goldEarned}`); return; }
+  foes(); say(`  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
+  if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
+  if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }
+  body();
+  if (s.phase === 'shape') {
+    const T = E.tally(s); const p = E.preview(s); const r = E.rerollInfo(s);
+    say(`  TOTAL  Attack ${T.atk}  Shields ${T.block}  Pierce ${T.pierce}  Magic ${T.magic}  Heal ${T.heal}  Gold ${T.gold}  Splash ${T.splash}${T.all ? `  All ${T.all}` : ''}${T.combos.map((c) => `  ** ${c.kind} ${c.slots.join('-')} +${c.n} ${D.SYMS[c.sym].name}`).join('')}`);
+    say(`  IF YOU LOCK: health ${s.hp} -> ${p.hp}${p.dies ? ' YOU FALL' : ''} (hurt ${p.taken}, spare shields ${p.spare}); ${s.foes.map((f) => `#${f.uid} ${f.hp}->${p.foes[f.uid]}${p.falls.includes(f.uid) ? ' FALLS' : ''}`).join(', ')}; magic ${p.magic}; gold ${p.gold}`);
+    say(`  rerolls: ${r.kind === 'free' ? `${r.left} free` : r.kind === 'paid' ? `${r.left} left at 1 magic a die` : 'none'}`);
+  }
+}
+function body() {
+  const T = s.board ? E.tally(s) : null;
+  for (const row of [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE']]) say('  ' + row.map((k) => { const d = s.dice[k]; if (!d) return `${k}: empty`; const v = s.board?.[k]; const f = v ? E.faceAt(d, v) : null; const got = T ? T.from.filter((x) => x.slot === k).map((x) => `${x.n} ${D.SYMS[x.sym].name}`).join(', ') : ''; return `${k}: ${dieText(d, k)}${v ? ` = ${v}${got ? ` (${got})` : ''}` : ''}${s.webbed?.includes(k) ? ' WEBBED' : ''}`; }).join('  |  '));
+  say(`  powers: ${s.powers.map((p) => { const P = D.POWERS[p.id]; return `${D.powerName(p.id, p.lv)} [${p.id}] (${P.cost[p.lv]} magic: ${pay(P.pay[p.lv])}${P.counter ? ', spare shields hit back' : ''})${s.used.includes(p.id) ? ' USED' : ''}`; }).join('; ')}`);
+  const every = [s.edge && `+${s.edge} Attack`, s.skin && `+${s.skin} Shields`, `+${E.springOf(s)} Magic`, s.quick && '1 more reroll', s.purse && `+${s.purse} gold a monster`].filter(Boolean); say(`  heart level ${s.heart}${every.length ? `; every turn ${every.join(', ')}` : ''}`);
+}
+function cardText(c) {
+  const step = (S, i) => (c.kind === 'grow' ? `d${S.size}` : c.kind === 'metal' ? D.METALS[S.metal] : c.needsSide ? E.sidesFor(s, c).map((k) => { const w = E.dieAfter(s, c, i, k); return `${k}: ${w ? `${w.weapon ? `${D.metalName(w.metal)} ` : ''}d${w.size}` : 'no'}`; }).join(', ') : c.kind === 'boon' ? D.BOONS[c.id].text(S.n) : `${D.POWERS[c.id].cost[S.lv]} magic: ${pay(D.POWERS[c.id].pay[S.lv])}`);
+  const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} Choose a side: ${E.sidesFor(s, c).join(' or ')}`, talent: () => `${D.TALENTS[c.id].name}. Choose a side: ${E.sidesFor(s, c).join(' or ')}`, learn: () => `Learn ${D.POWERS[c.id].name}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
+  return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S, i)}`).join(' | ')}`;
+}
+const WORDS = { hit: (e) => `${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}`, steal: (e) => `${who(e)} steals ${e.n} gold`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => `${who(e)} regrows ${e.n}`, call: (e) => `${who(e)} calls a ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES`, angry: () => 'the table is full: EVERYONE GETS ANGRY', over: () => 'YOU FALL' };
+const names = {}; const who = (e) => names[e.uid] || `#${e.uid}`; const name = () => { for (const f of s.foes) names[f.uid] = `${f.name}#${f.uid}`; };
+const steps = []; let cur = []; for (const w of words) if (w === ',') { steps.push(cur); cur = []; } else cur.push(w); steps.push(cur);
+for (const [cmd, ...a] of steps) {
+  let ok = true; if (cmd !== 'new' && !s) { say('no run in that file yet: new 5'); process.exit(1); }
+  if (cmd === 'new') s = E.newRun({ seed: Number(a[0] || 1), name: a[1] || 'Knight' });
+  else if (cmd === 'show') ok = true;
+  else if (cmd === 'roll') ok = E.roll(s);
+  else if (cmd === 'reroll') ok = E.reroll(s, a.join(',').toUpperCase().split(',').filter(Boolean));
+  else if (cmd === 'power') ok = E.usePower(s, a[0]);
+  else if (cmd === 'heal') ok = !!E.mend(s);
+  else if (cmd === 'heart') ok = E.turnHeart(s, a[0] === 'down' ? -1 : 1);
+  else if (cmd === 'target') ok = E.setTarget(s, Number(String(a[0]).replace('#', '')));
+  else if (cmd === 'deck') ok = !!E.chooseDeck(s, a[0]);
+  else if (cmd === 'take') { const step = a[1] ? D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1].toLowerCase()) : 0; ok = E.takeCard(s, Number(a[0]) - 1, step, a[2]?.toUpperCase() || null); }
+  else if (cmd === 'lock') { name(); const ev = E.lockIn(s); ok = !!ev; if (ev) { name(); say(`LOCK: ${ev.map((e) => WORDS[e.t]?.(e)).filter(Boolean).join('; ')}`); } }
+  else if (cmd === 'note') appendFileSync(`${file}.notes`, `t${s.turn} r${s.round} hp${s.hp}: ${a.join(' ')}\n`);
+  else { say(`? ${cmd}`); break; }
+  if (!ok) { say(`cannot: ${cmd} ${a.join(' ')}`); break; }
+}
+writeFileSync(file, JSON.stringify(s)); show();
+
+}
+if (require.main === module) play(); else module.exports = { E, D };
