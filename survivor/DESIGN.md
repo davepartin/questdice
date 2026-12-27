@@ -9,7 +9,7 @@ One Knight, one endless fight. Start small, watch your dice grow, and see how ma
 3. Use powers (they cost magic), pick a target, and lock in. The screen always tells you what will happen before you do.
 4. You strike first. Every monster still standing strikes back.
 
-A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold. The table holds four; if a fifth is due, the four get angry instead (+2 to every hit).
+A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold. **Beat two or more in one turn and it is a double kill: your magic fills to the top** (Dave: "yes I need some magic, but maybe I will kill them"). It shows on the magic bar before you lock in, scores 50 for every monster past the first, and asks nothing new of you. The table holds four; if a fifth is due, the four get angry instead (+2 to every hit).
 
 ## The dice rule
 

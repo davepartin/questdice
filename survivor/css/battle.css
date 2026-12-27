@@ -185,3 +185,4 @@
 .bt-cell.lit.hold { box-shadow: none; background: radial-gradient(closest-side, rgba(0, 0, 0, .5), rgba(0, 0, 0, .22)); } .bt.parade .bt-combos { opacity: 0; } .bt-flash { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 55%, #fff3bf, rgba(255, 190, 50, .55) 55%, transparent); mix-blend-mode: screen; }
 .bt-banner.row b { font-size: 32px; } .bt-banner.row span { color: #ff8d86; font-size: 19px; } .bt-banner.r6 b { font-size: 35px; } .bt-banner.r7 b { font-size: 39px; } .bt-banner.r8 b { font-size: 43px; } .bt-banner.r9 b { font-size: 50px; color: #fff; text-shadow: 0 0 22px #ffc62e, 0 2px 8px #000; } .bt-float.big { font-size: 46px; }
 .bt-grid > .bt-chain { inset: 0; width: 100%; height: 100%; z-index: 1; } .bt-grid > .bt-halo { inset: 0; z-index: 1; } .bt-grid .bt-cell > .die { z-index: 2; } /* flat dice lie in the grid itself, so the light goes in there with them */
+.bt-banner.multi span { color: #d9b3ff; }

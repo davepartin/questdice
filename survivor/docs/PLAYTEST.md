@@ -273,3 +273,41 @@ Dave: "Maybe the monsters stop getting too hard and if you make it to the big bo
 | Round 25, 1.5 times, monsters level off after 21 | Careful (12 runs) | 58% | 50% | 4 |
 
 40 runs each unless it says otherwise. A careless player never met the boss at round 20 (80 runs). A whole win takes about 47 turns at round 20 and 55 at round 25.
+
+## What the choices are worth
+
+Dave: "if you never reroll and just take the first roll, see how far you last?" Average round reached:
+
+| Player | Round | Runs |
+|---|---|---|
+| First roll, lock in, no heart, healing, powers or aiming | 6.6 (best 9) | 400 |
+| First roll, but uses heart and powers and picks a target | 12.1 | 300 |
+| One reroll a turn | 18.1 | 100 |
+| Both free rerolls, never a paid one | 23.2 | 70 |
+| Ordinary | 22.5 | 120 |
+
+And "do I roll for defense this turn or for attack?" Only the choice of rerolls changes (60 to 80 runs each):
+
+| Rolls for | Round |
+|---|---|
+| Defense, always | 11.8 |
+| A coin flip each turn | 19.5 |
+| Attack, always | 20.4 |
+| Defense when the hits coming are a quarter of your health, otherwise attack | 21.8 |
+| A little of both | 22.5 |
+
+## A big hit you can see coming (tried, not in the game)
+
+Dave: "knowing the monsters were going to attack hard, then defense this round is a good decision." Tried in a copy: a monster that rolls the top number on its die hits double. That is about one turn in four. On those turns defense was clearly the better roll 19 to 27 times in 100, against about 9 on other turns, so single turns got closer. Whole runs did not: a player who covers the big hits first got no further than one who always attacks, and an ordinary run was up to 3 rounds shorter.
+
+| Version | Always attack | Cover the big hits, then attack |
+|---|---|---|
+| Double, everything else 1 softer | 20.6 | 20.6 |
+| The same, and stopping it completely makes the monster miss its next turn | 20.5 | 21.1 |
+| Double, and stopping it completely makes your next attack on that monster double | 19.9 and 20.3 | 19.4 and 20.2 |
+
+80 runs each, give or take 0.6. Triple hits were no better. A turn of attack brings the next upgrade closer, and that is worth more than the health a turn of defense saves. Two other ideas: a straight that can count as shields (Dave: straights always attack), and blocked hits striking back every time (some runs went past round 70).
+
+## Double kills
+
+Less than one a run (14 in 45 runs), with magic a little over half full at the time. Filling it makes an ordinary run a little longer: 22.9 before and 23.9 after on one set of 90 games, 22.9 and 23.1 on another. The limit on a middle run in `test/balance.test.mjs` was 23, which is where a middle run is, so it is now 26.

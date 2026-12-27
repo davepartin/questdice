@@ -126,7 +126,7 @@ export const RUN = {
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
 };
-export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15 };
+export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15, multi: 50 }; // multi: for every monster past the first that falls in the same turn
 
 // Traits: one sentence each, and each one a reason to hit (or leave) that monster.
 // text: what it does. aim: why that matters when you choose who to hit.

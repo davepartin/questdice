@@ -148,3 +148,9 @@ test('a heart of 6 helps attack dice only: red weapon sides and the Battle Die, 
 test('a straight names its dice from the lowest number up, for the screen to light in order', () => {
   const s = armed(6); set(s, { NW: 3, W: 1, N: 2, C: 5, E: 4, S: 4, NE: 1 }); const r = E.tally(s).combos.find((c) => c.kind === 'straight'); assert.deepEqual([r.length, r.n, r.slots.map((k) => s.board[k])], [5, D.STRAIGHT[5], [1, 2, 3, 4, 5]]); assert.equal(new Set(r.slots).size, 5);
 });
+test('a double kill fills your magic, scores extra, and shows before you lock in; one kill does not', () => {
+  const two = (b) => { const s = armed(5); s.magic = 3; const f = s.foes[0]; Object.assign(f, { hp: 5, maxHp: 60, traits: {}, roll: 1, bonus: 0 }); s.foes.push({ ...structuredClone(f), uid: 900, hp: b }); s.target = f.uid; s.dice.SW = { size: 4, talent: 'splash' }; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1, SW: 4 }); return s; };
+  let s = two(4); let p = E.preview(s); assert.equal(p.falls.length, 2); assert.equal(p.magic, s.maxMagic); const was = s.score; let ev = E.lockIn(s); const m = ev.find((e) => e.t === 'multi'); assert.equal(m.count, 2); assert.equal(s.magic, s.maxMagic); assert.equal(s.stats.multis, 1); assert.ok(s.score >= was + D.SCORE.multi);
+  assert.ok(ev.findIndex((e) => e.t === 'multi') < ev.findIndex((e) => e.t === 'fall'), 'the cheer comes before the gold'); s = two(40); p = E.preview(s); assert.equal(p.falls.length, 1); assert.ok(p.magic < s.maxMagic); ev = E.lockIn(s); assert.ok(!ev.some((e) => e.t === 'multi'));
+});
+test('a run saved before double kills were counted can still have one', () => { const s = armed(5); delete s.stats.multis; const f = s.foes[0]; Object.assign(f, { hp: 1, traits: {}, roll: 1 }); s.foes.push({ ...structuredClone(f), uid: 901 }); s.target = f.uid; s.mods = {}; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1 }); s.mods = { splash: 5 }; E.lockIn(s); assert.equal(s.stats.multis, 1); });

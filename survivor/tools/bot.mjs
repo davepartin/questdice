@@ -48,7 +48,7 @@ export function judge(s, T, magicWorth = 0.8) {
     for (const f of live) { if (dead.has(f)) continue; const n = (f.roll + f.bonus + howl(f)) * (f.slamIn === 1 ? 2 : 1); const stop = f.traits.pierce ? 0 : Math.min(sh, n); sh -= stop; const net = n - stop; taken += net; if (net) v -= (f.traits.thief ? 2 : 0) + (f.traits.drain ? 2 : 0); }
     if (T.counter && sh > 0) { const f = dead.has(tgt) ? live.find((x) => !dead.has(x)) : tgt; if (f && !f.faded) { const d = Math.min(left.get(f), Math.max(0, sh - (f.traits.armour || 0))); v += d * 0.8; if (d && d >= left.get(f)) v += worthOf(s, f); } }
     const heal = Math.min(T.heal, need); const hp = s.hp + heal - taken;
-    v += (heal - taken) * danger - (hp <= 0 ? 500 : hp < 8 ? (8 - hp) * 3 : 0) + Math.min(T.magic, s.maxMagic - s.magic) * magicWorth + T.gold * 0.3;
+    v += (heal - taken) * danger - (hp <= 0 ? 500 : hp < 8 ? (8 - hp) * 3 : 0) + (dead.size > 1 ? s.maxMagic - s.magic : Math.min(T.magic, s.maxMagic - s.magic)) * magicWorth + T.gold * 0.3;
     if (v > best.v) best = { v, target: tgt.uid, taken, hp };
   }
   return best;
