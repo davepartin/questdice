@@ -351,3 +351,9 @@ Two runs by hand: fell in round 11 and in round 6. Best moments: three in a line
 | A talent die offered early (the game designer asked for it too) | One of the three dice cards is a talent until you hold one: first offered in round 3.2, not 4.3, and always by round 5 (it was 3 runs in 4). Runs last about as long: 22.1 and 21.6; for a player who takes the first one, 21.1 and 20.4, then 20.1 and 21.4 | Yes |
 | Gentler anger when the table is full | 1 harder each time, not 2. Ordinary 22.1 and 21.9, then 21.7 and 21.7; hasty 10.6, then 11.7 (150 and 100 runs, give or take 0.2) | Yes |
 | A Shieldbearer with less health | It already falls in 3 turns, like the rest of its level, and ends 3% of the hasty runs' meetings with it (the Razorback 30%). With 74 health, not 86: hasty 10.7 | No |
+
+## Leftover damage, taken out again
+
+Dave, after playing it: "part of the fun of the game is that you need to choose when to spend all of the damage ... even there's only five hit points left, I wanna go ahead and kill this monster to get him off the monster row ... it's not one giant hit point pile." The game designer among the four testers had said the same: leave wasted damage alone, it makes choices.
+
+It cost nothing to remove (60 runs each, give or take 0.6): ordinary 21.3 and 21.2 with it, 21.0 and 21.4 without; hasty 11.8 and 11.6. Two monsters on a cleared table stands without it: sleepy turns 11% and 11%, against 46% and 41% when only ever one comes (rounds 23.0 and 23.8). Beginning at round 11 instead: 21.0 and 21.9, sleepy 17% and 16%.

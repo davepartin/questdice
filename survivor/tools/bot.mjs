@@ -38,12 +38,10 @@ export function judge(s, T, magicWorth = 0.8) {
   const live = s.foes.filter((f) => f.hp > 0); const guards = live.filter((f) => f.traits.taunt); const pool = guards.length ? guards : live; let best = { v: -1e9, target: s.target };
   const need = s.maxHp - s.hp; const danger = s.hp < s.maxHp * 0.5 ? 1.5 : 1.1;
   for (const tgt of pool) {
-    const on = new Map(); let over = Math.max(0, T.atk - (tgt.faded ? T.atk : tgt.traits.armour || 0)) + T.pierce - tgt.hp; // what the blow did not need goes on to the weakest one left, and on again
-    while (over > 0) { let f = null; for (const x of live) if (x !== tgt && !x.faded && !on.has(x) && (!f || x.hp < f.hp)) f = x; if (!f) break; over -= f.traits.armour || 0; if (over <= 0) break; on.set(f, over); over -= f.hp; }
     let v = 0; const dead = new Set(); let thorn = 0; const left = new Map();
     for (const f of live) {
       let d = 0; if (f === tgt) d = Math.max(0, T.atk - (f.faded ? T.atk : f.traits.armour || 0)) + T.pierce; else if (!f.faded) d = Math.max(0, T.splash - (f.traits.armour || 0));
-      d += on.get(f) || 0; if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
+      if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
       v += hit * 0.8; if (d >= f.hp) { dead.add(f); v += worthOf(s, f); } else if (f.traits.regrow) v -= Math.min(hit, f.traits.regrow) * 0.8;
     }
     let sh = T.block; let taken = thorn; const howl = (f) => live.reduce((a, x) => a + (x !== f && !dead.has(x) ? x.traits.howl || 0 : 0), 0);

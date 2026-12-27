@@ -163,14 +163,9 @@ test('the game does not aim for you at a monster that attack passes through', ()
 });
 // Monsters side by side with nothing special about them, unless you say so
 const line = (s, ...list) => { const f = s.foes[0]; s.foes = list.map((x, i) => ({ ...structuredClone(f), uid: 700 + i, traits: {}, faded: false, slamIn: 0, callIn: 0, maxHp: 99, ...x })); s.target = 700; s.clock = 9; s.phase = 'shape'; };
-test('what a blow did not need goes on to the weakest one left, and on again', () => {
-  const hp = (s) => { const p = E.preview(s); const c = structuredClone(s); const ev = E.lockIn(c); assert.deepEqual(s.foes.map((f) => p.foes[f.uid]), s.foes.map((f) => { const last = ev.filter((e) => e.uid === f.uid && 'left' in e).at(-1); return last ? last.left : f.hp; })); return s.foes.map((f) => p.foes[f.uid]); };
-  const s = armed(4); set(s, { NW: 1, W: 1, NE: 1, E: 1, N: 1, S: 1, C: 1 }); s.mods = {}; const base = E.tally(s); s.mods = { atk: 40 - base.atk - base.pierce }; if (base.splash) assert.fail('no splash wanted here');
-  line(s, { hp: 10 }, { hp: 60 }, { hp: 20 }); assert.deepEqual(hp(s), [0, 50, 0], '40: 10, then 20, then the last 10');
-  line(s, { hp: 10 }, { hp: 60 }); assert.deepEqual(hp(s), [0, 30]);
-  line(s, { hp: 10 }, { hp: 60, traits: { armour: 5 } }); assert.deepEqual(hp(s), [0, 35], 'its armor still counts');
-  line(s, { hp: 10 }, { hp: 20, faded: true, traits: { fade: 1 } }, { hp: 60 }); assert.deepEqual(hp(s), [0, 20, 30], 'it passes by a faded one');
-  line(s, { hp: 50 }, { hp: 20 }); assert.deepEqual(hp(s), [10, 20], 'nothing goes on while the first still stands');
+test('what a blow did not need is lost: only splash and powers reach the others', () => {
+  const s = armed(4); set(s, { NW: 1, W: 1, NE: 1, E: 1, N: 1, S: 1, C: 1 }); s.mods = {}; const base = E.tally(s); assert.equal(base.splash, 0); s.mods = { atk: 40 - base.atk - base.pierce };
+  line(s, { hp: 10 }, { hp: 60 }, { hp: 20 }); const p = E.preview(s); assert.deepEqual(s.foes.map((f) => p.foes[f.uid]), [0, 60, 20]); const ev = E.lockIn(s); assert.deepEqual(ev.filter((e) => 'left' in e).map((e) => [e.t, e.uid, e.n]), [['hit', 700, 10]]); assert.equal(s.stats.best, 10);
 });
 test('clear the table from round 8 on, and two come', () => {
   for (const [round, come] of [[D.RUN.pair - 2, 1], [D.RUN.pair - 1, 2], [D.RUN.pair + 4, 2]]) { const s = armed(6); s.round = round; line(s, { hp: 1 }); s.phase = 'roll'; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, come, `round ${round}`); assert.equal(s.foes.length, come); assert.equal(s.round, round + come); assert.equal(!!ev.find((e) => e.t === 'clear').two, come === 2); }

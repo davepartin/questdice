@@ -30,7 +30,7 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - The heart lights up every die showing its symbol, and each pays more. On a 5 it helps blue sides, on a 6 red sides.
 - Three the same across is +10 Attack, three down is +10 Shields.
 - Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
-- Damage left over when your target falls hits the weakest monster left, and goes on again if that one falls too.
+- Damage left over when your target falls is lost. That is on purpose: who to hit is the choice.
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
 - The table holds four; after that they all get angry and hit harder.
@@ -54,7 +54,8 @@ Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
 
 ALREADY DECIDED OR TRIED (please do not suggest these again)
 Straights are always Attack. Powers stop at level 4. Knight only and solo only for now. No new monsters or items yet.
-Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back.
+Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
+damage left over carrying on to the next monster (it makes all the monsters one big pile of health).
 Already being thought about: a big boss around round 20 that you can beat to win.
 
 YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
@@ -436,7 +437,6 @@ function mend(s) { if (!basicInfo(s, 'mend').ok) return 0; const n = Math.min(BA
 function turnHeart(s, dir) { const v = heartTo(s, dir); if (v == null || !basicInfo(s, 'heart').ok) return false; s.magic -= BASICS.heart.cost; s.used.push('heart'); s.board.C = v; return true; }
 
 // ------------------------------------------------------------------ locking in
-const weakest = (foes) => foes.reduce((a, f) => (f.hp <= 0 || f.faded || (a && a.hp <= f.hp) ? a : f), null); // that attack can touch
 // Your blow lands first, then every monster still standing hits back. Nothing here is random, so preview() can say exactly what will happen.
 function clash(s, ev) {
   const T = tally(s); const tgt = s.foes.find((f) => f.uid === s.target); let thorn = 0;
@@ -444,11 +444,7 @@ function clash(s, ev) {
   if (tgt && T.atk + T.pierce > 0) {
     const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1;
     if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: tgt.faded ? 'faded' : 'armour' });
-    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); let blow = d;
-    // what the blow did not need goes on to the weakest one left, and on again if that one falls too. Its armor still counts
-    let over = tgt.hp <= 0 ? T.atk - stop + T.pierce - d : 0; let from = tgt.uid;
-    while (over > 0) { const f = weakest(s.foes); if (!f) break; over -= f.traits.armour || 0; if (over <= 0) break; const n = hurt(f, over, 'carry'); ev.at(-1).from = from; from = f.uid; blow += n; over = f.hp <= 0 ? over - n : 0; }
-    s.stats.best = Math.max(s.stats.best, blow);
+    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); s.stats.best = Math.max(s.stats.best, d); // what it did not need is lost: that is the choice
     if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
   }
   for (const f of s.foes) {
@@ -625,7 +621,7 @@ function cardText(c) {
   const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} Choose a side: ${E.sidesFor(s, c).join(' or ')}`, talent: () => `${D.TALENTS[c.id].name}. Choose a side: ${E.sidesFor(s, c).join(' or ')}`, learn: () => `Learn ${D.POWERS[c.id].name}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
   return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S, i)}`).join(' | ')}`;
 }
-const WORDS = { hit: (e) => `${who(e)} takes ${e.n}`, carry: (e) => `the rest hits ${who(e)} for ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}`, steal: (e) => `${who(e)} steals ${e.n} gold`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => `${who(e)} regrows ${e.n}`, call: (e) => `${who(e)} calls a ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold${e.two ? ', and TWO come' : ''}`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES`, angry: () => 'the table is full: EVERYONE GETS ANGRY', over: () => 'YOU FALL' };
+const WORDS = { hit: (e) => `${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}`, steal: (e) => `${who(e)} steals ${e.n} gold`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => `${who(e)} regrows ${e.n}`, call: (e) => `${who(e)} calls a ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold${e.two ? ', and TWO come' : ''}`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES`, angry: () => 'the table is full: EVERYONE GETS ANGRY', over: () => 'YOU FALL' };
 const names = {}; const who = (e) => names[e.uid] || `#${e.uid}`; const name = () => { for (const f of s.foes) names[f.uid] = `${f.name}#${f.uid}`; };
 const steps = []; let cur = []; for (const w of words) if (w === ',') { steps.push(cur); cur = []; } else cur.push(w); steps.push(cur);
 for (const [cmd, ...a] of steps) {

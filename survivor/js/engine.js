@@ -163,7 +163,6 @@ export function mend(s) { if (!basicInfo(s, 'mend').ok) return 0; const n = Math
 export function turnHeart(s, dir) { const v = heartTo(s, dir); if (v == null || !basicInfo(s, 'heart').ok) return false; s.magic -= BASICS.heart.cost; s.used.push('heart'); s.board.C = v; return true; }
 
 // ------------------------------------------------------------------ locking in
-const weakest = (foes) => foes.reduce((a, f) => (f.hp <= 0 || f.faded || (a && a.hp <= f.hp) ? a : f), null); // that attack can touch
 // Your blow lands first, then every monster still standing hits back. Nothing here is random, so preview() can say exactly what will happen.
 function clash(s, ev) {
   const T = tally(s); const tgt = s.foes.find((f) => f.uid === s.target); let thorn = 0;
@@ -171,11 +170,7 @@ function clash(s, ev) {
   if (tgt && T.atk + T.pierce > 0) {
     const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1;
     if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: tgt.faded ? 'faded' : 'armour' });
-    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); let blow = d;
-    // what the blow did not need goes on to the weakest one left, and on again if that one falls too. Its armor still counts
-    let over = tgt.hp <= 0 ? T.atk - stop + T.pierce - d : 0; let from = tgt.uid;
-    while (over > 0) { const f = weakest(s.foes); if (!f) break; over -= f.traits.armour || 0; if (over <= 0) break; const n = hurt(f, over, 'carry'); ev.at(-1).from = from; from = f.uid; blow += n; over = f.hp <= 0 ? over - n : 0; }
-    s.stats.best = Math.max(s.stats.best, blow);
+    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); s.stats.best = Math.max(s.stats.best, d); // what it did not need is lost: that is the choice
     if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
   }
   for (const f of s.foes) {
