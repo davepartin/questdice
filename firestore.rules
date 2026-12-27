@@ -1,5 +1,9 @@
 rules_version = '2';
 
+service cloud.firestore {
+  // Dave: type your playtest password between the quote marks, here in the Firebase console only. This file is public, so never write it in the project.
+  function password() { return 'PASSWORD'; }
+
 // =====================================================================
 //  QuestDice online rules — for the `questdice` Firebase project ONLY.
 //  (Never deploy this into `space-tribes`: a project has ONE set of rules,
@@ -20,7 +24,6 @@ rules_version = '2';
 //  listable and holds no hash, salt or hero blob. See docs/FIREBASE.md.
 // =====================================================================
 
-service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
@@ -197,10 +200,11 @@ service cloud.firestore {
 
     // ----------------------------------------------------------------- QuestDice Survivor's playtest runs
     // A phone writes only its own runs and can never read any, not even its own. Reading takes the playtest password:
-    // a phone that gave it has it in svKeys/{uid}, and only the password's hash is written here. New password, new hash: every phone must give it again.
+    // a phone that gave it has it in svKeys/{uid}. The password is typed in at the top; until it is, nobody can read. A new password, and every phone must give it again.
     function reader() {
       return signedIn() && exists(/databases/$(database)/documents/svKeys/$(me()))
-        && hashing.sha256(get(/databases/$(database)/documents/svKeys/$(me())).data.pass).toHexString().lower() == '0d5dff002510866f66fdd611ba87e339004adc4b5ad518841508190dc353f7d3';
+        && password() != 'PASSWORD'
+        && get(/databases/$(database)/documents/svKeys/$(me())).data.pass == password().trim().lower();
     }
     function text(k, most) { return request.resource.data[k] is string && request.resource.data[k].size() <= most; }
     function count(k) { return request.resource.data[k] is int && request.resource.data[k] >= 0; }

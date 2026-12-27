@@ -15,10 +15,10 @@ async function fetchRuns() { // everything but the moves, newest first; the move
 async function load() { me = (await guest()).uid; runs = await fetchRuns(); savePrefs({ own: true }); draw(); } // whoever can read the runs is Dave: this phone's own runs are kept apart from his friends'
 
 function gate(say = '') {
-  const word = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Password', placeholder: 'the seven words' }); const note = h('p.note', { role: 'status' }, say); const go = h('button.btn.main', 'Open');
+  const word = h('input', { type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': 'Password', placeholder: 'Password' }); const note = h('p.note', { role: 'status' }, say); const go = h('button.btn.main', 'Open');
   put(h('form.gate', { onsubmit: async (e) => {
-    e.preventDefault(); const pass = word.value.toLowerCase().trim().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); if (!pass) return; go.disabled = true; note.textContent = 'Opening…';
-    try { const t = await guest(); const r = await call(`svKeys/${t.uid}`, { method: 'PATCH', body: { pass } }); if (!r.ok) throw Object.assign(new Error('rules'), { status: 'rules' }); await load(); } catch (x) { go.disabled = false; note.textContent = x.status === 'rules' ? 'The database is not ready yet. Its new rules still need to be pasted in and published.' : x.status === 403 ? 'That password did not open it. Check each word and try again.' : 'Could not reach the database. Check your signal and try again.'; }
+    e.preventDefault(); const pass = word.value.trim().toLowerCase(); if (!pass) return; go.disabled = true; note.textContent = 'Opening…';
+    try { const t = await guest(); const r = await call(`svKeys/${t.uid}`, { method: 'PATCH', body: { pass } }); if (!r.ok) throw Object.assign(new Error('rules'), { status: 'rules' }); await load(); } catch (x) { go.disabled = false; note.textContent = x.status === 'rules' ? 'The database is not ready yet. Its new rules still need to be pasted in and published.' : x.status === 403 ? 'That password did not open it. Check the spelling and try again.' : 'Could not reach the database. Check your signal and try again.'; }
   } }, h('h1', 'Your playtesters'), h('p', 'This page is just for you. Type the password once and this phone will remember.'), word, go, note)); word.focus();
 }
 
