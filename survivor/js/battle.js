@@ -3,6 +3,7 @@
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './engine.js';
 import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TALENTS, HEART, HEART_SYM, heartAdds, WHITE, whiteSym, strengthOf, TRIPLE, STRAIGHT, RUN, ROLLS } from './data.js';
+import * as chime from './chime.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
 import { loadPrefs, savePrefs } from './store.js';
@@ -54,7 +55,8 @@ export function mountBattle(root, ctx) {
   const lanes = Object.fromEntries(LANES.map((L) => { return [L.key, h('div.bt-lane')]; }));
   const grid = h('div.bt-grid'); const marks = h('div.bt-marks'); const combos = h('div.bt-combos'); const felt = solidDice() ? h('canvas.bt-felt', { 'aria-hidden': 'true' }) : null; // the solid dice are drawn on one clear sheet laid over the board
   const wires = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); wires.setAttribute('class', 'bt-wires'); wires.setAttribute('aria-hidden', 'true');
-  const board = h('div.bt-board', lanes.L, lanes.R, grid, felt, wires, marks, combos);
+  const chain = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); chain.setAttribute('class', 'bt-chain'); chain.setAttribute('aria-hidden', 'true'); const halo = h('div.bt-halo'); const sparks = h('div.bt-sparks');
+  const board = h('div.bt-board', lanes.L, lanes.R, grid, felt && chain, felt && halo, felt, wires, sparks, marks, combos); if (!felt) grid.append(chain, halo); // the light runs under the dice, so their numbers stay clear
   const tot = Object.fromEntries(TOTALS.map((k) => { const b = h('b', '0'); return [k, { el: h('div.bt-tot', { class: `s-${k}` }, icon(k), b, h('small', SYMS[k].name)), b, n: 0 }]; }));
   const totals = h('button.bt-totals', { type: 'button', 'aria-label': 'What your dice pay', onclick: () => totalsSheet() }, TOTALS.map((k) => tot[k].el));
   const bar = (cls, sym) => { const now = h('b'); const then = h('em'); const fill = h('i.fill'); const diff = h('i.diff'); return { el: h(`div.bt-bar.${cls}`, fill, diff, h('span', icon(sym), now, then)), now, then, fill, diff }; };
@@ -69,7 +71,7 @@ export function mountBattle(root, ctx) {
   root.append(screen);
   screen.addEventListener('contextmenu', (e) => e.preventDefault()); grid.addEventListener('die-land', (e) => { if (!dead) play('dieHit', e.detail.blank ? 0.35 : 0.8); });
   const tray = felt && solidDice().createTray(felt, { onLand: ({ hard }) => { if (!dead) play('dieHit', 0.25 + hard * 0.75); } }); if (tray) screen.classList.add('solid');
-  const firstTap = () => { if (heard) return; heard = true; mood(); }; screen.addEventListener('pointerup', firstTap); screen.addEventListener('click', firstTap);
+  const firstTap = () => { if (heard) return; heard = true; mood(); }; screen.addEventListener('pointerup', firstTap); screen.addEventListener('pointerup', chime.wake); screen.addEventListener('click', firstTap);
   const ro = new ResizeObserver(() => fitScreen()); ro.observe(screen);
 
   // ---------------------------------------------------------------- time: every wait can be hurried, and stops when the screen goes
@@ -162,6 +164,34 @@ export function mountBattle(root, ctx) {
     if (!tray || !px) return; const gap = parseFloat(getComputedStyle(grid).columnGap) || 7; const X = 54; const Y = Math.round(px * 1.15); const wide = px * 3 + gap * 2; const at = {};
     SLOTS.forEach((k, i) => { at[k] = [X + (i % 3) * (px + gap) + px / 2, Y + Math.floor(i / 3) * (px + gap) + px / 2]; }); felt.style.left = `${grid.offsetLeft - X}px`; felt.style.top = `${grid.offsetTop - Y}px`; tray.layout({ w: wide + X * 2, h: wide + Y * 2, pitch: px + gap, at });
   }
+  // A straight is the best moment on the board. Its dice leap one after another, lowest first, each a note higher and joined by a line of light,
+  // and every die past five makes it bigger. It never holds you up: roll, tap or lock in and it stops.
+  let show = 0; let rowWas = 0; let festive = false; const rowOf = () => plan?.T.combos.find((x) => x.kind === 'straight') || null; const rest = (ms) => new Promise((r) => later(ms, r));
+  const middle = (k) => { const i = SLOTS.indexOf(k); const gap = parseFloat(getComputedStyle(grid).columnGap) || 7; return [(i % 3) * (px + gap) + px / 2, Math.floor(i / 3) * (px + gap) + px / 2]; };
+  function endShow() { show += 1; chain.replaceChildren(); halo.replaceChildren(); sparks.replaceChildren(); screen.classList.remove('parade'); for (const k of SLOTS) cells[k]?.el.classList.remove('hold'); }
+  const leap = (k, high, spin, ms) => { if (tray) tray.leap(k, { high, spin, ms }); else move(cells[k].die, [{ transform: 'none' }, { transform: `translateY(${-high * 26}px) scale(${1.1 + high * 0.1}) rotate(${spin * 8}deg)`, offset: 0.45 }, { transform: 'none' }], { duration: ms }); };
+  function burst(k, n, far) { // a ring of light from under the die, and sparks for the longer ones
+    const [x, y] = middle(k); const ring = h('i.ring', { style: { left: `${x}px`, top: `${y}px`, width: `${px}px`, height: `${px}px` } }); halo.append(ring); move(ring, [{ transform: 'translate(-50%,-50%) scale(.7)', opacity: 1 }, { transform: `translate(-50%,-50%) scale(${1.25 + far * 0.1})`, opacity: 0 }], { duration: 420, fill: 'forwards' });
+    for (let i = 0; i < n; i++) { const a = ((i + Math.random() * 0.7) / n) * Math.PI * 2; const r = px * (0.55 + Math.random() * 0.35 + far * 0.13); const s = h('i.spark', { style: { left: `${x}px`, top: `${y}px`, '--s': `${4 + Math.random() * (3 + far)}px` } }); sparks.append(s); move(s, [{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(1)`, opacity: 1, offset: 0.55 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r * 1.25}px), calc(-50% + ${Math.sin(a) * r * 1.25 + 14}px)) scale(.2)`, opacity: 0 }], { duration: 480 + Math.random() * 260, fill: 'forwards' }); }
+  }
+  async function parade(row) {
+    endShow(); const id = show; const n = row.length; const more = n - 5; const gone = () => dead || id !== show; if (calm()) { chime.chord(n); return true; }
+    screen.classList.add('parade'); for (const k of row.slots) cells[k].el.classList.add('hold'); const gap = parseFloat(getComputedStyle(grid).columnGap) || 7; const size = px * 3 + gap * 2; chain.setAttribute('viewBox', `0 0 ${size} ${size}`); const step = 125 - more * 8;
+    for (let i = 0; i < n; i++) {
+      const k = row.slots[i]; cells[k].el.classList.remove('hold'); leap(k, 0.75 + i * 0.05, 1, 430); burst(k, more > 0 ? 3 + more : 0, 0); chime.note(i);
+      if (i) { const [a, b] = middle(row.slots[i - 1]); const [c, d] = middle(k); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = ['glow', 'link', 'shine'].map((x) => `<path class="${x}" pathLength="1" d="M${a} ${b}L${c} ${d}"/>`).join(''); chain.append(g); }
+      await rest(step); if (gone()) return false;
+    }
+    await rest(170); if (gone()) return false;
+    // the finish
+    screen.classList.remove('parade'); chime.chord(n); for (const k of row.slots) { leap(k, 0.6 + more * 0.22, more > 2 ? 2 : 1, 460 + more * 60); burst(k, 4 + more * 2, 1 + more); } for (const el of combos.children) pop(el, 1.3 + more * 0.1); move(chain, [{ opacity: 1, filter: 'brightness(1.8)' }, { opacity: 0, filter: 'brightness(1)' }], { duration: 520, fill: 'forwards' });
+    banner(n === 9 ? 'All nine!' : `${n} in a row!`, `+${row.n} Attack`, `row r${n}`, 1000 + more * 200); const goal = box(tot.atk.el); fly({ x: box(board).x, y: box(board).y }, { x: Math.max(58, goal.x), y: goal.y }, amount('atk', `+${row.n}`), 'blow', 420).then(() => { if (!dead) pop(tot.atk.el, 1.25); });
+    if (more > 1) { play(more > 3 ? 'level' : 'crit'); shake(screen, 3 + more * 2, 260 + more * 60); } if (more > 2) { const f = h('i.bt-flash'); fx.append(f); const a = move(f, [{ opacity: 0.5 + more * 0.08 }, { opacity: 0 }], { duration: 420 + more * 60 }); a?.finished.then(() => f.remove(), () => f.remove()); }
+    if (more > 3) { await rest(520); if (gone()) return false; play('coins'); for (const k of row.slots) { leap(k, 1.1, 2, 700); burst(k, 9, 4); } }
+    await rest(560 + more * 60); if (gone()) return false; chain.replaceChildren(); chain.getAnimations().forEach((a) => a.cancel()); halo.replaceChildren(); sparks.replaceChildren(); return true;
+  }
+  // after a throw, or a turn of the heart: is there a straight that was not there before, or a longer one?
+  function cheer(then) { const row = rowOf(); const was = rowWas; rowWas = row?.length || 0; festive = false; if (row && row.length > was) parade(row).then((ok) => { if (ok && !dead) then?.(); }); else then?.(); }
   // The lines of a three-of-a-kind, across or down, straight through its dice: the original's, so you can see what belongs together
   function drawWires(list) {
     const key = `${px}|${list.map((x) => x.sym + x.slots.join('')).join()}`; if (wires.dataset.is === key) return; wires.dataset.is = key; const gap = parseFloat(getComputedStyle(grid).columnGap) || 7; const size = px * 3 + gap * 2; wires.setAttribute('viewBox', `0 0 ${size} ${size}`);
@@ -188,7 +218,7 @@ export function mountBattle(root, ctx) {
     }
     drawWires((T?.combos || []).filter((x) => x.kind === 'triple'));
     for (const L of LANES) { const x = T?.lanes.find((y) => y.key === L.key); lanes[L.key].className = `bt-lane ${L.key}${x ? ` on ${x.job}${x.bare ? ' bare' : ''}` : ''}`; } // a weapon and its hand are one colour; a bare hand has its own
-    const words = (T?.combos || []).map((x) => `${x.kind}${x.sym}${x.of || x.length}`).join(); if (combos.dataset.is !== words) { combos.dataset.is = words; const many = T?.combos.length || 0; combos.className = `bt-combos${many > 1 ? ' many' : ''}${many > 2 ? ' lots' : ''}`; combos.replaceChildren(...(T?.combos || []).map((x) => h('button', { type: 'button', class: `c-${x.sym}`, onclick: () => { if (!busy) comboSheet(); } }, x.kind === 'triple' ? `Three ${x.of}s` : `${x.length} in a row`, h('b', ` +${x.n}`), icon(x.sym), x.kind === 'straight' && many < 2 && STRAIGHT[x.length + 1] ? h('i', `${x.length + 1} is +${STRAIGHT[x.length + 1]}`) : null))); if (words) { play('synergy'); for (const el of combos.children) pop(el, 1.2); } }
+    const words = (T?.combos || []).map((x) => `${x.kind}${x.sym}${x.of || x.length}`).join(); if (combos.dataset.is !== words) { combos.dataset.is = words; const many = T?.combos.length || 0; combos.className = `bt-combos${many > 1 ? ' many' : ''}${many > 2 ? ' lots' : ''}`; combos.replaceChildren(...(T?.combos || []).map((x) => h('button', { type: 'button', class: `c-${x.sym}`, onclick: () => { if (!busy) comboSheet(); } }, x.kind === 'triple' ? `Three ${x.of}s` : `${x.length} in a row`, h('b', ` +${x.n}`), icon(x.sym), x.kind === 'straight' && many < 2 && STRAIGHT[x.length + 1] ? h('i', `${x.length + 1} is +${STRAIGHT[x.length + 1]}`) : null))); if (words && !(festive && (rowOf()?.length || 0) > rowWas)) { play('synergy'); for (const el of combos.children) pop(el, 1.2); } }
     screen.classList.toggle('picking', picks.size > 0);
     for (const k of TOTALS) { const t = tot[k]; const n = T ? T[k] : 0; if (t.n !== n) { t.n = n; t.b.textContent = n; t.el.classList.toggle('long', n > 99); if (T) pop(t.b, 1.4); } t.el.classList.toggle('none', !n); }
   }
@@ -201,11 +231,11 @@ export function mountBattle(root, ctx) {
     if (picks.has(k)) picks.delete(k); else if (picks.size >= ROLLS.most) { play('error'); shake(reBtn, 4); toast(`Only ${ROLLS.most} dice. Tap a bright one to keep it.`); return; } else picks.add(k); play('select'); sure = false; paintBoard(); paintActs();
   }
   async function tumble(slots, again = false) {
-    busy = true; speed = 1; plan = null; play('diceRoll', slots.length); screen.classList.add('rolling');
+    endShow(); if (!again) rowWas = 0; busy = true; speed = 1; plan = null; play('diceRoll', slots.length); screen.classList.add('rolling');
     const land = Object.fromEntries(slots.map((k) => [k, run.board[k]])); for (const k of slots) cells[k].val = run.board[k]; tray?.dim(false); paintBoard();
     const flat = (k, i) => { const c = cells[k]; c.rolling = true; return Promise.resolve(c.die.tumble(run.board[k], { delay: calm() ? 0 : i * 38, ms: calm() ? 0 : 440 })).then(() => { c.rolling = false; }); };
     const all = !tray ? slots.map(flat) : calm() ? slots.map((k) => tray.show(k, land[k])) : [tray.roll(land, { toss: again })];
-    paintActs(); await Promise.race([Promise.all(all), new Promise((r) => later(3200, r))]); if (dead) return; play('dieSettle'); busy = false; screen.classList.remove('rolling'); armedAt = performance.now() + 260; refresh(); tips();
+    paintActs(); await Promise.race([Promise.all(all), new Promise((r) => later(3200, r))]); if (dead) return; play('dieSettle'); busy = false; screen.classList.remove('rolling'); armedAt = performance.now() + 260; festive = true; refresh(); cheer(tips);
   }
   function doRoll() { if (busy || !E.roll(run)) return; ctx.save(); picks.clear(); sure = false; screen.classList.add('shape'); tumble(E.slotsOn(run)); }
   function doReroll() {
@@ -243,7 +273,7 @@ export function mountBattle(root, ctx) {
   }
   function tapHeart(el) { if (busy) return; const i = E.basicInfo(run, 'heart'); if (!i.ok) { noBasic(el, i); return; } heartSheet(); }
   function turn(dir) {
-    if (busy || !E.turnHeart(run, dir)) return; ctx.save(); sure = false; play('magic'); float(box(mpBar.el), amount('magic', `−${BASICS.heart.cost}`)); refresh(); tray?.hop('C'); pop(cells.C.el, 1.15);
+    if (busy || !E.turnHeart(run, dir)) return; ctx.save(); sure = false; play('magic'); float(box(mpBar.el), amount('magic', `−${BASICS.heart.cost}`)); festive = true; refresh(); tray?.hop('C'); pop(cells.C.el, 1.15); cheer();
   }
   // The first time you reach for a power, or when you cannot use it yet, its card opens and says what it does. After that, one tap uses it.
   function tapPower(id, el, sure = false) {
@@ -296,7 +326,7 @@ export function mountBattle(root, ctx) {
   async function doLock() {
     if (busy || run.phase !== 'shape' || performance.now() < armedAt) return;
     if (plan?.pv.dies && !sure) { sure = true; play('error'); shake(lockBtn, 6); paintActs(); later(3200, () => { if (sure) { sure = false; paintActs(); } }); return; }
-    const was = structuredClone(run); const T = E.tally(was); sure = false; picks.clear(); busy = true; speed = 1; plan = null; const ev = E.lockIn(run); ctx.save(); V = was;
+    endShow(); const was = structuredClone(run); const T = E.tally(was); sure = false; picks.clear(); busy = true; speed = 1; plan = null; const ev = E.lockIn(run); ctx.save(); V = was;
     screen.classList.add('playing'); play('lockIn'); paintActs(); paintPowers(); paintHero(); await replay(T, ev); if (dead) return;
     await settle();
   }
@@ -310,8 +340,9 @@ export function mountBattle(root, ctx) {
     const foe = (uid) => V.foes.find((f) => f.uid === uid); const heroAt = () => { const b = box(hpBar.el); return { x: b.x, y: b.top }; }; const boardAt = () => { const b = box(board); return { x: b.x, y: b.top + b.h * 0.4 }; }; const crowd = V.foes.length;
     let shields = T.block; let thrown = false; let gained = false; let blows = 0; let whole = 0; let stopped = 0; const down = new Set();
     say.replaceChildren(h('span.hush', 'Tap to hurry')); for (const k of TOTALS) tot[k].el.classList.toggle('none', !T[k]);
-    for (const x of T.from) if (x.slot && (x.sym === 'atk' || x.sym === 'pierce') && !x.done) { x.done = true; tray ? tray.hop(x.slot) : move(cells[x.slot].el, [{ transform: 'none' }, { transform: 'translateY(-7px) scale(1.06)' }, { transform: 'none' }], { duration: 240 }); }
-    const throwBlow = async (uid) => { if (thrown) return; thrown = true; const c = cards.get(uid); play('slash'); await fly(boardAt(), box(c.stand), [h('span.amt.s-atk', String(T.atk + T.pierce), icon(T.pierce > T.atk ? 'pierce' : 'atk'))], 'blow', 230); };
+    const row = T.combos.find((x) => x.kind === 'straight'); if (row && !calm()) { for (const [i, k] of row.slots.entries()) { leap(k, 0.55, 1, 300); burst(k, 0, 0); chime.note(i); await wait(46); if (dead) return; } halo.replaceChildren(); sparks.replaceChildren(); }
+    for (const x of T.from) if (x.slot && (x.sym === 'atk' || x.sym === 'pierce') && !x.done && !row?.slots.includes(x.slot)) { x.done = true; tray ? tray.hop(x.slot) : move(cells[x.slot].el, [{ transform: 'none' }, { transform: 'translateY(-7px) scale(1.06)' }, { transform: 'none' }], { duration: 240 }); }
+    const throwBlow = async (uid) => { if (thrown) return; thrown = true; const c = cards.get(uid); play('slash'); await fly(boardAt(), box(c.stand), [h('span.amt.s-atk', String(T.atk + T.pierce), icon(T.pierce > T.atk ? 'pierce' : 'atk'))], row ? `blow.big` : 'blow', 230); };
     const topple = (uid) => { if (down.has(uid)) return; down.add(uid); const c = cards.get(uid); const f = foe(uid); if (!c || !f) return; play(f.lv === 4 ? 'bossFall' : 'kill'); c.el.classList.add('down'); if (f.lv === 4) shake(stage, 12, 420); const a = move(c.img, [{ transform: 'none', opacity: 1, filter: 'brightness(2.2)' }, { transform: 'rotate(10deg) translateY(4px)', opacity: 1, filter: 'brightness(1)', offset: 0.35 }, { transform: 'rotate(78deg) translate(20%, 10%)', opacity: 0, filter: 'brightness(.4)' }], { duration: 420, fill: 'forwards', easing: 'ease-in' }); if (!a) c.img.style.opacity = 0; paintFoes(); };
     const struck = (e, how) => {
       const c = cards.get(e.uid); const f = foe(e.uid); if (!c || !f) return 0; f.hp = e.left; const n = Math.max(e.n, whole); whole = 0; const power = Math.max(0.22, Math.min(1, (n / f.maxHp) * 2)); const b = box(c.stand); const main = how === 'hit';
@@ -373,7 +404,7 @@ export function mountBattle(root, ctx) {
   function dieSheet(k) {
     const d = run.dice[k]; if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } let text = '';
     const H = HEART[run.heart]; const L = LANES.find((x) => x.hand === k);
-    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} Roll red and it hits. Roll blue and it blocks. The hand below follows it.${d.metal >= 0 ? ` Its small icon pays ${W.per} ${SYMS[W.sym].name}.` : ''}`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. 1 to 4 add ${H.white} to every die showing that symbol. A 5 is defense: ${H.colour} more on every blue side you roll. A 6 is attack: ${H.colour} more on every red side and every bare hand.`;
+    if (d.weapon) { const W = WEAPONS[d.weapon]; text = `${W.line} Roll red and it hits. Roll blue and it blocks. The hand below follows it.${d.metal >= 0 ? ` Its small icon pays ${W.per} ${SYMS[W.sym].name}.` : ''}`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `Pays nothing by itself. 1 to 4 add ${H.white} to every die showing that symbol. A 5 is defense: ${H.colour} more on every blue side you roll. A 6 is attack: ${H.colour} more on every red side you roll.`;
     else if (L) { const w = run.dice[L.weapon]; const v = run.phase === 'shape' && run.board?.[k]; const does = strengthOf(run.dice, L, v && run.board[L.weapon]) === 'atk' ? 'Attack' : 'Shields'; text = `${w ? `Adds its number to the weapon above it, your ${WEAPONS[w.weapon].name}. ${v ? `This ${v} is +${v} ${does}.` : 'Red adds Attack, blue adds Shields.'}` : `No weapon above it, so it punches. ${v ? `This ${v} is ${v} Attack.` : 'Its number is Attack.'}`} It pays its symbol too${v ? `: ${v} ${SYMS[whiteSym(v)].name}` : ''}. When the heart matches that symbol, ${H.white} more.`; } else text = `Pays its number in its symbol. When the heart shows the same symbol, you get ${H.white} more.`;
     open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? (k === 'C' ? 'A' : 'A white') : `${SLOT_NAME[k]}, a`} d${d.size}.${ROLE[k] === 'body' || ROLE[k] === 'hand' ? ' The same die in all four places.' : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
@@ -419,7 +450,7 @@ export function mountBattle(root, ctx) {
       { id: 'mend', when: run.basics.includes('mend'), at: [base('mend')], name: `New: ${BASICS.mend.name}`, say: ['Turn ', amount('magic', BASICS.mend.cost), ' into ', amount('heal', BASICS.mend.heal), ' health, as often as you can pay.'] },
       { id: 'aim', when: run.foes.length > 1 && !E.mustHit(run).length, at: [stage], name: 'Who do you hit first?', say: ['Tap one to aim at it. If you can finish one this turn, do: ', h('em', 'a fallen monster never hits back.'), ' If not:'], more: () => h('ul.who', crowd.map((f) => h('li', h('img', { src: foeArt(f.id), alt: '' }), h('p', h('b', f.name), why(f))))), also: crowd.map((f) => `foe-${Object.keys(f.traits)[0]}`) },
       { id: 'light', when: lit.length && B.C <= 4, at: ['C', ...lit], name: 'Your heart lights them up', say: [`Your heart shows ${word(hs)}, so every die showing ${word(hs)} lights up and pays `, amount(hs, adds), ' more.'] },
-      { id: 'strong', when: lit.length && B.C > 4, at: ['C', ...lit], name: hs === 'atk' ? 'A 6 is attack' : 'A 5 is defense', say: [hs === 'atk' ? 'Every red side and every bare hand gets ' : 'Every blue side gets ', amount(hs, adds), ' more.'] },
+      { id: 'strong', when: lit.length && B.C > 4, at: ['C', ...lit], name: hs === 'atk' ? 'A 6 is attack' : 'A 5 is defense', say: [hs === 'atk' ? 'Every red side you rolled gets ' : 'Every blue side you rolled gets ', amount(hs, adds), ' more.'] },
       { id: `foe-${news}`, when: !!news, at: fresh ? [cards.get(fresh.uid).el] : [], name: fresh?.name, say: news ? [`${TRAITS[news].text(fresh.traits[news])} `, h('em', TRAITS[news].aim)] : '' },
       { id: 'three', when: !!line && run.freeLeft > 0, at: line?.l, name: 'So close', say: [`Two ${twin}s in a line. Three the same is `, amount(line?.across ? 'atk' : 'block', TRIPLE), ' more.'] },
     ].find((t) => t.when && !seen.includes(t.id)); if (!tip) return; tipTurn = run.turn; const top = typeof tip.at[0] !== 'string' && stage.contains(tip.at[0]); // about the monsters: the words go just under them, over the dice

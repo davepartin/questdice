@@ -19,7 +19,7 @@ export function table(s) {
       if (WHITE.includes(k)) { const x = whiteSym(v); show(x); a[AT[x]] += v; } // what a hand adds to its weapon depends on what the weapon rolled: see count
       if (d.weapon) { a[AT[f.side]] += v; show(f.side); if (f.sym) { a[AT[f.sym]] += f.pays; show(f.sym); } }
       if (d.talent) { a[AT[TALENTS[d.talent].sym]] += v; show(TALENTS[d.talent].sym); }
-      const lane = LANES.find((L) => L.hand === k); if (lane && !s.dice[lane.weapon]) show('atk'); t.has[k][v] = has; // a bare hand punches, and a heart 6 helps it
+      t.has[k][v] = has;
     } }
   return t;
 }

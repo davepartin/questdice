@@ -116,7 +116,7 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   for (const k of WHITE) if (board[k]) { const sym = whiteSym(board[k]); show(sym, k); add(sym, board[k], k, 'number'); } // every white die pays what it shows, wherever it sits
   for (const L of LANES) {
     const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L, board[L.weapon]); add(job, hand, L.hand, 'strength');
-    const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d }); if (!f) { show(job, L.hand); continue; } // a bare hand is a red side of its own
+    const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d }); if (!f) continue; // a bare hand punches, but it is not an attack die: the heart's 6 does nothing for it
     add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); show(f.sym, L.weapon); }
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }

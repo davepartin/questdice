@@ -253,3 +253,23 @@ Nobody was gone by round 5, and 1 or 2 monsters in 100 fall from full health in 
 | Always the most health | 14.4 |
 
 So it matters, mostly because a monster you finish never hits back, and the game's own first choice is a good one. Making the traits stronger was tried and did not make choosing matter more. Letting the monster you attack hit back half as hard was tried as well: thinking was then worth about three rounds instead of two. That is not in the game.
+
+## A 6 is for attack dice
+
+Dave: "making the fist dice red with a 6 is odd, I think it would only be for attack dice." A 6 no longer helps a bare hand. An ordinary run is as long as before (22.7 rounds against 22.8, 50 runs each). The Training Dummy more often takes a third turn (34 runs in 100 instead of 12), and a Knight has just as much health at round 6 (300 runs each).
+
+Two limits in `test/balance.test.mjs` were set closer to the true figure than 48 games can measure, and this change tipped them over. Bigger samples, before and after: ordinary 22.3 and 22.9 rounds on one set of 90 games, 21.9 and 21.2 on another; a hasty Knight with the Sword 16.2 and 17.0 on one set of 200, 15.5 and 16.0 on another. The game had not drifted, so the limits were widened (turns 46 to 52, hasty rounds 17 to 19).
+
+## Trying out a big boss (not in the game yet)
+
+Dave: "Maybe the monsters stop getting too hard and if you make it to the big boss or something at some level." Tried in a copy: at a set round the Ember Queen comes with extra health and harder hits, and nobody else comes until one of you falls.
+
+| Boss | Player | Met it | Beat it | Turns in the boss fight |
+|---|---|---|---|---|
+| Round 20, 1.5 times the health | Ordinary | 70% | 63% | 4 |
+| Round 20, 3 times | Ordinary | 70% | 30% | 7 |
+| Round 20, 3 times | Careful (12 runs) | 92% | 50% | 7 |
+| Round 25, 1.5 times, monsters level off after 21 | Ordinary | 38% | 20% | 4 |
+| Round 25, 1.5 times, monsters level off after 21 | Careful (12 runs) | 58% | 50% | 4 |
+
+40 runs each unless it says otherwise. A careless player never met the boss at round 20 (80 runs). A whole win takes about 47 turns at round 20 and 55 at round 25.

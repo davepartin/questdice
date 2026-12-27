@@ -58,7 +58,7 @@ export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d 
 const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
 // The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
-// defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing, and to every bare hand. By heart level.
+// defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing. A bare hand is not an attack die, so a 6 does nothing for it (Dave). By heart level.
 export const HEART = [null, { white: 2, colour: 4 }, { white: 4, colour: 8 }, { white: 6, colour: 12 }];
 export const heartAdds = (level, v) => HEART[level][v > 4 ? 'colour' : 'white'];
 export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];

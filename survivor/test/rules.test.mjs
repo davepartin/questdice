@@ -14,7 +14,7 @@ const deal = (s, deck, key) => { s.phase = 'card'; s.picks = [{ from: 1 }]; cons
 test('everyone starts with nothing but four white dice that are all the same and a d6 heart, and bare hands punch', () => {
   const s = E.newRun({ seed: 1 }); assert.deepEqual(s.dice, { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } }); assert.deepEqual([s.powers, s.basics], [[], []]);
   set(s, { W: 3, E: 2, N: 2, C: 4, S: 2 }); let T = E.tally(s); assert.deepEqual([T.atk, T.block, T.pierce, T.magic], [3 + 2, 0, 2 + 2 + 2, 3], 'both hands hit, and pay their symbols as well');
-  set(s, { W: 3, E: 2, N: 2, C: 6, S: 1 }); T = E.tally(s); assert.equal(T.atk, 5 + 2 * D.HEART[1].colour, 'a 6 helps every bare hand'); set(s, { W: 3, E: 2, N: 2, C: 5, S: 1 }); T = E.tally(s); assert.deepEqual([T.atk, T.block], [5, 0], 'a 5 has nothing blue to help yet');
+  set(s, { W: 3, E: 2, N: 2, C: 6, S: 1 }); T = E.tally(s); assert.equal(T.atk, 5, 'a 6 is for attack dice: it does nothing for a bare hand'); set(s, { W: 3, E: 2, N: 2, C: 5, S: 1 }); T = E.tally(s); assert.deepEqual([T.atk, T.block], [5, 0], 'a 5 has nothing blue to help yet');
   set(s, { W: 3, E: 2, N: 4, C: 3, S: 1 }); T = E.tally(s); assert.deepEqual(T.from.filter((x) => x.why === 'heart').map((x) => [x.slot, x.sym, x.n]), [['W', 'magic', D.HEART[1].white]], 'the board lights up exactly the dice the heart helps');
   for (const [id, W] of [['sword', 'atk'], ['shield', 'block']]) { const d = E.dieAfter(s, { kind: 'weapon', id }, 0, 'NW'); assert.deepEqual(E.facesOf(d).slice(0, 4).map((f) => [f.n, f.side, f.sym]), [1, 2, 3, 4].map((n) => [n, W, undefined])); }
 });
@@ -140,4 +140,11 @@ test('every trait says what it does and why it matters when you choose who to hi
 });
 test('a monster you finish does not hit back that turn', () => {
   const s = armed(4); set(s, { NW: 4, W: 4, N: 1, C: 5, E: 1, S: 1, NE: 1 }); s.foes[0].hp = 1; s.foes[0].traits = {}; const hp = s.hp = 30; E.setTarget(s, s.foes[0].uid); const P = E.preview(s); assert.equal(P.taken, 0); E.lockIn(s); assert.ok(s.hp >= hp);
+});
+test('a heart of 6 helps attack dice only: red weapon sides and the Battle Die, never a hand', () => {
+  const s = armed(5); const up = D.HEART[1].colour; const base = { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1 }; set(s, { ...base, C: 6 }); let T = E.tally(s); assert.equal(T.atk, 4 + 2 + up); assert.deepEqual(T.from.filter((x) => x.why === 'heart').map((x) => x.slot), ['NW']);
+  s.dice.SW = { size: 4, talent: 'atk' }; set(s, { ...base, C: 6, SW: 3 }); T = E.tally(s); assert.equal(T.atk, 4 + 2 + 3 + up * 2); delete s.dice.NW; delete s.dice.SW; set(s, { W: 2, NE: 2, E: 1, N: 1, S: 1, C: 6 }); T = E.tally(s); assert.equal(T.atk, 2, 'a bare hand still punches'); assert.ok(!T.from.some((x) => x.why === 'heart'));
+});
+test('a straight names its dice from the lowest number up, for the screen to light in order', () => {
+  const s = armed(6); set(s, { NW: 3, W: 1, N: 2, C: 5, E: 4, S: 4, NE: 1 }); const r = E.tally(s).combos.find((c) => c.kind === 'straight'); assert.deepEqual([r.length, r.n, r.slots.map((k) => s.board[k])], [5, D.STRAIGHT[5], [1, 2, 3, 4, 5]]); assert.equal(new Set(r.slots).size, 5);
 });
