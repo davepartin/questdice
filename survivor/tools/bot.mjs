@@ -38,10 +38,12 @@ export function judge(s, T, magicWorth = 0.8) {
   const live = s.foes.filter((f) => f.hp > 0); const guards = live.filter((f) => f.traits.taunt); const pool = guards.length ? guards : live; let best = { v: -1e9, target: s.target };
   const need = s.maxHp - s.hp; const danger = s.hp < s.maxHp * 0.5 ? 1.5 : 1.1;
   for (const tgt of pool) {
+    const on = new Map(); let over = Math.max(0, T.atk - (tgt.faded ? T.atk : tgt.traits.armour || 0)) + T.pierce - tgt.hp; // what the blow did not need goes on to the weakest one left, and on again
+    while (over > 0) { let f = null; for (const x of live) if (x !== tgt && !x.faded && !on.has(x) && (!f || x.hp < f.hp)) f = x; if (!f) break; over -= f.traits.armour || 0; if (over <= 0) break; on.set(f, over); over -= f.hp; }
     let v = 0; const dead = new Set(); let thorn = 0; const left = new Map();
     for (const f of live) {
       let d = 0; if (f === tgt) d = Math.max(0, T.atk - (f.faded ? T.atk : f.traits.armour || 0)) + T.pierce; else if (!f.faded) d = Math.max(0, T.splash - (f.traits.armour || 0));
-      if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
+      d += on.get(f) || 0; if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
       v += hit * 0.8; if (d >= f.hp) { dead.add(f); v += worthOf(s, f); } else if (f.traits.regrow) v -= Math.min(hit, f.traits.regrow) * 0.8;
     }
     let sh = T.block; let taken = thorn; const howl = (f) => live.reduce((a, x) => a + (x !== f && !dead.has(x) ? x.traits.howl || 0 : 0), 0);
@@ -121,7 +123,7 @@ export function kit(s) {
   return v + Math.min(magic, 4) * 0.8 + Math.min(4, Math.max(0, s.maxMagic - HERO.maxMagic)) * 0.12 * Math.min(1, max / 6) + s.quick * 3.5;
 }
 export function cardValue(s, c, step, side, from = kit(s)) {
-  const S = c.steps[step]; const t = { ...s, dice: structuredClone(s.dice), powers: structuredClone(s.powers) }; const hurt = 1 - s.hp / s.maxHp; const n = S.n;
+  const S = c.steps[step]; if (c.kind === 'keep') return S.gold * goldWorth(s); const t = { ...s, dice: structuredClone(s.dice), powers: structuredClone(s.powers) }; const hurt = 1 - s.hp / s.maxHp; const n = S.n;
   if (c.kind === 'boon') { if (c.id === 'health') return n * (0.13 + hurt * 0.2); if (c.id === 'rest') return Math.min(n, s.maxHp - s.hp) * (0.05 + hurt * 0.2); if (c.id === 'purse') return n * (s.round < 14 ? 0.13 : 0.05); if (c.id === 'well') t.maxMagic += n; else if (c.id === 'heart') t.heart = Math.min(3, t.heart + 1); else t[c.id] += n; }
   if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.needsSide) t.dice[side] = E.dieAfter(s, c, step, side);
   if (c.kind === 'learn') t.powers.push({ id: c.id, lv: S.lv }); if (c.kind === 'level') t.powers.find((p) => p.id === c.id).lv = S.lv;

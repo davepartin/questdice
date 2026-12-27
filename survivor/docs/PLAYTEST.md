@@ -331,3 +331,13 @@ Four computer testers played by hand: a first-timer, a game designer, a puzzle l
 | Two come, and all leftover damage carries over | 21.8 and 21.2 | 40 | 14% and 11% |
 | Magic past the top becomes gold | 26.8, with some very long runs | 53 | 49% |
 | 1 magic back each turn, not 3 (full in rounds 1 to 5: 32%, not 54%) | 18.1 | | |
+
+**Then built** (Dave: "Do these"): two monsters come when you clear the table from round 8 on, all leftover damage carries on, the label names the number you are missing, and a "Keep my dice" card when all three would trade.
+
+| Player | Round before | Round now | Turns | Sleepy turns |
+|---|---|---|---|---|
+| Ordinary (65 and 60 runs, then 60 and 60) | 22.7 and 22.4 | 22.1 and 21.6 | 45, now 41 | 42% and 36%, now 16% and 11% |
+| Careful (20 and 22 runs, give or take 2.4) | 32.6 | 27.1 | 64, now 49 | 69%, now 19% |
+| Hasty (120 and 120 runs) | 10.3 | 10.5 | 21, now 22 | 0% |
+
+Damage carries on about 7 times a run, and through a second monster about once in seven runs. Two monsters from round 6 or 11 instead made little difference (21.9 and 22.9). No computer player reads the missing number, so what that label is worth is not measured.

@@ -29,8 +29,10 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - The heart lights up every die showing its symbol, and each pays more. On a 5 it helps blue sides, on a 6 red sides.
 - Three the same across is +10 Attack, three down is +10 Shields.
 - Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
+- Damage left over when your target falls hits the weakest monster left, and goes on again if that one falls too.
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
-- A new monster comes every 2 turns. The table holds four; after that they all get angry and hit harder.
+- A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
+- The table holds four; after that they all get angry and hit harder.
 - Points do not matter much. How many rounds you last does.
 
 PART 1: REALLY PLAY (this matters most)

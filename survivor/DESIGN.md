@@ -9,7 +9,7 @@ One Knight, one endless fight. Start small, watch your dice grow, and see how ma
 3. Use powers (they cost magic), pick a target, and lock in. The screen always tells you what will happen before you do.
 4. You strike first. Every monster still standing strikes back.
 
-A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold. **Beat two or more in one turn and it is a double kill: your magic fills to the top** (Dave: "yes I need some magic, but maybe I will kill them"). It shows on the magic bar before you lock in, scores 50 for every monster past the first, and asks nothing new of you. The table holds four; if a fifth is due, the four get angry instead (+2 to every hit).
+A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold; from round 8 on, two come, so doing well is never followed by a quiet stretch. **Damage left over when your target falls goes on to the weakest one left**, and on again if that one falls too (its armor still counts, and it passes by a faded one). **Beat two or more in one turn and it is a double kill: your magic fills to the top** (Dave: "yes I need some magic, but maybe I will kill them"). It shows on the magic bar before you lock in, scores 50 for every monster past the first, and asks nothing new of you. The table holds four; if a fifth is due, the four get angry instead (+2 to every hit).
 
 ## The dice rule
 
@@ -29,7 +29,7 @@ A new monster comes every two turns, ready or not. **Clear the table and the nex
 **The game builds as you play it.**
 
 1. **Round 1** is a Training Dummy. It has no clock, so you can take all the time you like, and it never comes back (`RUN.first`).
-2. **Your first card** is always a weapon: a Sword (d4) or a Shield (d6), on the left or on the right. A shield starts a size bigger because blue is wasted once every hit is stopped, and red never is. Measured, that makes the two worth the same.
+2. **Your first card** is always a weapon: a Sword (d4) or a Shield (d6), on the left or on the right. A shield starts a size bigger because blue is wasted once every hit is stopped, and red never is. Measured, that makes the two worth the same. When every dice card would trade away a die you hold, one of them is **Keep my dice**: change nothing, and take 15 gold.
 3. **Turn the Heart opens in round 2 and Heal in round 3** (`RUN.opens`). The first few monsters come young, with less health (`RUN.young`).
 4. **The four corners fill as you choose:** weapons at the top, talents at the bottom, and you say left or right. While a hand is bare, one of every three Dice cards is a weapon. Once a corner is full, a new card there takes its place: it keeps the size and metal and grows a size. Any die can also grow by itself.
 5. **From round 7** (`RUN.specialAt`) there are bonus icons and special weapons.
@@ -57,6 +57,8 @@ You should know what a die does before you know what it rolled. The dice are the
 6. **Teach one small thing, when it first happens.** A tip lights up the dice it is about and says one or two sentences in the player's own numbers: bare hands, the first dice the heart lights up, two the same in a line, each new power as it opens. Never two in a turn, each only once (`prefs.tips`). "Turn off tips" is on every tip and in the menu. How a hand adds to its weapon has no tip: the coloured side shows it.
 
 A die chosen for a reroll turns its whole square bright, with a badge. Nothing else on the board is that bright.
+
+**One number short.** When a single number would make a straight, or a longer one, the label under the board names it: "a 5 makes 7". It never says which die to roll, and it goes away once nothing you could still do would land it.
 
 **The table is kept clean.** The board holds dice and only what joins them. The seven stats sit in one clear row under it, the powers in a column beside it (the two everyone has, small, at the top; then three places, a fourth once you learn a fourth), and a lane shows its colour, never a second total. An empty place shows what could go there.
 

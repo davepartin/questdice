@@ -48,6 +48,7 @@ const sizeOf = (d) => (d.metal >= 0 ? `${metalName(d.metal)} d${d.size}` : `d${d
 // { art: [key, make], kick, name, lines, base }: the parts of a card at one size
 function say(run, c, step, side) {
   const S = c.steps[step]; const { before, after, slot } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: c.needsSide ? null : before, slot: c.slot }), h('b', `d${after.size}`));
+  if (c.kind === 'keep') return { art: ['keep', () => { const pic = img(bgArt('hoardfall-mine')); pic.style.objectPosition = '82% 40%'; return h('div.up-pic', pic, h('span.up-badge', icon('gold'))); }], kick: 'No trade', name: 'Keep my dice', lines: [how('Happy with what you hold? Change nothing, and take a little gold.')], base: h('div.up-big', `+${S.gold} gold`) };
   if (c.kind === 'grow') {
     const was = live(before); const more = live(after).filter((n) => !was.includes(n)); const role = ROLE[c.slot]; // a bigger die never loses a number
     return {
@@ -132,7 +133,7 @@ export function openUpgrade(root, run, { save } = {}) {
       const now = { heal: `${run.hp}/${run.maxHp}`, magic: `${run.magic}/${run.maxMagic}`, gold: String(run.gold) };
       hud.replaceChildren(...Object.entries(now).map(([sym, txt]) => h('span', { class: `up-stat s-${sym}${pop && had[sym] !== txt ? ' pop' : ''}` }, icon(sym), h('b', txt))),
         h('button.up-peek', { onclick: showDice }, h('span.up-nine', Array.from({ length: 9 }, () => h('i'))), 'My dice'));
-      const grew = pop && ['heal', 'magic'].find((k) => had[k] !== now[k]); had = now;
+      const grew = pop && (+now.gold > +had.gold ? 'gold' : ['heal', 'magic'].find((k) => had[k] !== now[k])); had = now;
       foes.hidden = !run.foes.length; const sum = run.foes.reduce((a, f) => a + E.hitOf(run, f), 0);
       foes.replaceChildren(h('span.up-wait', 'Next hits'), ...run.foes.map((f) => h('span.up-foe', img(foeArt(f.id)), h('b', String(E.hitOf(run, f))))), run.foes.length > 1 ? h('span.up-sum', `= ${sum}`) : '');
       foes.setAttribute('aria-label', `The monsters still standing will hit you for ${sum}. Tap to see them.`);
@@ -205,7 +206,7 @@ export function openUpgrade(root, run, { save } = {}) {
         m.card.className = `up-card f${frameOf(run, m.c, step)}${on ? ' on' : pick ? ' off' : ''}${asks(m.c) ? ' swap' : ''}`; m.card.setAttribute('aria-pressed', String(on));
         if (m.key !== S.art[0]) { m.key = S.art[0]; p.art.replaceChildren(S.art[1]()); }
         p.say.replaceChildren(h('span.up-kick', S.kick), h('h3', S.name), ...S.lines.filter(Boolean)); p.base.replaceChildren(S.base);
-        p.more.replaceChildren(...(on ? [asks(m.c) ? hands(m.c) : null, sizes(m.c)].filter(Boolean) : []));
+        p.more.replaceChildren(...(on && m.c.kind !== 'keep' ? [asks(m.c) ? hands(m.c) : null, sizes(m.c)].filter(Boolean) : []));
       });
       drawFoot();
     }
@@ -229,7 +230,7 @@ export function openUpgrade(root, run, { save } = {}) {
     function drawFoot() {
       if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. The first size is free.')); return; }
       const { i, step, side } = pick; const c = run.offer.cards[i]; const price = E.priceOf(step); const short = price - run.gold; const ok = E.canTake(run, i, step, side);
-      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : c.needsSide && !side ? `Pick the ${c.kind} to trade` : [`Take ${c.steps[step].lv != null ? powerName(c.id, c.steps[step].lv) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
+      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, c.kind === 'keep' ? 'Keep my dice' : short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : c.needsSide && !side ? `Pick the ${c.kind} to trade` : [`Take ${c.steps[step].lv != null ? powerName(c.id, c.steps[step].lv) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
     }
 
     async function take() {

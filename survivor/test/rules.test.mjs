@@ -161,3 +161,36 @@ test('a card that says every turn begins with the turn you take it', () => {
 test('the game does not aim for you at a monster that attack passes through', () => {
   const s = armed(4); const f = s.foes[0]; Object.assign(f, { hp: 60, maxHp: 60, traits: { fade: 1 }, faded: false }); s.foes.push({ ...structuredClone(f), uid: 950, traits: {}, hp: 90, maxHp: 90 }); s.target = f.uid; s.clock = 9; set(s, { NW: 1, W: 1, NE: 1, E: 1, N: 1, S: 1, C: 1 }); E.lockIn(s); assert.ok(s.foes.find((x) => x.uid === f.uid).faded); assert.equal(s.target, 950); assert.ok(E.setTarget(s, f.uid), 'you may still choose it');
 });
+// Monsters side by side with nothing special about them, unless you say so
+const line = (s, ...list) => { const f = s.foes[0]; s.foes = list.map((x, i) => ({ ...structuredClone(f), uid: 700 + i, traits: {}, faded: false, slamIn: 0, callIn: 0, maxHp: 99, ...x })); s.target = 700; s.clock = 9; s.phase = 'shape'; };
+test('what a blow did not need goes on to the weakest one left, and on again', () => {
+  const hp = (s) => { const p = E.preview(s); const c = structuredClone(s); const ev = E.lockIn(c); assert.deepEqual(s.foes.map((f) => p.foes[f.uid]), s.foes.map((f) => { const last = ev.filter((e) => e.uid === f.uid && 'left' in e).at(-1); return last ? last.left : f.hp; })); return s.foes.map((f) => p.foes[f.uid]); };
+  const s = armed(4); set(s, { NW: 1, W: 1, NE: 1, E: 1, N: 1, S: 1, C: 1 }); s.mods = {}; const base = E.tally(s); s.mods = { atk: 40 - base.atk - base.pierce }; if (base.splash) assert.fail('no splash wanted here');
+  line(s, { hp: 10 }, { hp: 60 }, { hp: 20 }); assert.deepEqual(hp(s), [0, 50, 0], '40: 10, then 20, then the last 10');
+  line(s, { hp: 10 }, { hp: 60 }); assert.deepEqual(hp(s), [0, 30]);
+  line(s, { hp: 10 }, { hp: 60, traits: { armour: 5 } }); assert.deepEqual(hp(s), [0, 35], 'its armor still counts');
+  line(s, { hp: 10 }, { hp: 20, faded: true, traits: { fade: 1 } }, { hp: 60 }); assert.deepEqual(hp(s), [0, 20, 30], 'it passes by a faded one');
+  line(s, { hp: 50 }, { hp: 20 }); assert.deepEqual(hp(s), [10, 20], 'nothing goes on while the first still stands');
+});
+test('clear the table from round 8 on, and two come', () => {
+  for (const [round, come] of [[D.RUN.pair - 2, 1], [D.RUN.pair - 1, 2], [D.RUN.pair + 4, 2]]) { const s = armed(6); s.round = round; line(s, { hp: 1 }); s.phase = 'roll'; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, come, `round ${round}`); assert.equal(s.foes.length, come); assert.equal(s.round, round + come); assert.equal(!!ev.find((e) => e.t === 'clear').two, come === 2); }
+});
+test('when every dice card would trade a die away, one of them keeps what you have', () => {
+  let seen = 0;
+  for (let seed = 1; seed < 300; seed++) {
+    const s = armed(seed); for (const k of D.SLOTS) s.dice[k] = { ...(s.dice[k] || {}), size: 10 }; s.dice.C = { size: 6 }; Object.assign(s.dice, { NW: { size: 10, weapon: 'sword', metal: 2 }, NE: { size: 10, weapon: 'shield', metal: 2 }, SW: { size: 10, talent: 'magic' }, SE: { size: 10, talent: 'heal' } }); if (seed % 2) s.dice.N.size = 8;
+    s.round = 22; s.phase = 'deck'; s.gold = 5; s.picks = [{ from: 1 }]; const { cards } = E.chooseDeck(s, 'dice'); const trades = cards.filter((c) => c.needsSide).length; const i = cards.findIndex((c) => c.kind === 'keep'); assert.equal(i >= 0, trades === cards.length - (i >= 0 ? 1 : 0), 'only when all of them trade'); assert.ok(cards.length <= D.OFFER);
+    if (i < 0) continue; seen += 1; const was = structuredClone(s.dice); assert.ok(E.takeCard(s, i, 0)); assert.deepEqual(s.dice, was); assert.equal(s.gold, 5 + D.RUN.keep); assert.equal(s.phase, 'roll');
+  }
+  assert.ok(seen > 50, `${seen}`);
+  const young = armed(3); young.phase = 'deck'; young.picks = [{ from: 1 }]; assert.ok(!E.chooseDeck(young, 'dice').cards.some((c) => c.kind === 'keep'), 'never while there is something to gain');
+});
+test('one number short of a straight: it says the number, and only while you could still land it', () => {
+  const s = armed(5); for (const k of ['N', 'W', 'E', 'S', 'NW', 'NE']) s.dice[k].size = 8; for (const k of ['SW', 'SE']) delete s.dice[k]; s.webbed = null; s.basics = []; s.magic = 0; s.phase = 'shape'; const at = (b, more = {}) => { set(s, b); s.phase = 'shape'; Object.assign(s, { freeLeft: 1, paidLeft: 0, magic: 0, webbed: null, basics: [], used: [] }, more); return E.shortOf(s); };
+  assert.deepEqual(at({ NW: 1, N: 2, NE: 3, W: 5, C: 6, E: 6, S: 6 }), { length: 6, needs: [4], has: 3 });
+  assert.deepEqual(at({ NW: 2, N: 3, NE: 4, W: 5, C: 6, E: 6, S: 6 }), { length: 6, needs: [1, 7], has: 5 }, 'either end will do');
+  assert.equal(at({ NW: 1, N: 1, NE: 1, W: 1, C: 1, E: 1, S: 2 }), null, 'too far to say');
+  assert.equal(at({ NW: 1, N: 2, NE: 3, W: 4, C: 5, E: 6, S: 7 })?.length, undefined, 'every die is in it already');
+  assert.equal(at({ NW: 1, N: 2, NE: 3, W: 5, C: 6, E: 6, S: 6 }, { freeLeft: 0 }), null, 'no rerolls, no hope');
+  assert.deepEqual(at({ NW: 1, N: 2, NE: 3, W: 4, C: 6, E: 1, S: 1 }, { freeLeft: 0, basics: ['heart'], magic: 4 }), { length: 5, needs: [5], has: 4 }, 'turning the heart could still do it');
+});

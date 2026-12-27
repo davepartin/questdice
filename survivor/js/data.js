@@ -121,10 +121,12 @@ export const RUN = {
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
   angry: 2,
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
+  pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 8, 14, 20], // the round each monster deck opens
   meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
+  keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
 export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15, multi: 50 }; // multi: for every monster past the first that falls in the same turn
 

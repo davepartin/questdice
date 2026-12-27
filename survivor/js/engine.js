@@ -106,6 +106,7 @@ export function reroll(s, slots) {
 // ------------------------------------------------------------------ reading the board
 const LINES = [[[['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE']], 'atk'], [[['NW', 'W', 'SW'], ['N', 'C', 'S'], ['NE', 'E', 'SE']], 'block']]; // rows hit, columns shield
 const ZERO = () => ({ atk: 0, block: 0, pierce: 0, magic: 0, heal: 0, gold: 0, splash: 0 });
+const longest = (list) => { let best = []; let run = []; for (let v = 1; v <= 10; v++) { if (list.includes(v)) { run.push(v); if (run.length > best.length) best = [...run]; } else run = []; } return best; }; // the longest run of numbers
 // What the board pays: totals, each lane, combos, and where every point came from ({ slot, sym, n, why }).
 export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) {
   const T = ZERO(); const from = []; const lanes = []; const combos = [];
@@ -124,10 +125,21 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   if (s.edge) add('atk', s.edge, null, 'Keen Edge'); if (s.skin) add('block', s.skin, null, 'Thick Skin');
   for (const [set, sym] of LINES) for (const l of set) { const a = l.map(num); if (a[0] && a[0] === a[1] && a[1] === a[2]) { combos.push({ kind: 'triple', sym, n: TRIPLE, slots: l, of: a[0] }); add(sym, TRIPLE, null, 'triple'); } }
   const seen = new Map(); for (const k of SLOTS) { const v = num(k); if (v && !seen.has(v)) seen.set(v, k); }
-  let best = []; let runNow = []; for (let v = 1; v <= 10; v++) { if (seen.has(v)) { runNow.push(v); if (runNow.length > best.length) best = [...runNow]; } else runNow = []; }
+  const best = longest([...seen.keys()]);
   if (STRAIGHT[best.length]) { combos.push({ kind: 'straight', sym: 'atk', n: STRAIGHT[best.length], slots: best.map((v) => seen.get(v)), length: best.length }); add('atk', STRAIGHT[best.length], null, 'straight'); }
   let all = 0; for (const [sym, n] of Object.entries(mods || {})) { if (sym === 'all') all += n; else if (sym in T) add(sym, n, null, 'power'); }
   return { ...T, all, from, lanes, combos };
+}
+
+// One number short of a straight, or of a longer one: { length, needs: [numbers], has }. null when nothing you could still do this turn would land it.
+export function shortOf(s) {
+  if (s.phase !== 'shape') return null; const now = {}; for (const k of slotsOn(s)) now[k] = s.board[k]; const had = longest(Object.values(now)).length; let best = { length: Math.max(had, Math.min(...Object.keys(STRAIGHT)) - 1), needs: [] };
+  const can = rerollInfo(s).kind !== 'none'; const turn = basicInfo(s, 'heart').ok ? [heartTo(s, 1), heartTo(s, -1)] : [];
+  for (const k of slotsOn(s)) for (let v = 1; v <= s.dice[k].size; v++) {
+    if (v === now[k] || !((can && !isWebbed(s, k)) || (k === 'C' && turn.includes(v)))) continue; const { length } = longest(Object.values({ ...now, [k]: v }));
+    if (length > best.length) best = { length, needs: [v] }; else if (length === best.length && best.needs.length && !best.needs.includes(v)) best.needs.push(v);
+  }
+  return best.needs.length ? { length: best.length, needs: best.needs.sort((a, b) => a - b), has: had } : null;
 }
 
 // ------------------------------------------------------------------ powers
@@ -151,6 +163,7 @@ export function mend(s) { if (!basicInfo(s, 'mend').ok) return 0; const n = Math
 export function turnHeart(s, dir) { const v = heartTo(s, dir); if (v == null || !basicInfo(s, 'heart').ok) return false; s.magic -= BASICS.heart.cost; s.used.push('heart'); s.board.C = v; return true; }
 
 // ------------------------------------------------------------------ locking in
+const weakest = (foes) => foes.reduce((a, f) => (f.hp <= 0 || f.faded || (a && a.hp <= f.hp) ? a : f), null); // that attack can touch
 // Your blow lands first, then every monster still standing hits back. Nothing here is random, so preview() can say exactly what will happen.
 function clash(s, ev) {
   const T = tally(s); const tgt = s.foes.find((f) => f.uid === s.target); let thorn = 0;
@@ -158,7 +171,11 @@ function clash(s, ev) {
   if (tgt && T.atk + T.pierce > 0) {
     const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1;
     if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: tgt.faded ? 'faded' : 'armour' });
-    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); s.stats.best = Math.max(s.stats.best, d);
+    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit'); let blow = d;
+    // what the blow did not need goes on to the weakest one left, and on again if that one falls too. Its armor still counts
+    let over = tgt.hp <= 0 ? T.atk - stop + T.pierce - d : 0; let from = tgt.uid;
+    while (over > 0) { const f = weakest(s.foes); if (!f) break; over -= f.traits.armour || 0; if (over <= 0) break; const n = hurt(f, over, 'carry'); ev.at(-1).from = from; from = f.uid; blow += n; over = f.hp <= 0 ? over - n : 0; }
+    s.stats.best = Math.max(s.stats.best, blow);
     if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
   }
   for (const f of s.foes) {
@@ -213,7 +230,7 @@ export function lockIn(s) {
     if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
   }
   s.turn += 1; if (s.clock != null) s.clock -= 1;
-  if (!s.foes.length) { s.gold += RUN.clearGold; s.stats.goldEarned += RUN.clearGold; s.stats.clears += 1; s.score += SCORE.clear; ev.push({ t: 'clear', gold: RUN.clearGold }); arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
+  if (!s.foes.length) { s.gold += RUN.clearGold; s.stats.goldEarned += RUN.clearGold; s.stats.clears += 1; s.score += SCORE.clear; const two = s.round + 1 >= RUN.pair; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
   return ev;
@@ -252,6 +269,7 @@ export function chooseDeck(s, deck) {
   const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
   while (cards.length < OFFER && pool.length) draw(pool);
+  if (deck === 'dice' && cards.every((c) => c.needsSide && SIDES[c.kind].every((k) => s.dice[k]))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade a die away: one becomes no, thank you
   shuffle(s, cards);
   s.offer = { deck, cards }; s.phase = 'card'; return s.offer;
 }
@@ -273,6 +291,7 @@ export function takeCard(s, i, step = 0, side = null) {
   if (c.needsSide) s.dice[side] = dieAfter(s, c, step, side);
   if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
   if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;
+  if (c.kind === 'keep') { s.gold += S.gold; s.stats.goldEarned += S.gold; }
   if (c.kind === 'boon') {
     s.boons[c.id] = (s.boons[c.id] || 0) + 1; const n = S.n;
     if (c.id === 'health') { s.maxHp += n; s.hp += n; } if (c.id === 'rest') s.hp = Math.min(s.maxHp, s.hp + n);
