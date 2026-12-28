@@ -3,7 +3,7 @@
   --bg: #0a0c16; --panel: #151a2c; --panel-2: #1d243b; --line: rgba(255, 220, 150, .18); --text: #f3ecdc; --dim: #a9afc6;
   --gold: #f2c264; --gold-hi: #ffe7ac; --bronze: #c98a55; --silver: #cfd8e6; --bad: #ff5d5d; --good: #5fe08f;
   --atk: #ff4a4a; --block: #3aa4ff; --pierce: #ff8a1a; --magic: #b46cff; --heal: #38e87a; --splash: #ff4fb8; --coin: #ffd21a;
-  --title: 'Cinzel', Georgia, serif; --body: 'Inter', system-ui, sans-serif; --num: 'Archivo Black', 'Inter', sans-serif;
+  --title: 'Cinzel', Georgia, serif; --body: 'Inter', system-ui, sans-serif; --num: 'Archivo Black', 'Inter', sans-serif; --btn: 'Passion One', 'Inter', sans-serif;
   --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --ease: cubic-bezier(.2, 1.3, .4, 1);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -14,7 +14,8 @@ h1, h2, h3 { font-family: var(--title); margin: 0; line-height: 1.12; } p { marg
 button { font: inherit; color: inherit; }
 .btn { min-height: 52px; padding: .6rem 1.1rem; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(#262e4a, #171c30); font: 700 1.05rem/1.1 var(--body); cursor: pointer; transition: transform .08s, filter .15s; }
 .btn:active:not(:disabled) { transform: scale(.97); } .btn:disabled { opacity: .45; cursor: default; }
-.btn.main { border-color: #ffe0a0; background: linear-gradient(#f7cd74, #c98b2c); color: #231502; box-shadow: 0 4px 18px rgba(242, 194, 100, .28); }
+/* Every yellow button speaks in one face (Dave chose it). Its letters sit .03em high in their line, so each button gives that back on top: the words are truly in the middle. */
+.btn.main { font: 700 1.45rem/1 var(--btn); letter-spacing: .01em; padding-top: calc(.6rem + .06em); border-color: #ffe0a0; background: linear-gradient(#f7cd74, #c98b2c); color: #231502; box-shadow: 0 4px 18px rgba(242, 194, 100, .28); }
 .btn.quiet { background: none; } .btn:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
 .ico { display: inline-block; width: 1em; height: 1em; vertical-align: -.12em; fill: currentColor; }
 .s-atk { color: var(--atk); } .s-block { color: var(--block); } .s-pierce { color: var(--pierce); } .s-magic { color: var(--magic); } .s-heal { color: var(--heal); } .s-gold { color: var(--coin); } .s-splash { color: var(--splash); }

@@ -6,7 +6,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .hm, .ho { container-type: size; background: #0a0c16; overflow: hidden; overflow: clip; }
 .hm img, .ho img { display: block; -webkit-user-drag: none; pointer-events: none; }
 .hm .gl, .ho .gl { display: inline-flex; width: 1.15em; height: 1.15em; flex: none; } .gl svg { width: 100%; height: 100%; fill: currentColor; }
-.hm .btn.big, .ho .btn.big { width: 100%; font: 800 22px/1 var(--title); }
+.hm .btn.big, .ho .btn.big { width: 100%; font: 700 27px/1 var(--btn); }
 .btn .gl { margin-right: .5em; vertical-align: -.2em; }
 
 /* ---------------------------------------------------------------- the camp behind the title */
@@ -38,7 +38,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .hm-band img:nth-child(1) { margin-right: max(-22cqw, -14cqh); } .hm-band img:nth-child(3) { margin-left: max(-19cqw, -12cqh); scale: -1 1; }
 .hm-band img:nth-child(2) { z-index: 2; width: min(62cqw, 39cqh); margin-bottom: -.5cqh; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .65)) brightness(1.06); translate: 5cqw 0; }
 .live0 .hm-heroes { padding: 0 20px 12px; text-align: center; } .live0 .hm-heroes p { color: var(--dim); font-size: 17px; }
-.hm-first { min-height: 64px; font: 800 24px/1 var(--title); }
+.btn.hm-first { min-height: 64px; font-size: 29px; }
 
 /* the three places */
 .hm-heroes { flex: none; display: flex; flex-direction: column; gap: 9px; padding: 0 12px 10px; }
@@ -51,7 +51,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .hp { position: relative; height: 20px; border-radius: 10px; overflow: hidden; background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .16); }
 .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#4fcf7f, #1f8a4d); } .hp.low i { background: linear-gradient(#ff7a6b, #b32727); }
 .hp b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; } .hp .gl { width: 12px; height: 12px; }
-.hm-hero .go { align-self: end; min-height: 48px; margin-bottom: 9px; padding: 0 13px; font-size: 17px; }
+.hm-hero .go { align-self: end; min-height: 48px; margin-bottom: 9px; padding: .06em 13px 0; font-size: 21px; } .hm-hero .btn.go:not(.main) { font-size: 17px; }
 .hm-hero .retire { position: absolute; z-index: 2; top: 0; right: 0; width: 46px; height: 46px; display: grid; place-items: center; border: 0; background: none; color: #a59fb0; font-size: 15px; cursor: pointer; }
 .hm-hero.old { background: rgba(24, 24, 32, .92); border-style: dashed; } .hm-hero.old .stand { filter: grayscale(1) brightness(.6); } .hm-hero.old strong { color: #b9b3a4; }
 .hm-open { display: flex; gap: 9px; }

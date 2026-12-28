@@ -60,6 +60,8 @@ A die chosen for a reroll turns its whole square bright, with a badge. Nothing e
 
 **One number short.** When a single number would make a straight, or a longer one, the label under the board names it: "a 5 makes 7". It never says which die to roll, and it goes away once nothing you could still do would land it.
 
+**Yellow buttons speak in one face:** Passion One, which Dave chose, on every yellow button and on both buttons under the board (`--btn`). Titles stay Cinzel, reading stays Inter. Its letters sit a little high in their line, so each button gives .06em back on top: the words are in the true middle.
+
 **The table is kept clean.** The board holds dice and only what joins them. The seven stats sit in one clear row under it, the powers in a column beside it (the two everyone has, small, at the top; then your three places), and a lane shows its colour, never a second total. An empty place shows what could go there.
 
 ## Growing
