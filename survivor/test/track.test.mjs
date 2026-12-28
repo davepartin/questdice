@@ -1,6 +1,6 @@
 // A recorded run must play back to exactly the same end, and writing it down must never change the game.  node --test survivor/test/track.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as T from '../js/track.js'; import * as E from '../js/engine.js'; import { SIDES } from '../js/data.js';
+import * as T from '../js/track.js'; import * as E from '../js/engine.js'; import { SIDES, POWERS } from '../js/data.js'; import { cardSaid } from '../js/tally.js';
 
 // Taps about at random, the way a hurried friend might. `R` is the set of rules to play through: the recorder or the bare engine.
 function play(R, seed, most = 2000) {
@@ -9,7 +9,7 @@ function play(R, seed, most = 2000) {
   for (let i = 0; i < most && s.phase !== 'over'; i++) {
     if (s.phase === 'roll') R.roll(s);
     else if (s.phase === 'deck') R.chooseDeck(s, one(E.decksOpen(s)));
-    else if (s.phase === 'card') { const c = Math.floor(rnd() * s.offer.cards.length); const kind = s.offer.cards[c].kind; if (!R.takeCard(s, c, 0, s.offer.cards[c].needsSide ? one(SIDES[kind]) : null)) R.takeCard(s, 0, 0, SIDES.weapon[0]); }
+    else if (s.phase === 'card') { const c = Math.floor(rnd() * s.offer.cards.length); const kind = s.offer.cards[c].kind; if (!R.takeCard(s, c, 0, s.offer.cards[c].needsSide ? one(SIDES[kind]) : s.offer.cards[c].swap ? one(s.powers).id : null)) R.takeCard(s, 0, 0, s.offer.cards[0].swap ? s.powers[0].id : SIDES.weapon[0]); }
     else { const x = rnd(); if (x < 0.3) R.reroll(s, E.slotsOn(s).filter(() => rnd() < 0.4)); else if (x < 0.4) R.turnHeart(s, rnd() < 0.5 ? 1 : -1); else if (x < 0.5) R.mend(s); else if (x < 0.6 && s.powers.length) R.usePower(s, one(s.powers).id); else if (x < 0.75) R.setTarget(s, one(s.foes).uid); else R.lockIn(s); }
   }
   return s;
@@ -21,6 +21,10 @@ test('writing a run down changes nothing in it, and it plays back to the same en
     const s = play(T, seed); assert.deepEqual(bare(s), bare(play(E, seed)), 'the same run with and without the recorder'); assert.equal(s.phase, 'over');
     const back = T.replay({ seed, name: 'Test', look: s.look, moves: s.log.moves.join('|') }); assert.equal(back.broke, null, `seed ${seed}`); assert.deepEqual(bare(back.s), bare(s));
   }
+});
+test('a power traded for another is written down, plays back, and reads in plain words', () => {
+  const s = E.newRun({ seed: 5 }); T.begin(s); s.powers = [{ id: 'press', lv: 1 }, { id: 'counter', lv: 0 }, { id: 'cleave', lv: 2 }]; s.phase = 'deck'; s.picks = [{ from: 1 }]; const o = T.chooseDeck(s, 'power'); const i = o.cards.findIndex((c) => c.swap); const id = o.cards[i].id; assert.ok(T.takeCard(s, i, 0, 'cleave')); assert.match(s.log.moves.at(-1), new RegExp(`^C${i}\\.0\\.cleave:learn=${id}~`));
+  assert.equal(cardSaid({ took: `learn=${id}`, step: 0, side: 'cleave' }), `${POWERS[id].name}, in place of Cleave (Basic)`); assert.equal(cardSaid({ took: 'weapon=sword', step: 1, side: 'NW' }), 'Sword, left (Better)');
 });
 test('looking ahead on a copy is never written down', () => {
   const s = E.newRun({ seed: 3 }); T.begin(s); T.roll(s); const n = s.log.moves.length; const c = structuredClone(s); T.lockIn(c); assert.equal(s.log.moves.length, n); assert.equal(c.log.moves.length, n);

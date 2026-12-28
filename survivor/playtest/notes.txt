@@ -52,7 +52,7 @@ Fast, cool and loose, with the freedom to slash away without overthinking. Not t
 Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
 
 ALREADY DECIDED OR TRIED (please do not suggest these again)
-Straights are always Attack. Powers stop at level 4. Knight only and solo only for now. No new monsters or items yet.
+Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now. No new monsters or items yet.
 Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
 damage left over carrying on to the next monster (it makes all the monsters one big pile of health).
 Already being thought about: a big boss around round 20 that you can beat to win.

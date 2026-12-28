@@ -248,9 +248,9 @@ export function cardPool(s, deck) {
     const corner = SIDES.talent.some((k) => !s.dice[k]); for (const id of Object.keys(TALENTS)) if (!SIDES.talent.some((k) => s.dice[k]?.talent === id)) deal('talent', id, corner ? 0.8 : 0.35);
   }
   if (deck === 'power') for (const id of Object.keys(POWERS)) {
-    const p = s.powers.find((x) => x.id === id);
-    if (p) { if (p.lv < 3) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: [0, 1, 2, 3].slice(p.lv + 1).map((lv) => ({ lv })) }); }
-    else if (s.powers.length < POWER_MAX) out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, steps: [0, 1, 2].map((lv) => ({ lv })) });
+    const p = s.powers.find((x) => x.id === id); const full = s.powers.length >= POWER_MAX;
+    if (p) { const more = POWERS[id].cost.map((_, lv) => ({ lv })).slice(p.lv + 1, p.lv + 4); if (more.length) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: more }); }
+    else out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
   }
   if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
   return out;
@@ -264,8 +264,9 @@ export function chooseDeck(s, deck) {
   const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
   if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
+  if (deck === 'power' && pool.some((c) => c.swap)) { draw(pool.filter((c) => c.swap)); while (cards.length < OFFER && pool.some((c) => !c.swap)) draw(pool.filter((c) => !c.swap)); } // three in hand: one new power, and the rest make yours stronger
   while (cards.length < OFFER && pool.length) draw(pool);
-  if (deck === 'dice' && cards.every((c) => c.needsSide && SIDES[c.kind].every((k) => s.dice[k]))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade a die away: one becomes no, thank you
+  if (cards.every((c) => c.swap || (c.needsSide && SIDES[c.kind].every((k) => s.dice[k])))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade something away: one becomes no, thank you
   shuffle(s, cards);
   s.offer = { deck, cards }; s.phase = 'card'; return s.offer;
 }
@@ -276,16 +277,18 @@ export function dieAfter(s, c, step, side) {
   if (step && at > top) return null; const size = SIZES[Math.min(top, at)]; if (c.kind === 'talent') return { size, talent: c.id };
   return { size, weapon: c.id, metal: Math.max(FIRST.includes(c.id) ? BASIC : 0, old?.metal ?? (old ? 0 : BASIC)) }; // a special weapon is never plainer than Bronze
 }
-export const sidesFor = (s, c) => (c.needsSide ? SIDES[c.kind].filter((k) => dieAfter(s, c, 0, k)) : []); // where this card can go
+// The power you would hold after giving up `out` for this one. It comes in at the same level (then one, two higher). null: there is no such level.
+export function powerAfter(s, c, step, out) { const old = c.swap && s.powers.find((p) => p.id === out); return old && old.lv + step < POWERS[c.id].cost.length ? { id: c.id, lv: old.lv + step } : null; }
+export const sidesFor = (s, c) => (c.needsSide ? SIDES[c.kind].filter((k) => dieAfter(s, c, 0, k)) : c.swap ? s.powers.map((p) => p.id) : []); // where this card can go: a side of the board, or the place of one of your powers
 export const priceOf = (step) => PRICE[step];
-export function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || !!dieAfter(s, c, step, side)); }
+export function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || !!dieAfter(s, c, step, side)) && (!c.swap || !!powerAfter(s, c, step, side)); }
 export function takeCard(s, i, step = 0, side = null) {
   if (!canTake(s, i, step, side)) return false;
   const c = s.offer.cards[i]; const S = c.steps[step]; s.gold -= PRICE[step];
   if (c.kind === 'grow') s.dice[c.slot].size = S.size;
   if (c.kind === 'metal') s.dice[c.slot].metal = S.metal;
   if (c.needsSide) s.dice[side] = dieAfter(s, c, step, side);
-  if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
+  if (c.swap) s.powers = s.powers.map((p) => (p.id === side ? powerAfter(s, c, step, side) : p)); else if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
   if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;
   if (c.kind === 'keep') { s.gold += S.gold; s.stats.goldEarned += S.gold; }
   if (c.kind === 'boon') {

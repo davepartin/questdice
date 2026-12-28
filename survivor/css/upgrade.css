@@ -76,6 +76,9 @@
 .up-hand { min-width: 0; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 58px; padding: 6px 8px; border-radius: 12px; border: 2px solid #38415f; background: #0f1324; text-align: left; }
 .up-goes { min-width: 0; display: grid; gap: 3px; font: 600 13.5px/1.05 var(--body); white-space: nowrap; } .up-goes > b { font-size: 16px; } .up-goes small { margin: 0; font: 500 13px/1.1 var(--body); color: var(--dim); }
 .up-mini { width: 30px; height: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; } .up-mini i { border-radius: 3px; background: #252c47; } .up-mini i.on { background: #59648d; } .up-mini i.here { background: var(--gold-hi); box-shadow: 0 0 6px rgba(255, 215, 106, .7); } /* the board, and the place it goes to */
+/* which of your three powers a new one takes the place of: small copies of the cards beside the board */
+.up-hands.powers .up-hand { position: relative; container-type: inline-size; overflow: hidden; grid-template-columns: minmax(0, 1fr); padding: 6px 3px; text-align: center; } .up-pow { position: absolute; inset: 0; background: center / cover; } .up-pow::after { content: ''; position: absolute; inset: 0; background: rgba(13, 8, 30, .66); } .up-hand.on .up-pow::after { background: rgba(74, 12, 32, .78); }
+.up-hands.powers .up-goes { position: relative; white-space: normal; text-shadow: 0 1px 3px #000; } .up-hands.powers .up-goes > b { font-size: 14.5px; line-height: 1.08; text-wrap: balance; } .up-hands.powers .up-goes > b.long { font-size: min(14.5px, 14cqi); letter-spacing: -.03em; } .up-hands.powers .up-goes small { color: #d7cdf0; }
 .up-hand.on { border-color: var(--bad); background: #331421; } .up-hand.free.on { border-color: var(--good); background: #12301f; }
 
 /* less room: first one line goes, then everything but the name and the numbers */

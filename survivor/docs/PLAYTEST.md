@@ -357,3 +357,26 @@ Two runs by hand: fell in round 11 and in round 6. Best moments: three in a line
 Dave, after playing it: "part of the fun of the game is that you need to choose when to spend all of the damage ... even there's only five hit points left, I wanna go ahead and kill this monster to get him off the monster row ... it's not one giant hit point pile." The game designer among the four testers had said the same: leave wasted damage alone, it makes choices.
 
 It cost nothing to remove (60 runs each, give or take 0.6): ordinary 21.3 and 21.2 with it, 21.0 and 21.4 without; hasty 11.8 and 11.6. Two monsters on a cleared table stands without it: sleepy turns 11% and 11%, against 46% and 41% when only ever one comes (rounds 23.0 and 23.8). Beginning at round 11 instead: 21.0 and 21.9, sleepy 17% and 16%.
+
+## The first friends, and three powers with a swap
+
+Dave (round 24, 49 turns) and Ervin (rounds 12 and 23) both fell to the Grave-Silk Matriarch, three or four rounds after the bosses begin. Jasper stopped in round 7 with 1 health and 20 magic never spent. Dave: "At the end it seemed impossible. Ramped up too fast. 4 characters of 200 plus health made it like 4 bosses came in at once ... should limit to 3 at a time and if you don't like one the replacing a slot is possible." Then: "8-10 basic ... magic types per class. Each one has 4-5 levels. But then you can replace."
+
+There were already ten powers. Now three in hand, not four, five levels each, and a new one can take the place of one of yours at that one's level (40 runs each, give or take 0.6):
+
+| Rule | Round | Levels held at the end |
+|---|---|---|
+| Four powers, four levels (before) | 21.4 | 12.5 |
+| Three powers, four levels, swapping | 20.7 | 10.3 |
+| **Three powers, five levels, swapping** | **21.5** | 11.9 |
+
+With four levels, all three powers were at the top in 16 runs of 30; with five, in 11 of 30. A chance to swap comes about four times a run and the computer player takes about one in seven.
+
+**The wall after round 20, measured in a copy and not in the game yet.** Of the runs that reach round 20, about half to three quarters are over by round 24. (80 runs each on the same seeds, unless it says 36.)
+
+| Rule | Round | Longest | Gone by 24, of those who reach 20 |
+|---|---|---|---|
+| As it is | 21.0 and 22.5 | 49 | 58% and 48% |
+| Never more than one boss (36 runs) | 34.4 | 73 | 27%, but far too long |
+| **One boss at a time from round 20, a second from 25, a third from 30** | 25.5 and 26.1 | 63 | 27% and 26% |
+| The same, a second from 24, a third from 28 | 25.1 and 26.0 | 52 | 27% and 26% |

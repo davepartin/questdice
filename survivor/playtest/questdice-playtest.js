@@ -53,7 +53,7 @@ Fast, cool and loose, with the freedom to slash away without overthinking. Not t
 Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
 
 ALREADY DECIDED OR TRIED (please do not suggest these again)
-Straights are always Attack. Powers stop at level 4. Knight only and solo only for now. No new monsters or items yet.
+Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now. No new monsters or items yet.
 Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
 damage left over carrying on to the next monster (it makes all the monsters one big pile of health).
 Already being thought about: a big boss around round 20 that you can beat to win.
@@ -144,9 +144,9 @@ const HERO = { hp: 50, magic: 5, maxMagic: 20, spring: 3, gold: 0 };
 const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
 const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
-// Powers cost magic, once each a turn, after you roll. Four levels, and the level is part of its name: Cleave 1, Cleave 2, Cleave 3, Cleave 4.
+// Powers cost magic, once each a turn, after you roll. Five levels, and the level is part of its name: Cleave 1, Cleave 2, up to Cleave 5.
 // how: what it does for you, in one plain sentence.
-const POWER_MAX = 4; // how many you can have
+const POWER_MAX = 3; // how many you can hold. With all three places full a new one takes the place of one of them, at its level
 const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
 // Two powers every hero gets early on (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
 const BASICS = {
@@ -154,16 +154,16 @@ const BASICS = {
   heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
 };
 const POWERS = {
-  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }], art: 'dwarf-brace' },
-  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }], art: 'wizard-light' },
-  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }], art: 'bard-goldhymn' },
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }, { atk: 19, splash: 14 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }, { atk: 15 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }, { block: 20 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }, { block: 15 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }, { pierce: 17 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }, { heal: 30 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }, { heal: 14, block: 14 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }, { all: 32 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }, { reroll: 4 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -522,9 +522,9 @@ function cardPool(s, deck) {
     const corner = SIDES.talent.some((k) => !s.dice[k]); for (const id of Object.keys(TALENTS)) if (!SIDES.talent.some((k) => s.dice[k]?.talent === id)) deal('talent', id, corner ? 0.8 : 0.35);
   }
   if (deck === 'power') for (const id of Object.keys(POWERS)) {
-    const p = s.powers.find((x) => x.id === id);
-    if (p) { if (p.lv < 3) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: [0, 1, 2, 3].slice(p.lv + 1).map((lv) => ({ lv })) }); }
-    else if (s.powers.length < POWER_MAX) out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, steps: [0, 1, 2].map((lv) => ({ lv })) });
+    const p = s.powers.find((x) => x.id === id); const full = s.powers.length >= POWER_MAX;
+    if (p) { const more = POWERS[id].cost.map((_, lv) => ({ lv })).slice(p.lv + 1, p.lv + 4); if (more.length) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: more }); }
+    else out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
   }
   if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
   return out;
@@ -538,8 +538,9 @@ function chooseDeck(s, deck) {
   const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
   if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
+  if (deck === 'power' && pool.some((c) => c.swap)) { draw(pool.filter((c) => c.swap)); while (cards.length < OFFER && pool.some((c) => !c.swap)) draw(pool.filter((c) => !c.swap)); } // three in hand: one new power, and the rest make yours stronger
   while (cards.length < OFFER && pool.length) draw(pool);
-  if (deck === 'dice' && cards.every((c) => c.needsSide && SIDES[c.kind].every((k) => s.dice[k]))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade a die away: one becomes no, thank you
+  if (cards.every((c) => c.swap || (c.needsSide && SIDES[c.kind].every((k) => s.dice[k])))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade something away: one becomes no, thank you
   shuffle(s, cards);
   s.offer = { deck, cards }; s.phase = 'card'; return s.offer;
 }
@@ -550,16 +551,18 @@ function dieAfter(s, c, step, side) {
   if (step && at > top) return null; const size = SIZES[Math.min(top, at)]; if (c.kind === 'talent') return { size, talent: c.id };
   return { size, weapon: c.id, metal: Math.max(FIRST.includes(c.id) ? BASIC : 0, old?.metal ?? (old ? 0 : BASIC)) }; // a special weapon is never plainer than Bronze
 }
-const sidesFor = (s, c) => (c.needsSide ? SIDES[c.kind].filter((k) => dieAfter(s, c, 0, k)) : []); // where this card can go
+// The power you would hold after giving up `out` for this one. It comes in at the same level (then one, two higher). null: there is no such level.
+function powerAfter(s, c, step, out) { const old = c.swap && s.powers.find((p) => p.id === out); return old && old.lv + step < POWERS[c.id].cost.length ? { id: c.id, lv: old.lv + step } : null; }
+const sidesFor = (s, c) => (c.needsSide ? SIDES[c.kind].filter((k) => dieAfter(s, c, 0, k)) : c.swap ? s.powers.map((p) => p.id) : []); // where this card can go: a side of the board, or the place of one of your powers
 const priceOf = (step) => PRICE[step];
-function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || !!dieAfter(s, c, step, side)); }
+function canTake(s, i, step, side) { const c = s.offer?.cards[i]; return s.phase === 'card' && !!c?.steps[step] && s.gold >= PRICE[step] && (!c.needsSide || !!dieAfter(s, c, step, side)) && (!c.swap || !!powerAfter(s, c, step, side)); }
 function takeCard(s, i, step = 0, side = null) {
   if (!canTake(s, i, step, side)) return false;
   const c = s.offer.cards[i]; const S = c.steps[step]; s.gold -= PRICE[step];
   if (c.kind === 'grow') s.dice[c.slot].size = S.size;
   if (c.kind === 'metal') s.dice[c.slot].metal = S.metal;
   if (c.needsSide) s.dice[side] = dieAfter(s, c, step, side);
-  if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
+  if (c.swap) s.powers = s.powers.map((p) => (p.id === side ? powerAfter(s, c, step, side) : p)); else if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
   if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;
   if (c.kind === 'keep') { s.gold += S.gold; s.stats.goldEarned += S.gold; }
   if (c.kind === 'boon') {
@@ -578,7 +581,7 @@ function takeCard(s, i, step = 0, side = null) {
 const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, score: s.score, kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, levelOf, meanerBy, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, sidesFor, priceOf, canTake, takeCard, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, levelOf, meanerBy, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, endOf };
 })();
 
 // ==================== playing by hand ====================
@@ -616,9 +619,9 @@ function body() {
   const every = [s.edge && `+${s.edge} Attack`, s.skin && `+${s.skin} Shields`, `+${E.springOf(s)} Magic`, s.quick && '1 more reroll', s.purse && `+${s.purse} gold a monster`].filter(Boolean); say(`  heart level ${s.heart}${every.length ? `; every turn ${every.join(', ')}` : ''}`);
 }
 function cardText(c) {
-  if (c.kind === 'keep') return `Keep my dice: change nothing, and take ${c.steps[0].gold} gold`;
-  const step = (S, i) => (c.kind === 'grow' ? `d${S.size}` : c.kind === 'metal' ? D.METALS[S.metal] : c.needsSide ? E.sidesFor(s, c).map((k) => { const w = E.dieAfter(s, c, i, k); return `${k}: ${w ? `${w.weapon ? `${D.metalName(w.metal)} ` : ''}d${w.size}` : 'no'}`; }).join(', ') : c.kind === 'boon' ? D.BOONS[c.id].text(S.n) : `${D.POWERS[c.id].cost[S.lv]} magic: ${pay(D.POWERS[c.id].pay[S.lv])}`);
-  const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} Choose a side: ${E.sidesFor(s, c).join(' or ')}`, talent: () => `${D.TALENTS[c.id].name}. Choose a side: ${E.sidesFor(s, c).join(' or ')}`, learn: () => `Learn ${D.POWERS[c.id].name}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
+  if (c.kind === 'keep') return `Keep my ${s.offer.deck === 'power' ? 'powers' : 'dice'}: change nothing, and take ${c.steps[0].gold} gold`;
+  const step = (S, i) => (c.kind === 'grow' ? `d${S.size}` : c.kind === 'metal' ? D.METALS[S.metal] : c.needsSide ? E.sidesFor(s, c).map((k) => { const w = E.dieAfter(s, c, i, k); return `${k}: ${w ? `${w.weapon ? `${D.metalName(w.metal)} ` : ''}d${w.size}` : 'no'}`; }).join(', ') : c.swap ? s.powers.map((p) => { const a = E.powerAfter(s, c, i, p.id); return `for ${p.id}: ${a ? `${D.powerName(a.id, a.lv)}, ${D.POWERS[a.id].cost[a.lv]} magic, ${pay(D.POWERS[a.id].pay[a.lv])}` : 'no'}`; }).join('; ') : c.kind === 'boon' ? D.BOONS[c.id].text(S.n) : `${D.POWERS[c.id].cost[S.lv]} magic: ${pay(D.POWERS[c.id].pay[S.lv])}`);
+  const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} Choose a side: ${E.sidesFor(s, c).join(' or ')}`, talent: () => `${D.TALENTS[c.id].name}. Choose a side: ${E.sidesFor(s, c).join(' or ')}`, learn: () => `Learn ${D.POWERS[c.id].name}${c.swap ? ` in place of one you have. Say which: ${E.sidesFor(s, c).join(' or ')}` : ''}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
   return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S, i)}`).join(' | ')}`;
 }
 const WORDS = { hit: (e) => `${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}`, steal: (e) => `${who(e)} steals ${e.n} gold`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => `${who(e)} regrows ${e.n}`, call: (e) => `${who(e)} calls a ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold${e.two ? ', and TWO come' : ''}`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES`, angry: () => 'the table is full: EVERYONE GETS ANGRY', over: () => 'YOU FALL' };
@@ -635,7 +638,7 @@ for (const [cmd, ...a] of steps) {
   else if (cmd === 'heart') ok = E.turnHeart(s, a[0] === 'down' ? -1 : 1);
   else if (cmd === 'target') ok = E.setTarget(s, Number(String(a[0]).replace('#', '')));
   else if (cmd === 'deck') ok = !!E.chooseDeck(s, a[0]);
-  else if (cmd === 'take') { const step = a[1] ? D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1].toLowerCase()) : 0; ok = E.takeCard(s, Number(a[0]) - 1, step, a[2]?.toUpperCase() || null); }
+  else if (cmd === 'take') { const step = a[1] ? D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1].toLowerCase()) : 0; ok = E.takeCard(s, Number(a[0]) - 1, step, D.POWERS[a[2]?.toLowerCase()] ? a[2].toLowerCase() : a[2]?.toUpperCase() || null); }
   else if (cmd === 'lock') { name(); const ev = E.lockIn(s); ok = !!ev; if (ev) { name(); say(`LOCK: ${ev.map((e) => WORDS[e.t]?.(e)).filter(Boolean).join('; ')}`); } }
   else if (cmd === 'note') appendFileSync(`${file}.notes`, `t${s.turn} r${s.round} hp${s.hp}: ${a.join(' ')}\n`);
   else { say(`? ${cmd}`); break; }

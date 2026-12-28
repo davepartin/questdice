@@ -71,9 +71,9 @@ export const HERO = { hp: 50, magic: 5, maxMagic: 20, spring: 3, gold: 0 };
 export const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
 export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
-// Powers cost magic, once each a turn, after you roll. Four levels, and the level is part of its name: Cleave 1, Cleave 2, Cleave 3, Cleave 4.
+// Powers cost magic, once each a turn, after you roll. Five levels, and the level is part of its name: Cleave 1, Cleave 2, up to Cleave 5.
 // how: what it does for you, in one plain sentence.
-export const POWER_MAX = 4; // how many you can have
+export const POWER_MAX = 3; // how many you can hold. With all three places full a new one takes the place of one of them, at its level
 export const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
 // Two powers every hero gets early on (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
 export const BASICS = {
@@ -81,16 +81,16 @@ export const BASICS = {
   heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
 };
 export const POWERS = {
-  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }], art: 'dwarf-brace' },
-  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }], art: 'wizard-light' },
-  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }], art: 'bard-goldhymn' },
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }, { atk: 19, splash: 14 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }, { atk: 15 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }, { block: 20 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }, { block: 15 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }, { pierce: 17 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }, { heal: 30 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }, { heal: 14, block: 14 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }, { all: 32 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }, { reroll: 4 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.

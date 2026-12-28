@@ -67,11 +67,28 @@ test('weapons and talents go left or right: an empty place takes a d4, a full on
 test('while a hand is bare, one of the three dice cards is always a weapon', () => {
   for (let seed = 1; seed < 80; seed++) { const s = E.newRun({ seed }); s.dice.NW = { size: 4, weapon: 'sword', metal: -1 }; s.phase = 'deck'; s.round = 3; s.picks = [{ from: 1 }]; assert.ok(E.chooseDeck(s, 'dice').cards.some((c) => c.kind === 'weapon')); }
 });
-test('every power has four levels, named by number, each one better than the last; four powers at most, then only the next level', () => {
-  const worth = { magic: 1.6, all: 2.2 }; for (const [id, P] of Object.entries(D.POWERS)) { assert.deepEqual([P.cost.length, P.pay.length], [4, 4], id); for (let lv = 1; lv < 4; lv++) { const v = (l) => Object.entries(P.pay[l]).reduce((a, [k, n]) => a + n * (worth[k] || 1), 0) - P.cost[l]; assert.ok(P.cost[lv] <= P.cost[lv - 1] && v(lv) > v(lv - 1), `${id} ${lv + 1} beats ${id} ${lv}`); } }
-  assert.deepEqual([0, 1, 2, 3].map((lv) => D.powerName('cleave', lv)), ['Cleave 1', 'Cleave 2', 'Cleave 3', 'Cleave 4']);
-  const s = armed(4); s.gold = 900; const ids = Object.keys(D.POWERS).slice(0, D.POWER_MAX); assert.equal(D.POWER_MAX, 4); for (const id of ids) { deal(s, 'power', `learn:${id}`); assert.ok(E.takeCard(s, 0, 0, null)); } assert.deepEqual(E.cardPool(s, 'power').map((c) => c.key).sort(), ids.map((id) => `level:${id}`).sort());
-  deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 1, null)); assert.equal(E.powerInfo(s, ids[0]).name, D.powerName(ids[0], 2)); deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 0, null)); assert.equal(E.cardPool(s, 'power').some((c) => c.id === ids[0]), false, 'level 4 is the last');
+test('ten powers, each with five levels, named by number, each one better than the last; three in hand at most', () => {
+  const worth = { magic: 1.6, all: 2.2 }; for (const [id, P] of Object.entries(D.POWERS)) { assert.deepEqual([P.cost.length, P.pay.length], [5, 5], id); for (let lv = 1; lv < 5; lv++) { const v = (l) => Object.entries(P.pay[l]).reduce((a, [k, n]) => a + n * (worth[k] || 1), 0) - P.cost[l]; assert.ok(P.cost[lv] <= P.cost[lv - 1] && v(lv) > v(lv - 1), `${id} ${lv + 1} beats ${id} ${lv}`); } }
+  assert.equal(Object.keys(D.POWERS).length, 10); assert.deepEqual([0, 4].map((lv) => D.powerName('cleave', lv)), ['Cleave 1', 'Cleave 5']);
+  const s = armed(4); s.gold = 900; const ids = Object.keys(D.POWERS).slice(0, D.POWER_MAX); assert.equal(D.POWER_MAX, 3); for (const id of ids) { const c = deal(s, 'power', `learn:${id}`); assert.ok(!c.swap, 'there is room'); assert.ok(E.takeCard(s, 0, 0, null)); } assert.deepEqual(E.cardPool(s, 'power').filter((c) => !c.swap).map((c) => c.key).sort(), ids.map((id) => `level:${id}`).sort());
+  deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 1, null)); assert.equal(E.powerInfo(s, ids[0]).name, D.powerName(ids[0], 2)); deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 1, null)); assert.equal(E.powerInfo(s, ids[0]).name, D.powerName(ids[0], 4)); assert.equal(E.cardPool(s, 'power').some((c) => c.id === ids[0]), false, 'level 5 is the last');
+});
+test('with three powers in hand a new one takes the place of the one you say, at its level, and gold raises it from there', () => {
+  const hand = () => { const s = armed(4); s.gold = 100; s.powers = [{ id: 'press', lv: 2 }, { id: 'counter', lv: 0 }, { id: 'dressing', lv: 4 }]; return s; };
+  let s = hand(); deal(s, 'power', 'learn:judgment'); assert.deepEqual(E.sidesFor(s, s.offer.cards[0]), ['press', 'counter', 'dressing']); for (const no of [null, 'judgment', 'cleave', 'NW']) assert.equal(E.canTake(s, 0, 0, no), false, `not in place of ${no}`);
+  assert.equal(E.takeCard(s, 0, 0, null), false, 'never without saying which'); assert.ok(E.takeCard(s, 0, 0, 'press')); assert.deepEqual(s.powers, [{ id: 'judgment', lv: 2 }, { id: 'counter', lv: 0 }, { id: 'dressing', lv: 4 }]); assert.equal(s.gold, 100);
+  s = hand(); deal(s, 'power', 'learn:judgment'); assert.ok(E.takeCard(s, 0, 2, 'counter')); assert.deepEqual(s.powers[1], { id: 'judgment', lv: 2 }); assert.equal(s.gold, 100 - D.PRICE[2]);
+  s = hand(); deal(s, 'power', 'learn:judgment'); assert.equal(E.canTake(s, 0, 1, 'dressing'), false, 'nothing past level 5'); assert.ok(E.canTake(s, 0, 0, 'dressing')); assert.ok(E.cardPool(s, 'power').some((c) => c.key === 'level:counter'));
+});
+test('three powers in hand: one card is a new one and the rest make yours stronger; when nothing can grow, you may keep what you have', () => {
+  for (let seed = 1; seed < 60; seed++) {
+    const s = armed(seed); s.gold = 5; s.powers = [{ id: 'press', lv: 2 }, { id: 'counter', lv: 0 }, { id: 'cleave', lv: 1 }]; s.phase = 'deck'; s.picks = [{ from: 1 }]; assert.deepEqual(E.chooseDeck(s, 'power').cards.map((c) => c.kind).sort(), ['learn', 'level', 'level']);
+    s.phase = 'deck'; s.offer = null; s.powers.forEach((p) => { p.lv = 4; }); assert.ok(E.decksOpen(s).includes('power'), 'the deck never runs dry'); const o = E.chooseDeck(s, 'power'); assert.deepEqual(o.cards.map((c) => c.kind).sort(), ['keep', 'learn', 'learn']); const was = structuredClone(s.powers); assert.ok(E.takeCard(s, o.cards.findIndex((c) => c.kind === 'keep'))); assert.deepEqual(s.powers, was); assert.equal(s.gold, 5 + D.RUN.keep);
+  }
+});
+test('a run put down with four powers, or with an old card on the table, carries on', () => {
+  const s = armed(8); s.round = 15; s.powers = ['cleave', 'press', 'counter', 'judgment'].map((id) => ({ id, lv: 3 })); s.phase = 'card'; s.picks = [{ from: 1 }]; s.offer = { deck: 'power', cards: [{ key: 'level:press', kind: 'level', id: 'press', w: 1.3, steps: [{ lv: 3 }] }] }; const back = E.carryOn(JSON.parse(JSON.stringify(s))); assert.equal(back.powers.length, 4); assert.ok(E.takeCard(back, 0, 0)); E.roll(back); back.magic = 20; for (const p of back.powers) assert.ok(E.usePower(back, p.id));
+  back.phase = 'deck'; back.picks = [{ from: 1 }]; const o = E.chooseDeck(back, 'power'); const i = o.cards.findIndex((c) => c.swap); assert.ok(E.takeCard(back, i, 0, 'press')); assert.equal(back.powers.length, 4); assert.ok(!back.powers.some((p) => p.id === 'press'));
 });
 test('healing with magic, once it opens: as often as you can pay, never past full, and never when the dice already do it', () => {
   const s = armed(1); assert.equal(E.mend(s), 0, 'not before the roll'); set(s, { NW: 1, W: 2, N: 2, C: 6, E: 2, S: 2 }); s.magic = 5; s.hp = s.maxHp; assert.equal(E.mend(s), 0, 'not at full health'); assert.equal(s.magic, 5);

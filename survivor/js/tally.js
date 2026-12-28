@@ -20,9 +20,9 @@ export function together(runs, now) {
 // "weapon=axe" -> "Battle Axe"
 export function cardName(key) {
   const [kind, id] = String(key).split('='); const place = SLOT_NAME[id] || id;
-  return ({ weapon: WEAPONS[id]?.name, talent: TALENTS[id]?.name, grow: `Bigger ${place}`, metal: `Better metal, ${place}`, learn: POWERS[id]?.name, level: POWERS[id] && `${POWERS[id].name}, stronger`, boon: BOONS[id]?.name, keep: 'Kept their dice' })[kind] || String(key);
+  return ({ weapon: WEAPONS[id]?.name, talent: TALENTS[id]?.name, grow: `Bigger ${place}`, metal: `Better metal, ${place}`, learn: POWERS[id]?.name, level: POWERS[id] && `${POWERS[id].name}, stronger`, boon: BOONS[id]?.name, keep: 'Kept what they had' })[kind] || String(key);
 }
-export const cardSaid = (c) => { const kind = c.took.split('=')[0]; const only = kind === 'keep' || (kind === 'boon' && BOONS[c.took.split('=')[1]]?.steps.length === 1); return `${cardName(c.took)}${c.side ? `, ${SLOT_NAME[c.side].split(' ')[0].toLowerCase()}` : ''}${only ? '' : ` (${kind === 'metal' ? METALS[Math.min(2, c.step + 1)] : STEP_NAME[c.step]})`}`; };
+export const cardSaid = (c) => { const kind = c.took.split('=')[0]; const only = kind === 'keep' || (kind === 'boon' && BOONS[c.took.split('=')[1]]?.steps.length === 1); return `${cardName(c.took)}${POWERS[c.side] ? `, in place of ${POWERS[c.side].name}` : c.side ? `, ${SLOT_NAME[c.side].split(' ')[0].toLowerCase()}` : ''}${only ? '' : ` (${kind === 'metal' ? METALS[Math.min(2, c.step + 1)] : STEP_NAME[c.step]})`}`; };
 // One turn in plain words
 export function turnSaid(t) {
   const out = []; if (t.row) out.push(`straight of ${t.row}`); if (t.rolls) out.push(t.rolls === 1 ? 'rolled again' : `rolled again ${t.rolls} times`); if (t.heart) out.push(`turned the heart ${t.heart > 0 ? 'up' : 'down'}`); if (t.heals) out.push(t.heals === 1 ? 'healed' : `healed ${t.heals} times`);

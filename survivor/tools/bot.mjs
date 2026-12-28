@@ -124,11 +124,12 @@ export function cardValue(s, c, step, side, from = kit(s)) {
   const S = c.steps[step]; if (c.kind === 'keep') return S.gold * goldWorth(s); const t = { ...s, dice: structuredClone(s.dice), powers: structuredClone(s.powers) }; const hurt = 1 - s.hp / s.maxHp; const n = S.n;
   if (c.kind === 'boon') { if (c.id === 'health') return n * (0.13 + hurt * 0.2); if (c.id === 'rest') return Math.min(n, s.maxHp - s.hp) * (0.05 + hurt * 0.2); if (c.id === 'purse') return n * (s.round < 14 ? 0.13 : 0.05); if (c.id === 'well') t.maxMagic += n; else if (c.id === 'heart') t.heart = Math.min(3, t.heart + 1); else t[c.id] += n; }
   if (c.kind === 'grow') t.dice[c.slot].size = S.size; if (c.kind === 'metal') t.dice[c.slot].metal = S.metal; if (c.needsSide) t.dice[side] = E.dieAfter(s, c, step, side);
-  if (c.kind === 'learn') t.powers.push({ id: c.id, lv: S.lv }); if (c.kind === 'level') t.powers.find((p) => p.id === c.id).lv = S.lv;
+  if (c.swap) t.powers = t.powers.map((p) => (p.id === side ? E.powerAfter(s, c, step, side) : p)); else if (c.kind === 'learn') t.powers.push({ id: c.id, lv: S.lv }); if (c.kind === 'level') t.powers.find((p) => p.id === c.id).lv = S.lv;
   return kit(t) - from;
 }
+const placesFor = (s, c) => (c.needsSide ? SIDES[c.kind] : c.swap ? s.powers.map((p) => p.id) : [null]);
 const goldWorth = (s) => (s.gold > 140 ? 0.012 : s.round < 6 ? 0.045 : 0.03); // points a turn that one gold is worth keeping for
-function bestStep(s, c, from, spend) { let best = null; c.steps.forEach((_, step) => { if (s.gold < PRICE[step] || (spend === 'basic' && step)) return; for (const side of c.needsSide ? SIDES[c.kind] : [null]) { if (c.needsSide && (!E.dieAfter(s, c, step, side) || (s.dice[side] && SIDES[c.kind].some((k) => !s.dice[k] && E.dieAfter(s, c, step, k))))) continue; // an empty place is filled first, as a person would and as the card suggests
+function bestStep(s, c, from, spend) { let best = null; c.steps.forEach((_, step) => { if (s.gold < PRICE[step] || (spend === 'basic' && step)) return; for (const side of placesFor(s, c)) { if (c.swap && !E.powerAfter(s, c, step, side)) continue; if (c.needsSide && (!E.dieAfter(s, c, step, side) || (s.dice[side] && SIDES[c.kind].some((k) => !s.dice[k] && E.dieAfter(s, c, step, k))))) continue; // an empty place is filled first, as a person would and as the card suggests
      const v = cardValue(s, c, step, side, from) - PRICE[step] * goldWorth(s); if (!best || v > best.v) best = { v, step, side }; } }); return best; }
 function smartDeck(s, open, spend) {
   const from = kit(s); let top = null;
@@ -142,10 +143,10 @@ export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best', fi
   if (!d && deck === 'mix') { const hurt = s.hp < s.maxHp * 0.45; const want = hurt ? ['hero', 'dice', 'power'] : !s.dice.NW || !s.dice.NE ? ['dice', 'power', 'hero'] : s.powers.length < 2 && s.round > 3 ? ['power', 'dice', 'hero'] : rnd() < 0.5 ? ['dice', 'hero', 'power'] : rnd() < 0.5 ? ['hero', 'dice', 'power'] : ['power', 'dice', 'hero']; d = want.find((x) => open.includes(x)); }
   d ||= open[Math.floor(rnd() * open.length)]; const o = E.chooseDeck(s, d); let best = null; const from = kit(s); const offered = [...o.cards]; const gold = s.gold;
   if (deck === 'random' || pick === 'random') { // any card, then any size and side the rules allow and the purse can pay
-    const i = Math.floor(rnd() * o.cards.length); const c = o.cards[i]; const can = c.steps.flatMap((_, step) => (c.needsSide ? SIDES[c.kind] : [null]).map((side) => ({ i, step, side }))).filter((x) => E.canTake(s, i, x.step, x.side) && !((spend === 'basic' || deck === 'random') && x.step));
+    const i = Math.floor(rnd() * o.cards.length); const c = o.cards[i]; const can = c.steps.flatMap((_, step) => placesFor(s, c).map((side) => ({ i, step, side }))).filter((x) => E.canTake(s, i, x.step, x.side) && !((spend === 'basic' || deck === 'random') && x.step));
     const steps = [...new Set(can.map((x) => x.step))]; const step = steps[Math.floor(rnd() * steps.length)]; const opts = can.filter((x) => x.step === step); best = opts[Math.floor(rnd() * opts.length)]; }
   else o.cards.forEach((c, i) => { const b = bestStep(s, c, from, spend); if (!best || b.v > best.v) best = { ...b, i }; });
-  const card = o.cards[best.i]; E.takeCard(s, best.i, best.step, card.needsSide ? best.side : null); return { deck: d, card, step: best.step, offered, gold };
+  const card = o.cards[best.i]; E.takeCard(s, best.i, best.step, best.side); return { deck: d, card, step: best.step, offered, gold };
 }
 // Simple habits, to see what choosing a target is worth: the weakest, the hardest hitter, or the one whose trait costs most if it stays
 const GRIEF = { howl: 5, rage: 5, regrow: 4, drain: 4, call: 4, thief: 3, web: 3, pierce: 3, bounty: 3, slam: 2, thorns: -2, armour: -1 };
