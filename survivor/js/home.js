@@ -64,12 +64,20 @@ function askHow(root) {
   const again = h('div.hm-again', { role: 'radiogroup', 'aria-label': 'Would you play again?' }, ['Yes', 'Maybe', 'No'].map((w) => h('button.btn', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: tap(() => { say.again = w; for (const b of again.children) b.setAttribute('aria-checked', String(b.textContent === w)); tell(); }, 'select') }, w)));
   const box = (k, ask) => { const t = h('textarea', { maxlength: 500, rows: 2, 'aria-label': ask, oninput: () => { say[k] = t.value.trim(); }, onblur: tell }); return h('label', h('span', ask), t); };
   let back; const vv = globalThis.visualViewport; const room = () => { if (back?.isConnected) back.style.setProperty('--room', `${Math.round(vv?.height || innerHeight)}px`); };
-  const close = sheet(root, (shut) => h('form.hm-how', { onsubmit: (e) => { e.preventDefault(); play('uiClose'); shut(); } }, h('h2', 'How was that run?'), h('div.q', h('span', 'Would you play again?'), again), box('best', 'What was the best moment?'), box('stuck', 'Were you ever confused or bored?'),
+  const close = sheet(root, (shut) => h('form.hm-tell', { onsubmit: (e) => { e.preventDefault(); play('uiClose'); shut(); } }, h('h2', 'How was that run?'), h('div.q', h('span', 'Would you play again?'), again), box('best', 'What was the best moment?'), box('stuck', 'Were you ever confused or bored?'),
     h('div.pair', h('button.btn', { type: 'button', onclick: tap(shut, 'uiClose') }, 'Skip'), h('button.btn.main', 'Send to Dave'))), { onclose: () => { vv?.removeEventListener('resize', room); tell(); scrollTo(0, 0); } });
   back = root.lastElementChild; vv?.addEventListener('resize', room); room(); // the keyboard takes half the screen: the questions move to the top half and the one being answered stays in sight
   back.addEventListener('focusin', (e) => { if (e.target.tagName !== 'TEXTAREA') return; back.classList.add('typing'); setTimeout(() => e.target.closest('label').scrollIntoView({ block: 'nearest' }), 350); });
   back.addEventListener('focusout', () => setTimeout(() => { if (!back.contains(document.activeElement) || document.activeElement.tagName !== 'TEXTAREA') { back.classList.remove('typing'); scrollTo(0, 0); } }, 120));
   return close;
+}
+
+// ------------------------------------------------------------------ meet your Knight: each die where that part of him is, in the places they keep on the board (Dave: how do they know about the head, hands and feet?)
+// Once, before the first fight on a phone, and the first page of How to play.
+function meet(look) {
+  const part = (slot, name, v, lit) => h('div', { class: `part p-${slot}` }, dieEl(demo(slot === 'C' ? SIZES[1] : SIZES[0]), v, { px: Math.round(Math.max(44, Math.min(62, innerHeight * 0.09))), slot, lit }), h('b', name)); const empty = (slot, name) => h('div', { class: `part gone p-${slot}` }, h('i', '?'), h('b', name));
+  return [h('div.hm-body', pic(heroArt(looks(look)), 'stand'), empty('NW', 'Weapon'), part('N', 'Head', 3, 'magic'), empty('NE', 'Weapon'), part('W', 'Hand', 4), part('C', 'Heart', 3), part('E', 'Hand', 2), empty('SW', 'Talent'), part('S', 'Feet', 1), empty('SE', 'Talent')),
+    h('ul.hm-parts', [['Hands', 'hit, and weapons help them.'], ['Head and feet', 'give magic and health.'], ['Heart', 'lights up the dice that match it.'], ['Corners', 'fill up as you beat monsters.']].map(([b, t]) => h('li', h('b', b), ` ${t}`)))];
 }
 
 // ------------------------------------------------------------------ the title
@@ -127,9 +135,10 @@ export function mountHome(root, ctx) {
     name.addEventListener('focus', () => { name.closest('.hm-page').classList.add('typing'); const was = name.value; name.select(); setTimeout(() => { try { if (name.value === was) name.setSelectionRange(0, 99); } catch { /* fine */ } }, 30); }); name.addEventListener('blur', () => { name.value = tidy(name.value); scrollTo(0, 0); setTimeout(() => name.closest('.hm-page')?.classList.remove('typing'), 200); }); name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
     const row = h('div.looks', { role: 'radiogroup', 'aria-label': 'Look' }, HERO_LOOKS.map((k) => h('button', { role: 'radio', 'aria-label': LOOK_NAME[k] || k, 'data-look': k, onclick: tap(() => { look = k; figure.src = heroArt(k); figure.classList.remove('hop'); void figure.offsetWidth; figure.classList.add('hop'); mark(); }, 'select') }, pic(heroArt(k), 'stand'))));
     const mark = () => { for (const b of row.children) b.setAttribute('aria-checked', String(b.dataset.look === look)); }; mark();
-    const begin = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs(who); ctx.start(slot, who); };
+    const fight = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs({ ...who, met: true }); ctx.start(slot, who); }; const met = !!loadPrefs().met;
+    const begin = () => { if (met) fight(); else page(el, 'Meet your Knight', 'hm-meet', () => [...meet(look), h('button.btn.main.big', { onclick: () => { play('lockIn'); fight(); } }, 'Into the fight')]); };
     page(el, 'New Knight', 'hm-make', () => [h('div.stage', h('div.light'), figure), h('label.plaque', name, h('span', 'Tap to change the name')), row,
-      h('button.btn.main.big', { onclick: () => { play('lockIn'); begin(); } }, 'Into the fight')]);
+      h('button.btn.main.big', { onclick: () => { play(met ? 'lockIn' : 'uiOpen'); begin(); } }, met ? 'Into the fight' : 'Next')]);
   }
 }
 
@@ -146,6 +155,7 @@ const sum = (weapon, v, hand) => h('div.sum', weapon ? [dieEl(demo(SIZES[WEAPONS
 const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(44), slot })));
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Bigger upgrades', splash: 'Hurts all the others' };
 const HOW = [
+  () => ['Meet your Knight', ...meet(loadPrefs().look)],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'before they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A bare hand punches. A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each one pays ', h('em', 'the number it shows'), ' in the symbol under it.'), faceStrip(demo(SIZES[2]), { slot: 'N' }),

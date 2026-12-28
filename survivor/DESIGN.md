@@ -98,6 +98,10 @@ Plain ES modules, no build step. Everything Survivor owns is in `survivor/`; it 
 
 A dark table by firelight. Big numbers, few words. Dave reads on an iPhone: plain words, 16px or larger for anything you need, 44px or larger for anything you tap, nothing that needs a page scroll during a fight. Check 390 x 844, 430 x 932 and 375 x 667 (and the short 390 x 664 that Safari leaves with its bars showing). Colours and type come from `css/base.css`; the seven symbols always use their own colour and icon. Nothing demonic, satanic, cultic or occult, and no pentagrams; skeletons, ghosts and dragons are fine.
 
+### Meet your Knight
+
+Dave: "how do they know about the head hands and feet dice, should there be a screen before they just jump into the game... very basic single screen, like meet your hero". Once, before the first fight on a phone: the Knight they chose with each die where that part of him is, in the same places the board keeps, and four short lines. It is also the first page of How to play. The tips in the fight teach the rest, one at a time.
+
 ### Where it lives, and who is watching
 
 Since 27 December 2026 this is the game at the main address, https://davepartin.github.io/questdice/. Dave: "I don't need the old game... This is the game we're gonna move forward with." `tools/stamp.mjs` writes that page from `survivor/index.html`; the `/survivor/` link still opens the same game with the same saves, for friends who already have it. Pictures are found from the scripts' own place (`ui.js`, `upgrade.js`), never from the page's.
