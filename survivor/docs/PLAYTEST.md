@@ -375,6 +375,24 @@ In the game now, with the gentler climb measured further down. The Ember Queen l
 
 Winners take about 55 turns, five of them against the Queen, and make about 850 to 1,300 gold (middle about 1,050). A few who fell made about 1,000, which is why a win ranks first whatever the gold. Finishing at round 35 instead was won 9% of the time in an earlier trial. The computer player does not go after gold; a person who does will make more.
 
+## Magic you build up
+
+Dave: "what if magic started at 0 and then you built it up. And then you got cards to use it", with 3 health for 2 magic, a heart turn at 4, and "a starter magic power that costs something worth using and standard". In the friends' first runs magic sat full at the end of 64 turns in 100 in rounds 1 to 9: they had plenty and nothing to spend it on.
+
+Measured in a copy first, 300 ordinary runs each and 240 hasty ones, right to about 0.3 of a round:
+
+| Rule | Ordinary | Hasty, gone by round 9 | Magic full in rounds 1 to 9 |
+|---|---|---|---|
+| Before: start with 8, heart turn 2, no power | round 23.7, 17% win | 14% | 39% |
+| Start with 0, heart turn 4, still no power | round 22.7, 12% win | | 30% |
+| The same, but only 2 magic a turn, with Power Strike | round 21.1, 5% win | | 13% |
+| Nothing comes back at all, no power (90 runs) | round 16.0, 1% win | | 10% |
+| **Start with 0, 3 a turn, heart turn 4, Power Strike 4 for 10** | **round 23.8, 17% win** | **2%** | **21%** |
+
+So the climb is as hard as it was for someone who plays well, magic is spent instead of sitting there, and far fewer newer players fall at the wall in rounds 6 to 9. A careful player may win a little more (80% of 45 runs, it was 71%). The 3 magic that comes every turn has to stay: without it the game is eight rounds harder.
+
+Every other power still earns its place beside Power Strike (90 runs each, that one and Power Strike only, right to about 0.6): Judgment 26.3, Rally Cry 26.2, Find the Gap 25.7, Press the Attack 25.3, Showboat 25.3, Cleave 25.0, Shield Up 24.4, Counterstrike 24.1, Field Dressing 23.8, Second Wind 22.7, and Power Strike alone 20.4. With every power but Judgment in the game an ordinary Knight gets as far as with it (24.3 both ways).
+
 ## No power you must have
 
 Dave, on Judgment and Second Wind: "Those were essential for both of us. We need to make sure the magic powers are somewhat balanced. Not like you have to have this one or you die 6 rounds sooner." He was right. The two longest real runs both had Judgment, and in the real runs each use did about 45 damage, against 15 for Cleave, 8 for Find the Gap and 6 for Press the Attack.

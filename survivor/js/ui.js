@@ -1,6 +1,6 @@
 // Small shared pieces for every Survivor screen: making elements, icons, pictures, sheets and sounds. No rules in here.
 import { sfx, music, isMuted, setMuted } from '../../js/audio.js';
-import { SYMS, WEAPONS, POWERS, METALS } from './data.js';
+import { SYMS, WEAPONS, TALENTS, POWERS, METALS, ROLE } from './data.js';
 
 // h('button.btn.main', { onclick, disabled }, 'Fight', icon('atk'))
 export function h(tag, props, ...kids) {
@@ -22,6 +22,7 @@ export const ICON = {
   reroll: 'M12 4a8 8 0 0 1 7.400 5H16v3h8V4h-3v2.700A11 11 0 0 0 1 12h3a8 8 0 0 1 8-8zm8 8a8 8 0 0 1-15.400 3H8v-3H0v8h3v-2.700A11 11 0 0 0 23 12z',
   skull: 'M12 1.500C6.500 1.500 2.500 5.400 2.500 10.500c0 3.300 1.600 5.700 4 7.200V21a1.500 1.500 0 0 0 1.500 1.500h8a1.500 1.500 0 0 0 1.500-1.500v-3.300c2.400-1.500 4-3.900 4-7.200 0-5.100-4-9-9.500-9zM8.300 13.500a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600zm7.400 0a2.300 2.300 0 1 1 0-4.600 2.300 2.300 0 0 1 0 4.600z',
   heart: 'M12 21.500C5 16 1.500 12.200 1.500 8A5.500 5.500 0 0 1 12 5.600 5.500 5.500 0 0 1 22.500 8C22.500 12.200 19 16 12 21.500Z',
+  star: 'M12 .6 15 9 23.4 12 15 15 12 23.4 9 15 .6 12 9 9Z',
   close: 'M5 3 3 5l7 7-7 7 2 2 7-7 7 7 2-2-7-7 7-7-2-2-7 7z',
 };
 export function icon(name, cls = '') { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', `ico${SYMS[name] ? ` s-${name}` : ''}${cls ? ` ${cls}` : ''}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<path fill-rule="evenodd" d="${ICON[name] || ''}"/>`; return s; }
@@ -35,6 +36,16 @@ export const HERO_LOOKS = ['knight-blue', 'knight-crimson', 'knight-green', 'kni
 export const weaponArt = (id, metal = 0) => (id === 'staff' ? `${A}cards/weapons/staff-wide.webp` : `${A}cards/weapons/${WEAPONS[id].art}-${METALS[Math.max(0, metal)].toLowerCase()}-512.webp`); // the staff picture is wide (960 x 420) with its own dark background
 export const powerArt = (id) => `${A}cards/magic/${POWERS[id].art}.webp`;
 export const bgArt = (name) => `${A}bg/${name}.webp`;
+
+// The playmat of the dice grid (Dave): what each of the nine places is, in a picture and a word. You see it before you throw, the dice land on it, and
+// it is the same picture on the screen that explains the grid. d: the die that belongs there, if you have one yet; without one the place is faint.
+const PART = { N: ['head', 'Head'], W: ['left-hand', 'Hand'], E: ['right-hand', 'Hand'], S: ['feet', 'Feet'] };
+const art = (src) => h('img', { src, alt: '', draggable: 'false' }); const short = { tower: 'Tower', axe: 'Axe' };
+export function matEl(slot, d) {
+  const role = ROLE[slot]; const weapon = role === 'weapon' && (d?.weapon || (slot === 'NW' ? 'sword' : 'shield'));
+  const [pic, word] = weapon ? [art(weaponArt(weapon, d?.metal ?? 0)), d ? short[weapon] || WEAPONS[weapon].name : 'Weapon'] : role === 'talent' ? [icon(d ? TALENTS[d.talent].sym : 'star'), d ? TALENTS[d.talent].name.replace(' Die', '') : 'Talent'] : role === 'heart' ? [icon('heart'), 'Heart'] : [art(`${A}dice/mat/${PART[slot][0]}.webp`), PART[slot][1]];
+  return h('span', { class: `mat ${role}${d ? '' : ' empty'}` }, pic, h('small', word), role === 'heart' ? h('em', 'boosts') : d && d.size > 4 ? h('i.sz', `d${d.size}`) : null);
+}
 
 // sheet(root, content | (close) => content) -> close(). Slides up; tapping outside closes it.
 // Only a touch that began on the dark part closes a card, not the finger that held a monster to open it

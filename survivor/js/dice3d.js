@@ -23,6 +23,7 @@ import { SYMS } from './data.js';
 
 const PITCH = 1.25; const GROW = { 4: 1.5, 6: 1.44, 8: 1.62, 10: 1.6 }; // metres from die to die; how much bigger a die is drawn than the body that rolls, so each fills its square
 const TILT = 65 * Math.PI / 180; const FOV = 22; // how steeply we look down on the board
+const HAND = 5.2; // where your hand is: this far in front of the middle of the table
 const PACE = 0.85; // how fast a roll plays: 1 is true to life, the original plays at 0.5
 const ROUND = { 4: 0.036, 6: 0.05, 8: 0.037, 10: 0.035 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -168,19 +169,21 @@ export async function boot() {
 
 // ------------------------------------------------------------------ the nine dice of the fight
 export function createTray(canvas, { onLand } = {}) {
-  const { R, scene, cam } = stageFor(canvas); const dice = {}; let place = null; let frame = 0; let last = 0; let roll = null; let dimTo = 0; let dead = false; let rate = 1;
+  const { R, scene, cam } = stageFor(canvas); const dice = {}; let place = null; let frame = 0; let last = 0; let roll = null; let dimTo = 0; let awayTo = 0; let dead = false; let rate = 1;
   const ray = new THREE.Raycaster(); const flat = new THREE.Plane(new THREE.Vector3(0, 1, 0)); const spot = new THREE.Vector3(); const pos = new THREE.Vector3(); const quat = new THREE.Quaternion();
   const wake = () => { if (!frame && !dead) { last ||= performance.now(); frame = requestAnimationFrame(tick); } };
   function home(d) { // where on the table this die must lie for its middle to sit in the middle of its square on the screen
     const [x, y] = place.at[d.slot] || [0, 0]; flat.constant = -seatY(d.b) * d.grow; ray.setFromCamera(new THREE.Vector2(x / place.w * 2 - 1, 1 - y / place.h * 2), cam); ray.ray.intersectPlane(flat, spot); d.x = spot.x; d.z = spot.z;
   }
-  function lie(d) { if (!place) return; home(d); if (d.q) d.mesh.quaternion.copy(d.q); else pose(d.b, d.v || topFace(d.spec), d.turn, d.mesh.quaternion); d.u.uSide.value = d.rest; settle(d, d.x, d.z, seatY(d.b), d.up); } // q: just as it landed
+  function lie(d) { if (!place) return; home(d); if (d.q) d.mesh.quaternion.copy(d.q); else pose(d.b, d.v || topFace(d.spec), d.turn, d.mesh.quaternion); d.u.uSide.value = d.rest; settle(d, d.x, d.z, seatY(d.b), d.up); part(d); } // q: just as it landed
   const UP = new THREE.Vector3(0, 1, 0); const twist = new THREE.Quaternion();
   function fly(d, dt) { // up, once or twice round, and down on the same number; brighter at the top
     const L = d.leap; L.t += dt; const u = Math.min(1, L.t / L.long); const top = Math.sin(Math.PI * u); d.mesh.quaternion.copy(twist.setFromAxisAngle(UP, (u * u * (3 - 2 * u)) * Math.PI * 2 * L.spin)).multiply(L.q);
     settle(d, d.x, d.z, seatY(d.b), L.high * 4 * u * (1 - u)); d.mesh.scale.setScalar(d.grow * (1 + 0.2 * top)); d.u.uDim.value = 0; d.mesh.material.emissiveIntensity = (d.lit ? 0.58 : 0.42) * (1 + 0.8 * top); if (u >= 1) land(d);
   }
   function land(d) { if (!d.leap) return; d.leap = null; d.up = 0; d.mesh.material.emissiveIntensity = d.lit ? 0.58 : 0.42; lie(d); }
+  // Between turns the dice are off the table (d.gone 1), so the mat under them can be read. They shrink up into your hand, and the next throw brings them back
+  function part(d) { if (!d.gone) { d.mesh.visible = d.shade.visible = true; return; } d.mesh.visible = d.shade.visible = d.gone < 1; d.mesh.position.y += d.gone * 0.9; d.mesh.scale.multiplyScalar(1 - d.gone * 0.7); d.shade.material.opacity *= 1 - d.gone; }
   function tick(now) {
     frame = 0; if (dead) return; const dt = Math.min(0.12, Math.max(0, now - last) / 1000); last = now; let more = false;
     if (roll) {
@@ -194,8 +197,8 @@ export function createTray(canvas, { onLand } = {}) {
       if (all) finish(); more = true;
     }
     for (const d of Object.values(dice)) {
-      if (roll?.dice.includes(d)) continue; if (d.leap) { fly(d, dt); more = true; continue; } const goal = d.lifted ? 0.3 : 0; const near = Math.abs(goal - d.up) < 0.004; const dim = d.u.uDim.value; const to = Math.max(dimTo, d.idle ? 0.62 : 0); const calmDim = Math.abs(to - dim) < 0.01;
-      if (near && calmDim && d.up === goal && dim === to) continue; d.up = near ? goal : d.up + (goal - d.up) * Math.min(1, dt * 16); d.u.uDim.value = calmDim ? to : dim + (to - dim) * Math.min(1, dt * 9); if (place) settle(d, d.x, d.z, seatY(d.b), d.up); more = true;
+      if (roll?.dice.includes(d)) continue; if (d.leap) { fly(d, dt); more = true; continue; } const goal = d.lifted ? 0.3 : 0; const going = d.gone !== awayTo; if (going) d.gone = awayTo ? Math.min(1, d.gone + dt * 5.5) : Math.max(0, d.gone - dt * 5.5); const near = Math.abs(goal - d.up) < 0.004; const dim = d.u.uDim.value; const to = Math.max(dimTo, d.idle ? 0.62 : 0); const calmDim = Math.abs(to - dim) < 0.01;
+      if (!going && near && calmDim && d.up === goal && dim === to) continue; d.up = near ? goal : d.up + (goal - d.up) * Math.min(1, dt * 16); d.u.uDim.value = calmDim ? to : dim + (to - dim) * Math.min(1, dt * 9); if (place) { settle(d, d.x, d.z, seatY(d.b), d.up); part(d); } more = true;
     }
     if (place) R.render(scene, cam); if (more) wake(); else last = 0;
   }
@@ -204,17 +207,18 @@ export function createTray(canvas, { onLand } = {}) {
   const seen = () => { if (!document.hidden) wake(); }; document.addEventListener('visibilitychange', seen); // a phone may drop the picture while you are away
   const T = {
     layout(p) { place = p; R.setPixelRatio(Math.min(2.5, window.devicePixelRatio || 1)); R.setSize(p.w, p.h, false); canvas.style.width = `${p.w}px`; canvas.style.height = `${p.h}px`; const u = PITCH / p.pitch; aim(cam, p.w * u, p.h * u); if (!roll) for (const d of Object.values(dice)) lie(d); wake(); },
-    put(slot, spec, v) { const old = dice[slot]; if (old) { scene.remove(old.mesh, old.shade); old.free(); delete dice[slot]; } if (spec) { const d = dice[slot] = Object.assign(dress(spec), { slot, v, turn: (Math.random() - 0.5) * 0.3, up: 0, lifted: false }); d.u.uDim.value = dimTo; scene.add(d.shade, d.mesh); lie(d); } wake(); },
+    put(slot, spec, v) { const old = dice[slot]; if (old) { scene.remove(old.mesh, old.shade); old.free(); delete dice[slot]; } if (spec) { const d = dice[slot] = Object.assign(dress(spec), { slot, v, turn: (Math.random() - 0.5) * 0.3, up: 0, lifted: false, gone: awayTo }); d.u.uDim.value = dimTo; scene.add(d.shade, d.mesh); lie(d); } wake(); },
     show(slot, v) { const d = dice[slot]; if (!d || roll?.dice.includes(d) || !v || d.v === v) return; land(d); d.v = v; d.q = null; lie(d); wake(); },
     lift(slot, on) { const d = dice[slot]; if (d && d.lifted !== on) { d.lifted = on; wake(); } },
     leap(slot, { high = 0.8, spin = 1, ms = 420 } = {}) { const d = dice[slot]; if (!d || !place || roll?.dice.includes(d)) return; land(d); lie(d); d.leap = { t: 0, high, spin, long: ms / 1000, q: d.mesh.quaternion.clone() }; wake(); }, // a die that is part of a straight
     hop(slot) { T.lift(slot, true); setTimeout(() => T.lift(slot, false), 130); },
     light(slot, sym) { const d = dice[slot]; if (!d || (d.lit || null) === (sym || null)) return; d.lit = sym || null; const b = sym ? body({ ...d.spec, lit: sym }) : d.b; const m = d.mesh.material; m.map = m.emissiveMap = b.map; m.emissiveIntensity = sym ? 0.58 : 0.42; wake(); }, // the same shape in other colours
     idle(slot, on) { const d = dice[slot]; if (d && !!d.idle !== on) { d.idle = on; wake(); } }, // it pays nothing as things stand
+    away(on, now = false) { const to = on ? 1 : 0; if (now) for (const d of Object.values(dice)) { d.gone = to; lie(d); } if (awayTo !== to || now) { awayTo = to; wake(); } }, // off the table, or back on it
     dim(on) { const to = on ? 1 : 0; if (dimTo !== to) { dimTo = to; wake(); } },
     roll(to, { toss = false } = {}) {
       if (!place) return Promise.resolve(); if (roll) finish(); const list = Object.keys(to).map((k) => dice[k]).filter(Boolean); if (!list.length) return Promise.resolve(); rate = 1;
-      for (const d of list) { land(d); d.v = to[d.slot]; d.lifted = d.idle = false; home(d); }
+      for (const d of list) { land(d); d.v = to[d.slot]; d.lifted = d.idle = false; home(d); if (d.gone) d.mesh.position.set(d.x * 0.7, 2.6, HAND); d.gone = 0; part(d); } // from your hand, at the front of the table
       const still = Object.values(dice).filter((d) => !list.includes(d)).map((d) => ({ x: d.x, y: d.b.inR, z: d.z, r: (d.b.poly.inR + d.b.poly.outR) * 0.47 }));
       const plans = planRoll(list.map((d) => ({ slot: d.slot, die: d.b, start: { pos: new THREE.Vector3(d.x, d.mesh.position.y / d.grow, d.z), quat: d.mesh.quaternion.clone() }, sock: new THREE.Vector3(d.x, 0, d.z), label: d.v, away: [0, -1] })), still, { seed: Math.floor(Math.random() * 1e9), mode: toss ? 'toss' : 'throw', maxAttempts: 16 });
       for (const d of list) { d.plan = plans[d.slot]; d.hits = [...d.plan.events]; }

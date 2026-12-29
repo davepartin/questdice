@@ -34,7 +34,7 @@ export function count(t, b) {
 }
 
 // How good locking in with these totals would be (the same sums as the rules, without copying the run). Returns { v, target }.
-export function judge(s, T, magicWorth = 0.8) {
+export function judge(s, T, magicWorth = 1) {
   const live = s.foes.filter((f) => f.hp > 0); const guards = live.filter((f) => f.traits.taunt); const pool = guards.length ? guards : live; let best = { v: -1e9, target: s.target };
   const need = s.maxHp - s.hp; const danger = s.hp < s.maxHp * 0.5 ? 1.5 : 1.1;
   for (const tgt of pool) {

@@ -11,8 +11,8 @@ const set = (s, board) => { s.board = board; s.phase = 'shape'; };
 // A Knight a little further on: a plain sword, a plain shield, and both of the powers everyone gets
 const armed = (seed) => { const s = E.newRun({ seed }); s.dice.NW = { size: 4, weapon: 'sword', metal: -1 }; s.dice.NE = { size: 4, weapon: 'shield', metal: -1 }; s.basics = Object.keys(D.BASICS); return s; };
 const deal = (s, deck, key) => { s.phase = 'card'; s.picks = [{ from: 1 }]; const c = E.cardPool(s, deck).find((x) => x.key === key); assert.ok(c, `there is a ${key}`); s.offer = { deck, cards: [c] }; return c; };
-test('everyone starts with nothing but four white dice that are all the same and a d6 heart, and bare hands punch', () => {
-  const s = E.newRun({ seed: 1 }); assert.deepEqual(s.dice, { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } }); assert.deepEqual([s.powers, s.basics], [[], []]);
+test('everyone starts with four white dice that are all the same, a d6 heart, Power Strike and healing, and bare hands punch', () => {
+  const s = E.newRun({ seed: 1 }); assert.deepEqual(s.dice, { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } }); assert.deepEqual([s.powers, s.basics], [[{ id: 'strike', lv: 0 }], ['mend']]);
   set(s, { W: 3, E: 2, N: 2, C: 4, S: 2 }); let T = E.tally(s); assert.deepEqual([T.atk, T.block, T.pierce, T.magic], [3 + 2, 0, 2 + 2 + 2, 3], 'both hands hit, and pay their symbols as well');
   set(s, { W: 3, E: 2, N: 2, C: 6, S: 1 }); T = E.tally(s); assert.equal(T.atk, 5, 'a 6 is for attack dice: it does nothing for a bare hand'); set(s, { W: 3, E: 2, N: 2, C: 5, S: 1 }); T = E.tally(s); assert.deepEqual([T.atk, T.block], [5, 0], 'a 5 has nothing blue to help yet');
   set(s, { W: 3, E: 2, N: 4, C: 3, S: 1 }); T = E.tally(s); assert.deepEqual(T.from.filter((x) => x.why === 'heart').map((x) => [x.slot, x.sym, x.n]), [['W', 'magic', D.HEART[1].white]], 'the board lights up exactly the dice the heart helps');
@@ -26,10 +26,15 @@ test('the first one waits for you: a dummy with no clock, then a sword or a shie
   }
   assert.ok(!Object.keys(D.MONSTERS).some((k) => D.MONSTERS[k].solo && k !== D.RUN.first && k !== D.RUN.boss)); for (let seed = 1; seed < 40; seed++) { const s = E.newRun({ seed }); for (let r = 2; r < 9; r++) { assert.notEqual(s.next, D.RUN.first, 'the dummy never comes back'); s.foes = [{ ...s.foes[0], hp: 1, traits: {} }]; s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; E.lockIn(s); } }
 });
-test('turning the heart opens first and healing next, one at a time, and each says so once', () => {
-  const s = E.newRun({ seed: 6 }); s.maxHp = s.hp = 9999; s.magic = 9; set(s, { W: 1, E: 1, N: 1, C: 2, S: 1 }); assert.equal(E.turnHeart(s, 1), false); assert.match(E.basicInfo(s, 'heart').why, /round 2/); s.hp = 20; assert.equal(E.mend(s), 0); s.hp = 9999; const seen = [];
+test('magic starts at nothing and is built up: what you roll, and three more every turn after the first', () => {
+  const s = E.newRun({ seed: 3 }); assert.equal(s.magic, 0); assert.equal(E.springOf(s), 3); s.foes[0].hp = 999; set(s, { W: 3, E: 1, N: 1, C: 2, S: 1 }); E.lockIn(s); assert.equal(s.magic, 3 + 3); assert.equal(D.HERO.magic, 0);
+  const g = E.newRun({ seed: 3 }); for (const [k, want] of [['strike', false], ['press', true]]) { g.powers = []; assert.equal(E.cardPool(g, 'power').some((c) => c.id === k), want, 'you begin with Power Strike, so no card brings it'); } g.powers = [{ id: 'strike', lv: 0 }]; assert.ok(E.cardPool(g, 'power').some((c) => c.key === 'level:strike'), 'but cards make it stronger');
+  assert.equal(D.POWERS.strike.cost[0], D.BASICS.heart.cost, 'one or the other'); g.magic = 4; g.phase = 'roll'; E.roll(g); const was = E.tally(g).atk; assert.ok(E.usePower(g, 'strike')); assert.deepEqual([g.magic, E.tally(g).atk], [0, was + 10]); assert.equal(E.usePower(g, 'strike'), false);
+});
+test('healing is there from the start and turning the heart opens next, and it says so once', () => {
+  const s = E.newRun({ seed: 6 }); s.maxHp = s.hp = 9999; s.magic = 9; set(s, { W: 1, E: 1, N: 1, C: 2, S: 1 }); assert.equal(E.turnHeart(s, 1), false); assert.match(E.basicInfo(s, 'heart').why, /round 2/); s.hp = 20; assert.equal(E.mend(s), 3); s.hp = 9999; const seen = [];
   for (let i = 0; i < 40 && s.round < 6; i++) { s.phase = 'roll'; s.picks = []; for (const f of s.foes) { f.hp = 1; f.traits = {}; } E.roll(s); s.mods.all = 999; for (const e of E.lockIn(s)) if (e.t === 'open') seen.push([e.id, s.round]); }
-  assert.deepEqual(seen, [['heart', D.RUN.opens.heart], ['mend', D.RUN.opens.mend]]); assert.deepEqual(s.basics, ['heart', 'mend']);
+  assert.deepEqual(seen, [['heart', D.RUN.opens.heart]]); assert.deepEqual(s.basics, ['mend', 'heart']); const old = E.newRun({ seed: 6 }); old.basics = []; assert.deepEqual(E.carryOn(old).basics, ['mend'], 'a run begun when healing opened later has it at once');
 });
 test('a run saved before all this carries on with everything it had', () => {
   const old = armed(5); delete old.basics; delete old.dice.NE; old.round = 9; old.clock = 1; old.phase = 'card'; old.picks = [{ from: 1 }]; old.offer = { deck: 'dice', cards: [{ key: 'swap:sword', kind: 'swap', slot: 'NE', id: 'sword', steps: [{ size: 6 }] }] };
@@ -67,10 +72,10 @@ test('weapons and talents go left or right: an empty place takes a d4, a full on
 test('while a hand is bare, one of the three dice cards is always a weapon', () => {
   for (let seed = 1; seed < 80; seed++) { const s = E.newRun({ seed }); s.dice.NW = { size: 4, weapon: 'sword', metal: -1 }; s.phase = 'deck'; s.round = 3; s.picks = [{ from: 1 }]; assert.ok(E.chooseDeck(s, 'dice').cards.some((c) => c.kind === 'weapon')); }
 });
-test('ten powers, each with five levels, named by number, each one better than the last; three in hand at most', () => {
+test('ten powers from cards and one to begin with, each with five levels, named by number, each one better than the last; three in hand at most', () => {
   const worth = { magic: 1.6, all: 2.2 }; for (const [id, P] of Object.entries(D.POWERS)) { assert.deepEqual([P.cost.length, P.pay.length], [5, 5], id); for (let lv = 1; lv < 5; lv++) { const v = (l) => Object.entries(P.pay[l]).reduce((a, [k, n]) => a + n * (worth[k] || 1), 0) - P.cost[l]; assert.ok(P.cost[lv] <= P.cost[lv - 1] && v(lv) > v(lv - 1), `${id} ${lv + 1} beats ${id} ${lv}`); } }
-  assert.equal(Object.keys(D.POWERS).length, 10); assert.deepEqual([0, 4].map((lv) => D.powerName('cleave', lv)), ['Cleave 1', 'Cleave 5']);
-  const s = armed(4); s.gold = 900; const ids = Object.keys(D.POWERS).slice(0, D.POWER_MAX); assert.equal(D.POWER_MAX, 3); for (const id of ids) { const c = deal(s, 'power', `learn:${id}`); assert.ok(!c.swap, 'there is room'); assert.ok(E.takeCard(s, 0, 0, null)); } assert.deepEqual(E.cardPool(s, 'power').filter((c) => !c.swap).map((c) => c.key).sort(), ids.map((id) => `level:${id}`).sort());
+  assert.equal(Object.keys(D.POWERS).length, 11); assert.deepEqual(Object.keys(D.POWERS).filter((k) => D.POWERS[k].starter), D.HERO.powers); assert.deepEqual([0, 4].map((lv) => D.powerName('cleave', lv)), ['Cleave 1', 'Cleave 5']);
+  const s = armed(4); s.gold = 900; s.powers = []; const ids = Object.keys(D.POWERS).filter((k) => !D.POWERS[k].starter).slice(0, D.POWER_MAX); assert.equal(D.POWER_MAX, 3); for (const id of ids) { const c = deal(s, 'power', `learn:${id}`); assert.ok(!c.swap, 'there is room'); assert.ok(E.takeCard(s, 0, 0, null)); } assert.deepEqual(E.cardPool(s, 'power').filter((c) => !c.swap).map((c) => c.key).sort(), ids.map((id) => `level:${id}`).sort());
   deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 1, null)); assert.equal(E.powerInfo(s, ids[0]).name, D.powerName(ids[0], 2)); deal(s, 'power', `level:${ids[0]}`); assert.ok(E.takeCard(s, 0, 1, null)); assert.equal(E.powerInfo(s, ids[0]).name, D.powerName(ids[0], 4)); assert.equal(E.cardPool(s, 'power').some((c) => c.id === ids[0]), false, 'level 5 is the last');
 });
 test('with three powers in hand a new one takes the place of the one you say, at its level, and gold raises it from there', () => {

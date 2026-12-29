@@ -22,7 +22,7 @@ export function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floo
     turn: 1, round: 0, clock: null, hp: HERO.hp, maxHp: HERO.hp, magic: HERO.magic, maxMagic: HERO.maxMagic, magicBase: HERO.maxMagic, gold: HERO.gold, score: 0, finish: RUN.finish, won: false,
     // the dice on your body; a slot that is not here is still empty. basics: which of the two powers everyone gets have opened
     dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } },
-    heart: 1, powers: [], basics: [], boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
+    heart: 1, powers: HERO.powers.map((id) => ({ id, lv: 0 })), basics: Object.keys(BASICS).filter((k) => RUN.opens[k] <= 1), boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
     board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
     foes: [], uid: 0, decks: [[], [], [], []], next: null, picks: [], offer: null, killer: null,
     stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0 }, taken: [],
@@ -34,6 +34,7 @@ export function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floo
 // A run saved under earlier rules of this version carries on. It started with everything in hand; cards dealt in an old shape are dealt again.
 export function carryOn(s) {
   if (!s.basics) { s.basics = Object.keys(BASICS); s.dice.NE ||= { size: 4, weapon: 'shield', metal: BASIC }; if (s.phase === 'card') { s.phase = 'deck'; s.offer = null; } }
+  for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) s.basics.push(k); // one that opens sooner than it did when this run began
   if (!s.finish) { // begun when a run had no end and was scored in points: it ends in the same round as everyone's, and its score is the gold it has made
     s.score = goldMade(s); s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
   }
@@ -83,7 +84,7 @@ function startTurn(s) {
   s.board = null; s.used = []; s.mods = {}; s.freeLeft = ROLLS.free + s.quick; s.paidLeft = ROLLS.paid;
   for (const f of s.foes) f.roll = die(s, f.die);
   const webs = s.foes.filter((f) => f.traits.web).length; const slots = shuffle(s, slotsOn(s)); s.webbed = webs ? slots.slice(0, webs) : null;
-  s.magic = Math.min(s.maxMagic, s.magic + springOf(s));
+  if (s.turn > 1) s.magic = Math.min(s.maxMagic, s.magic + springOf(s));
   pickTarget(s);
 }
 
@@ -267,7 +268,7 @@ export function cardPool(s, deck) {
   if (deck === 'power') for (const id of Object.keys(POWERS)) {
     const p = s.powers.find((x) => x.id === id); const full = s.powers.length >= POWER_MAX;
     if (p) { const more = POWERS[id].cost.map((_, lv) => ({ lv })).slice(p.lv + 1, p.lv + 4); if (more.length) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: more }); }
-    else out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
+    else if (!POWERS[id].starter) out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
   }
   if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
   return out;

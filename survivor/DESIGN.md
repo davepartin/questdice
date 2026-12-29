@@ -29,7 +29,7 @@ A run saved before any of this carries on: it gets the same last round, and its 
 
 ## The dice rule
 
-**Every die is a normal die, 1 up to its size, and everyone starts with nothing.** Four white dice (d4) for your head, hands and feet, and the heart (d6). No weapon, no talent, no power. Bare hands punch: a hand with no weapon above it is Attack.
+**The nine places are the dice grid** (Dave's name for it; use it everywhere). **Every die is a normal die, 1 up to its size, and everyone starts with almost nothing.** Four white dice (d4) for your head, hands and feet, and the heart (d6) in the center. No weapon, no talent, and one plain power, Power Strike. Bare hands punch: a hand with no weapon above it is Attack.
 
 **A weapon's sides are red (Attack) or blue (Shields).** A weapon for attack always has more red, a shield always has more blue. Every weapon of the same size is worth exactly the same points; only the mix differs, and a growing weapon keeps every side it had.
 
@@ -46,18 +46,19 @@ A run saved before any of this carries on: it gets the same last round, and its 
 
 1. **Round 1** is a Training Dummy. It has no clock, so you can take all the time you like, and it never comes back (`RUN.first`).
 2. **Your first card** is always a weapon: a Sword (d4) or a Shield (d6), on the left or on the right. A shield starts a size bigger because blue is wasted once every hit is stopped, and red never is. Measured, that makes the two worth the same. Until you hold a talent, one of the three dice cards is always a talent. When every dice card would trade away a die you hold, one of them is **Keep my dice**: change nothing, and take 15 gold.
-3. **Turn the Heart opens in round 2 and Heal in round 3** (`RUN.opens`). The first few monsters come young, with less health (`RUN.young`).
+3. **Heal and Power Strike are there from the start, and Turn the Heart opens in round 2** (`RUN.opens`, `HERO.powers`). The first few monsters come young, with less health (`RUN.young`).
 4. **The four corners fill as you choose:** weapons at the top, talents at the bottom, and you say left or right. While a hand is bare, one of every three Dice cards is a weapon. Once a corner is full, a new card there takes its place: it keeps the size and metal and grows a size. Any die can also grow by itself.
 5. **From round 7** (`RUN.specialAt`) there are bonus icons and special weapons.
 
 - **The white dice are the same die in all four places.** A big number with its symbol under it, round and round as the die grows: 1 health, 2 pierce, 3 magic, 4 gold, 5 health, 6 pierce, 7 magic, 8 gold, 9 health, 10 pierce. **Every one pays its number in its symbol, wherever it sits.** Then:
   - **A hand adds its number to the weapon above it, in the colour that weapon rolled.** The whole side of the board turns that colour. With no weapon there, its number is Attack. That is on top of its symbol: a 2 under a sword is 2 Attack and 2 Pierce.
   - Head and feet only pay their symbol, and are what lines up three the same.
-- **Heart:** pays nothing itself. On a **1 to 4 it adds 2 to every die showing that symbol**, hands included. On a **5 it adds 4 to every blue side showing (defense), on a 6 it adds 4 to every red side showing (attack)**. Those are attack dice: weapons and the Battle Die. A bare hand punches, but a 6 does nothing for it and it stays white (Dave). Two swords can both be helped by a 6, and by a 5 only when one rolls blue. Lion Heart adds the same again each time.
+- **Heart:** it **boosts**. That is the word for it (Dave: "It boosts. It does not have power on its own"). It pays nothing itself, and every die it boosts wears a small tag that says by how much. On a **1 to 4 it adds 2 to every die showing that symbol**, hands included. On a **5 it adds 4 to every blue side showing (defense), on a 6 it adds 4 to every red side showing (attack)**. Those are attack dice: weapons and the Battle Die. A bare hand punches, but a 6 does nothing for it and it stays white (Dave). Two swords can both be helped by a 6, and by a 5 only when one rolls blue. Lion Heart adds the same again each time.
 - **Bonus icons** come with the metal: Bronze on the top number, Silver on the top half, Gold on every number (the top one twice).
 
-- **Magic comes back:** 3 every turn, whatever you roll. White 3s and 7s and magic weapons find more. You can save up 20. There is a limit because without one an ordinary run goes on for 72 rounds: magic is health, and a full purse of it would never run out.
-- **Two powers come to everyone early on**, as in the original. They take no card and no place, and each costs 2 magic. **Heal** gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.
+- **Magic starts at nothing and you build it up** (Dave): 3 comes every turn after the first, whatever you roll. White 3s and 7s and magic weapons find more. You can save up 20. There is a limit because without one an ordinary run goes on for 72 rounds: magic is health, and a full purse of it would never run out.
+- **Everyone begins with Power Strike**, a plain blow worth saving for: 4 magic for 10 Attack, once a turn. It sits in the first of the three places, grows with Power cards like the others, and can be traded away. No card brings it back. Turning the heart costs the same 4, so early on it is one or the other.
+- **Two more powers belong to everyone.** They take no card and no place. **Heal** costs 2 and gives 3 health at once, as often as you can pay (not past full, and not when your dice already heal you to full). **Turn the Heart** costs 4 and moves the heart die one up or one down, once a turn, and shows what each way would change before you choose. A web stops rerolls, not this.
 - **Combos:** three the same across is +10 Attack, down is +10 Shields. Five or more numbers in a row, anywhere, is a straight: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60. The label under the board also says what one more would pay, and a tap on it shows the whole ladder. **A straight is the best moment on the board** (`parade` in `js/battle.js`, `js/chime.js`): its dice leap one after another from the lowest up, each a note higher in the scale (eight is the whole octave), joined by a line of gold light, then all leap together with a chord. Each die past five adds sparks, height and size; seven shakes the screen, eight flashes, nine goes round twice. It plays when a throw or a turn of the heart makes a straight that is new or longer, and again quickly as you strike. It never makes you wait: roll, tap or lock in and it stops. Tips wait until it is over.
 
 ## Reading a die
@@ -116,9 +117,13 @@ Plain ES modules, no build step. Everything Survivor owns is in `survivor/`; it 
 
 A dark table by firelight. Big numbers, few words. Dave reads on an iPhone: plain words, 16px or larger for anything you need, 44px or larger for anything you tap, nothing that needs a page scroll during a fight. Check 390 x 844, 430 x 932 and 375 x 667 (and the short 390 x 664 that Safari leaves with its bars showing). Colours and type come from `css/base.css`; the seven symbols always use their own colour and icon. Nothing demonic, satanic, cultic or occult, and no pentagrams; skeletons, ghosts and dragons are fine.
 
-### Meet your Knight
+### The dice grid and its playmat
 
-Dave: "how do they know about the head hands and feet dice, should there be a screen before they just jump into the game... very basic single screen, like meet your hero". Once, before the first fight on a phone: the Knight they chose with each die where that part of him is, in the same places the board keeps, and four short lines. It is also the first page of How to play. The tips in the fight teach the rest, one at a time.
+Dave: "The intro screen needs to be more clearer. And simple of what people are rolling on these 9 dice grid", and "Have a playmat on the roll areas that has the heart and hands and feet and weapons and talent icon and words. Then the dice are thrown on those locations."
+
+- **The playmat** (`matEl` in `ui.js`): a picture and a word for each of the nine places. The heart is in the center in gold and says "boosts". A place you have no die for is faint. A weapon or talent shows itself, and a die that has grown says its size (d6 and up).
+- **Between turns the dice are off the table** (`away` in `dice3d.js`) and the mat can be read. Roll throws them in from the front, onto their places, and then they cover it.
+- **The first screen** shows that same grid, with one line at the top and four short lines under it. Once, before the first fight on a phone, and as the first page of How to play. The tips in the fight teach the rest, one at a time.
 
 ### Where it lives, and who is watching
 

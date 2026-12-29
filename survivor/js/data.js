@@ -57,7 +57,7 @@ export const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns
 export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
 const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
-// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
+// The heart pays nothing itself: it boosts (Dave). Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
 // defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing. A bare hand is not an attack die, so a 6 does nothing for it (Dave). By heart level.
 export const HEART = [null, { white: 2, colour: 4 }, { white: 4, colour: 8 }, { white: 6, colour: 12 }];
 export const heartAdds = (level, v) => HEART[level][v > 4 ? 'colour' : 'white'];
@@ -66,8 +66,8 @@ export const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk
 export const TRIPLE = 10; // three the same: across = Attack, down = Shields
 export const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
-// spring: magic that comes back every turn, whatever you roll
-export const HERO = { hp: 50, magic: 5, maxMagic: 20, spring: 3, gold: 0 };
+// You start with no magic and build it up (Dave). spring: magic that comes back every turn after the first, whatever you roll. powers: what you begin with
+export const HERO = { hp: 50, magic: 0, maxMagic: 20, spring: 3, gold: 0, powers: ['strike'] };
 export const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
 export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
@@ -75,13 +75,15 @@ export const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first t
 // how: what it does for you, in one plain sentence.
 export const POWER_MAX = 3; // how many you can hold. With all three places full a new one takes the place of one of them, at its level
 export const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
-// Two powers every hero gets early on (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
+// Two powers every hero gets (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
 export const BASICS = {
   mend: { name: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
-  heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
+  heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one, and it boosts different dice.', cost: 4 },
 };
 // No power may be one you must have. Held alone, each takes the computer Knight about as far as any other (tools/powers.mjs measures it; docs/PLAYTEST.md has the figures).
+// starter: every Knight begins with it (HERO.powers), so no card brings it. It grows and can be traded like the others. Its price is the same as turning the heart: one or the other
 export const POWERS = {
+  strike: { name: 'Power Strike', how: 'One mighty blow on your target. Save up for it.', cost: [4, 4, 4, 4, 4], pay: [{ atk: 10 }, { atk: 15 }, { atk: 21 }, { atk: 28 }, { atk: 36 }], art: 'knight-strike', starter: true },
   cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 4 }, { atk: 9, splash: 6 }, { atk: 12, splash: 9 }, { atk: 16, splash: 12 }], art: 'knight-cleave' },
   press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 7 }, { atk: 11 }, { atk: 15 }, { atk: 20 }, { atk: 26 }], art: 'ranger-quickdraw' },
   shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 8 }, { block: 12 }, { block: 16 }, { block: 21 }, { block: 28 }], art: 'dwarf-brace' },
@@ -103,7 +105,7 @@ export const BOONS = {
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
   purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
-  heart: { name: 'Lion Heart', how: 'Your heart adds more to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
+  heart: { name: 'Lion Heart', how: 'Your heart gives a bigger boost to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
@@ -117,7 +119,7 @@ export const RUN = {
   first: 'training-dummy',    // you learn to punch on this one. Nothing else comes until it falls
   gentle: ['goblin', 'wolf', 'puffball'], // the second monster is one of these
   young: { 2: 0.55, 3: 0.7, 4: 0.85 }, // the share of its health a monster has when it comes this early
-  opens: { heart: 2, mend: 3 }, // the round each of the two powers everyone gets turns up
+  opens: { mend: 1, heart: 2 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
   angry: 1,          // how much harder everyone hits each time that happens. It lasts

@@ -11,9 +11,9 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   roll                         throw all your dice
   reroll NW,W                  throw up to three dice again: 2 times free, then up to 3 times for 1 magic a die
   target 3                     aim at monster #3
-  power cleave                 use a power you have
-  heal                         2 magic for 3 health (opens early on)
-  heart up | heart down        2 magic: move the heart die one up or down, once a turn (opens early on)
+  power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 10 Attack
+  heal                         2 magic for 3 health, as often as you can pay
+  heart up | heart down        4 magic: move the heart die one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards
   take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
@@ -22,12 +22,13 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   note <words>                 write down a thought (kept in run1.json.notes)
 
 THE RULES
-The board is 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
+You throw your dice onto the dice grid, 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
 You start with four white dice (N, W, E, S) and the heart. Cards fill the empty places.
 - White dice pay their number: 1 and 5 heal, 2 and 6 pierce armor, 3 and 7 magic, 4 and 8 gold.
 - A hand also adds its number to the weapon above it, or punches if there is none.
 - Weapon sides are red (Attack) or blue (Shields).
-- The heart lights up every die showing its symbol, and each pays more. On a 5 it helps blue sides, on a 6 red sides.
+- The heart is in the center. It boosts: it has no power of its own, but every die showing its symbol pays more. A 5 boosts blue sides, a 6 red sides.
+- You start with no magic and build it up: 3 comes every turn, and more from your dice. You can save 20.
 - Three the same across is +10 Attack, three down is +10 Shields.
 - Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
 - Damage left over when your target falls is lost. That is on purpose: who to hit is the choice.

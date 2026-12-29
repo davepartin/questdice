@@ -12,9 +12,9 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   roll                         throw all your dice
   reroll NW,W                  throw up to three dice again: 2 times free, then up to 3 times for 1 magic a die
   target 3                     aim at monster #3
-  power cleave                 use a power you have
-  heal                         2 magic for 3 health (opens early on)
-  heart up | heart down        2 magic: move the heart die one up or down, once a turn (opens early on)
+  power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 10 Attack
+  heal                         2 magic for 3 health, as often as you can pay
+  heart up | heart down        4 magic: move the heart die one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards
   take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
@@ -23,12 +23,13 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   note <words>                 write down a thought (kept in run1.json.notes)
 
 THE RULES
-The board is 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
+You throw your dice onto the dice grid, 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
 You start with four white dice (N, W, E, S) and the heart. Cards fill the empty places.
 - White dice pay their number: 1 and 5 heal, 2 and 6 pierce armor, 3 and 7 magic, 4 and 8 gold.
 - A hand also adds its number to the weapon above it, or punches if there is none.
 - Weapon sides are red (Attack) or blue (Shields).
-- The heart lights up every die showing its symbol, and each pays more. On a 5 it helps blue sides, on a 6 red sides.
+- The heart is in the center. It boosts: it has no power of its own, but every die showing its symbol pays more. A 5 boosts blue sides, a 6 red sides.
+- You start with no magic and build it up: 3 comes every turn, and more from your dice. You can save 20.
 - Three the same across is +10 Attack, three down is +10 Shields.
 - Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
 - Damage left over when your target falls is lost. That is on purpose: who to hit is the choice.
@@ -132,7 +133,7 @@ const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includ
 const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
 const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
 const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
-// The heart pays nothing itself. Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
+// The heart pays nothing itself: it boosts (Dave). Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
 // defense and adds `colour` to every blue side showing; its 6 is attack and adds it to every red side showing. A bare hand is not an attack die, so a 6 does nothing for it (Dave). By heart level.
 const HEART = [null, { white: 2, colour: 4 }, { white: 4, colour: 8 }, { white: 6, colour: 12 }];
 const heartAdds = (level, v) => HEART[level][v > 4 ? 'colour' : 'white'];
@@ -141,8 +142,8 @@ const HEART_SYM = [null, 'heal', 'pierce', 'magic', 'gold', 'block', 'atk'];
 const TRIPLE = 10; // three the same: across = Attack, down = Shields
 const STRAIGHT = { 5: 8, 6: 15, 7: 25, 8: 40, 9: 60 }; // that many numbers in a row, anywhere: Attack
 
-// spring: magic that comes back every turn, whatever you roll
-const HERO = { hp: 50, magic: 5, maxMagic: 20, spring: 3, gold: 0 };
+// You start with no magic and build it up (Dave). spring: magic that comes back every turn after the first, whatever you roll. powers: what you begin with
+const HERO = { hp: 50, magic: 0, maxMagic: 20, spring: 3, gold: 0, powers: ['strike'] };
 const FIRST = ['sword', 'shield']; // the first card anyone takes is one of these, on the left or on the right
 const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, at most three dice each time (Dave: you have to be smart about which); a paid one costs 1 magic a die
 
@@ -150,13 +151,15 @@ const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, a
 // how: what it does for you, in one plain sentence.
 const POWER_MAX = 3; // how many you can hold. With all three places full a new one takes the place of one of them, at its level
 const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
-// Two powers every hero gets early on (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
+// Two powers every hero gets (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
 const BASICS = {
   mend: { name: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
-  heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
+  heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one, and it boosts different dice.', cost: 4 },
 };
 // No power may be one you must have. Held alone, each takes the computer Knight about as far as any other (tools/powers.mjs measures it; docs/PLAYTEST.md has the figures).
+// starter: every Knight begins with it (HERO.powers), so no card brings it. It grows and can be traded like the others. Its price is the same as turning the heart: one or the other
 const POWERS = {
+  strike: { name: 'Power Strike', how: 'One mighty blow on your target. Save up for it.', cost: [4, 4, 4, 4, 4], pay: [{ atk: 10 }, { atk: 15 }, { atk: 21 }, { atk: 28 }, { atk: 36 }], art: 'knight-strike', starter: true },
   cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 4 }, { atk: 9, splash: 6 }, { atk: 12, splash: 9 }, { atk: 16, splash: 12 }], art: 'knight-cleave' },
   press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 7 }, { atk: 11 }, { atk: 15 }, { atk: 20 }, { atk: 26 }], art: 'ranger-quickdraw' },
   shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 8 }, { block: 12 }, { block: 16 }, { block: 21 }, { block: 28 }], art: 'dwarf-brace' },
@@ -178,7 +181,7 @@ const BOONS = {
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
   purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
-  heart: { name: 'Lion Heart', how: 'Your heart adds more to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
+  heart: { name: 'Lion Heart', how: 'Your heart gives a bigger boost to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
@@ -192,7 +195,7 @@ const RUN = {
   first: 'training-dummy',    // you learn to punch on this one. Nothing else comes until it falls
   gentle: ['goblin', 'wolf', 'puffball'], // the second monster is one of these
   young: { 2: 0.55, 3: 0.7, 4: 0.85 }, // the share of its health a monster has when it comes this early
-  opens: { heart: 2, mend: 3 }, // the round each of the two powers everyone gets turns up
+  opens: { mend: 1, heart: 2 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
   angry: 1,          // how much harder everyone hits each time that happens. It lasts
@@ -302,7 +305,7 @@ function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.
     turn: 1, round: 0, clock: null, hp: HERO.hp, maxHp: HERO.hp, magic: HERO.magic, maxMagic: HERO.maxMagic, magicBase: HERO.maxMagic, gold: HERO.gold, score: 0, finish: RUN.finish, won: false,
     // the dice on your body; a slot that is not here is still empty. basics: which of the two powers everyone gets have opened
     dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } },
-    heart: 1, powers: [], basics: [], boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
+    heart: 1, powers: HERO.powers.map((id) => ({ id, lv: 0 })), basics: Object.keys(BASICS).filter((k) => RUN.opens[k] <= 1), boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
     board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
     foes: [], uid: 0, decks: [[], [], [], []], next: null, picks: [], offer: null, killer: null,
     stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0 }, taken: [],
@@ -314,6 +317,7 @@ function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.
 // A run saved under earlier rules of this version carries on. It started with everything in hand; cards dealt in an old shape are dealt again.
 function carryOn(s) {
   if (!s.basics) { s.basics = Object.keys(BASICS); s.dice.NE ||= { size: 4, weapon: 'shield', metal: BASIC }; if (s.phase === 'card') { s.phase = 'deck'; s.offer = null; } }
+  for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) s.basics.push(k); // one that opens sooner than it did when this run began
   if (!s.finish) { // begun when a run had no end and was scored in points: it ends in the same round as everyone's, and its score is the gold it has made
     s.score = goldMade(s); s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
   }
@@ -363,7 +367,7 @@ function startTurn(s) {
   s.board = null; s.used = []; s.mods = {}; s.freeLeft = ROLLS.free + s.quick; s.paidLeft = ROLLS.paid;
   for (const f of s.foes) f.roll = die(s, f.die);
   const webs = s.foes.filter((f) => f.traits.web).length; const slots = shuffle(s, slotsOn(s)); s.webbed = webs ? slots.slice(0, webs) : null;
-  s.magic = Math.min(s.maxMagic, s.magic + springOf(s));
+  if (s.turn > 1) s.magic = Math.min(s.maxMagic, s.magic + springOf(s));
   pickTarget(s);
 }
 
@@ -547,7 +551,7 @@ function cardPool(s, deck) {
   if (deck === 'power') for (const id of Object.keys(POWERS)) {
     const p = s.powers.find((x) => x.id === id); const full = s.powers.length >= POWER_MAX;
     if (p) { const more = POWERS[id].cost.map((_, lv) => ({ lv })).slice(p.lv + 1, p.lv + 4); if (more.length) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: more }); }
-    else out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
+    else if (!POWERS[id].starter) out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
   }
   if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
   return out;
