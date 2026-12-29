@@ -128,6 +128,19 @@ test('clearing the table brings the next monster at once; a full table makes the
   for (const [round, angry] of [[8, false], [12, false], [13, true], [22, true]]) { const q = E.newRun({ seed: 4 }); q.round = round; q.hp = q.maxHp = 9999; while (q.foes.length < 4) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); for (const f of q.foes) { f.hp = f.maxHp = 9999; f.traits = {}; } q.clock = 1; const b0 = q.foes[0].bonus; E.roll(q); const e2 = E.lockIn(q);
   assert.equal(e2.some((e) => e.t === 'angry'), angry); assert.equal(e2.some((e) => e.t === 'full'), !angry); assert.equal(q.foes.length, 4); assert.equal(q.round, round + 1); assert.equal(q.foes[0].bonus, b0 + (angry ? D.RUN.angry : 0)); }
 });
+test('new monsters hit harder act by act, and act three starts as a hill and not a step', () => {
+  const hit = (round) => { const a = Object.entries(D.MONSTERS).filter(([, m]) => m.lv === E.levelOf(round) && !m.solo).map(([id, m]) => (m.die + 1) / 2 + E.hitPlus(id, round)); return a.reduce((x, y) => x + y, 0) / a.length; };
+  for (let r = 9; r <= 19; r++) { const up = hit(r) - hit(r - 1); assert.ok(up >= 0 && up < 2, `round ${r}: ${up}`); } assert.deepEqual(D.RUN.ease, { 14: 3, 15: 2, 16: 1 });
+});
+test('a fall leaves one thing to try next time, out of that very run, and a win leaves none', () => {
+  const over = (keys, more = {}) => { const s = E.newRun({ seed: 9 }); Object.assign(s, { phase: 'over', round: 15, taken: keys.map((key) => ({ round: 3, key, step: 0 })), gold: 0, magic: 0, freeLeft: 0, board: null, killer: { id: 'ogre', name: 'Hill Ogre' } }, more); return E.tipFor(s); };
+  const dice = ['weapon:sword', 'talent:atk', 'grow:N', 'metal:NW', 'grow:E']; const mixed = [...dice, 'boon:edge', 'learn:cleave'];
+  assert.match(over(dice), /Mix in hero and power cards/); assert.match(over([...dice, 'keep']), /Mix in/); assert.match(over([...dice, 'learn:cleave']), /hero cards/); assert.match(over([...dice, 'boon:edge']), /power cards/); assert.match(over(['weapon:sword', 'boon:edge', 'boon:skin', 'boon:heart', 'level:strike', 'learn:rally']), /more dice cards/);
+  assert.match(over(mixed, { gold: 100 }), /You had 100 left/); assert.match(over(mixed, { magic: 4 }), /Use your magic/); assert.match(over(mixed, { freeLeft: 2 }), /You had 2 left/);
+  assert.equal(over(mixed), D.TRAITS.slam.aim); assert.match(over(mixed, { killer: { id: D.RUN.boss } }), /Meet the Queen/); assert.match(over(mixed, { killer: null }), /Finish one/); assert.match(over(['weapon:sword', 'an old card', ...dice]), /slam|big one/i, 'cards it does not know are not counted');
+  const s = E.newRun({ seed: 9 }); while (s.foes.length < 4) s.foes.push({ ...structuredClone(s.foes[0]), uid: 90 + s.foes.length }); assert.match(over(mixed, { foes: s.foes }), /breather/); assert.doesNotMatch(over(mixed, { foes: s.foes, round: 21 }), /breather/);
+  assert.equal(over(dice, { won: true }), ''); assert.equal(over(dice, { phase: 'roll' }), ''); assert.ok(!('tip' in E.endOf(s)));
+});
 test('beat one at a full table and the next is two whole turns away, until round 20', () => {
   const at = (round, up, clock, falls = 1) => { const q = E.newRun({ seed: 4 }); q.round = round; q.hp = q.maxHp = 9999; while (q.foes.length < up) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); q.foes.forEach((f, i) => { f.hp = f.maxHp = i < falls ? 1 : 9999; f.traits = {}; }); q.clock = clock; q.next = 'ogre'; E.roll(q); q.mods.all = 5; return [q, E.lockIn(q)]; };
   for (const round of [8, 15, 19]) for (const clock of [1, 2]) { const [q, ev] = at(round, 4, clock); assert.deepEqual(ev.filter((e) => e.t === 'breather'), [{ t: 'breather', turns: D.RUN.clock }]); assert.deepEqual([q.foes.length, q.clock, q.round], [3, D.RUN.clock, round]); assert.ok(!ev.some((e) => ['arrive', 'angry', 'full'].includes(e.t))); }

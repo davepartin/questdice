@@ -128,6 +128,7 @@ export const RUN = {
   angryFrom: 14,
   breather: 20,      // before this round, beat a monster at a full table and the next one is a whole `clock` away, or the empty place was filled before you had gained any ground
   mild: { 2: 2 },    // monsters of this level hit this much softer than their own number, though never softer than their bare die: act two is where runs used to pile up
+  ease: { 14: 3, 15: 2, 16: 1 }, // and the ones that come in these rounds hit this much softer, so act three starts as a hill and not a step (from about 4 a hit to almost 9 in one round)
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 8, 14, 20], // the round each monster deck opens, and with it an act (ACTS)

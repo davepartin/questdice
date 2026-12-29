@@ -485,3 +485,18 @@ Tried, one at a time, in a copy (50 to 110 strong runs, 60 to 160 average ones, 
 | **A breather until round 20** | **64%** | **19.6** | **36%** (the same 116 seeds without it: 34%) |
 
 Softer hits only made being stuck last longer. What was missing was time: the next monster often stepped into the empty place at once. Stopping at round 20 keeps the ending as hard as it was for strong players.
+
+## 2026-12-29: the step into act three
+
+SurvivorDiceBot's runs 9 and 10 took only dice cards (24 of 24) and fell in rounds 16 and 15. Runs 11 and 12 mixed the decks two dice, one hero, one power, used every free reroll, and fell in rounds 21 and 17. Run 12 had 43 of 50 health and three monsters up in round 14, and a strong computer player still never won from there in 18 tries. A new monster hit for about 4 through all of act two and 8.6 from round 14, with half again the health.
+
+| (224 strong runs and 160 average ones each) | As it was | 3, 2, 1 softer in rounds 14, 15, 16 |
+|---|---|---|
+| Average player falls in rounds 14 to 17 | 42% | 24% |
+| Average player: round | 18.4 | 19.5 |
+| Strong player: wins | 39% | 48% |
+| Hasty player (first idea he sees, 120 runs): round | 17.6 | 19.3 |
+
+The first 80 strong runs said 49% and 46%, no change. The bigger sample says the hill helps strong players a little too. If real people beat the game too often, the Queen is the place to look: a strong player who reaches her loses only one time in twenty.
+
+Tried and left out: thinner monsters in those rounds as well (average 20.5), a rest of 25 health and 10 more max health as acts three and four begin (20.0), both the hill and the rest (21.0). The strong player's wins looked higher with each, on 40 to 80 runs. **None of them made a fall less sudden:** a healthy Knight goes down in two or three turns in every version, because late in a run the table hits for half his health. Worth another look if real players say so. Dice cards only: a strong player reaches 20.9 and never wins; mixed, 25.8 and 43% (28 runs each).

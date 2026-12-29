@@ -20,8 +20,8 @@ test('an ordinary run is about the right length, the start is kind, and monsters
 test('no first weapon is far stronger than the others', async () => {
   const ids = Object.keys(WEAPONS); const all = []; for (const first of ids) all.push(summary(await measure(48, { look: 1, seed: 1900, first })).mean); const seen = JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, +all[i].toFixed(1)])));
   const red = all.filter((_, i) => WEAPONS[ids[i]].job === 'atk'); between(Math.max(...red) - Math.min(...red), 0, 3.5, `the gap in rounds between red first weapons (${seen})`); between(Math.max(...all) - Math.min(...all), 0, 5, `the gap between any two first weapons (${seen})`);
-  // any Knight can find any weapon later on, so one that is far too strong lifts every start together: watch how far they get as well (about 16 in big samples, give or take 3 in 48 games)
-  for (const [i, n] of all.entries()) between(n, 8, 19, `the round a hasty Knight reaches starting with ${ids[i]} (${seen})`);
+  // any Knight can find any weapon later on, so one that is far too strong lifts every start together: watch how far they get as well (about 19 in big samples since act three became a hill, give or take 3 in 48 games)
+  for (const [i, n] of all.entries()) between(n, 8, 22, `the round a hasty Knight reaches starting with ${ids[i]} (${seen})`);
 });
 
 test('the game can be beaten, and a win is a round 30 run with a good deal of gold made', () => {

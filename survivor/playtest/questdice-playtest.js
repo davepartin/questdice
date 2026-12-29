@@ -39,7 +39,7 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - The table holds four. If it is full the next monster waits outside; from round 14 a full table also gets angry, and all of them hit 1 harder from then on.
 - Before round 20, beat a monster at a full table and you get a breather: the next one is two whole turns away.
 - Your dice do most of the work and powers help. They cost enough that you will press one or two a turn, not all three.
-- The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters.
+- The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters. Act three starts gently: new monsters hit a little softer in rounds 14, 15 and 16.
 - Round 30 is the last. The Ember Queen comes and squishes every other monster (they pay nothing), so it is just you and her. When she falls you have beaten the game.
 - Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
 
@@ -207,6 +207,7 @@ const RUN = {
   angryFrom: 14,
   breather: 20,      // before this round, beat a monster at a full table and the next one is a whole `clock` away, or the empty place was filled before you had gained any ground
   mild: { 2: 2 },    // monsters of this level hit this much softer than their own number, though never softer than their bare die: act two is where runs used to pile up
+  ease: { 14: 3, 15: 2, 16: 1 }, // and the ones that come in these rounds hit this much softer, so act three starts as a hill and not a step (from about 4 a hit to almost 9 in one round)
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 8, 14, 20], // the round each monster deck opens, and with it an act (ACTS)
@@ -340,7 +341,7 @@ const goldMade = (s) => (s.finish ? s.score : s.stats?.goldEarned || 0); // also
 // ------------------------------------------------------------------ monsters
 const actName = (round) => (round >= RUN.finish ? 'Finale' : `Act ${levelOf(round)}`); // only a name for the deck the monsters come from: it changes no rule
 const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
-const hitPlus = (id, round) => Math.max(0, MONSTERS[id].hit - (RUN.mild[MONSTERS[id].lv] || 0) + meanerBy(round)); // what a monster that comes in this round adds to its die
+const hitPlus = (id, round) => Math.max(0, MONSTERS[id].hit - (RUN.mild[MONSTERS[id].lv] || 0) - (RUN.ease[round] || 0) + meanerBy(round)); // what a monster that comes in this round adds to its die
 const breathes = (s) => s.round < RUN.breather; // is beating one at a full table still worth a breather?
 const angerNext = (s) => s.round + 1 >= RUN.angryFrom; // does a full table get angry when the next one is due?
 const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
@@ -622,10 +623,28 @@ function takeCard(s, i, step = 0, side = null) {
 }
 
 // ------------------------------------------------------------------ the end
+// One thing to try next time, out of this very run: the first of these that fits. Worked out from the run as it ended; nothing is saved or sent for it.
+const DECK_OF = { weapon: 'dice', grow: 'dice', metal: 'dice', talent: 'dice', learn: 'power', level: 'power', boon: 'hero' };
+function tipFor(s) {
+  if (s.phase !== 'over' || s.won) return '';
+  const kinds = (s.taken || []).map((t) => String(t.key).split(':')[0]).filter((k) => k !== 'keep'); const n = { dice: 0, power: 0, hero: 0 }; for (const k of kinds) if (DECK_OF[k]) n[DECK_OF[k]] += 1;
+  if (kinds.length >= 5 && n.dice + n.power + n.hero === kinds.length) {
+    if (n.dice === kinds.length) return 'Mix in hero and power cards. Every card you took was a dice card.';
+    if (!n.hero) return 'Take some hero cards. They make you stronger every turn, and you had none.';
+    if (!n.power) return 'Take some power cards. They give your magic more to do, and you had none.';
+    if (n.dice * 4 < kinds.length) return 'Take more dice cards. Your dice do most of the work.';
+  }
+  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left, and spending never lowers your score.`;
+  if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. You had some left, and Heal turns every ${BASICS.mend.cost} into ${BASICS.mend.heal} health.`;
+  if (s.freeLeft > 1) return `Use your free rerolls. You had ${s.freeLeft} left on your last turn.`;
+  if (s.foes.length >= RUN.cap && breathes(s)) return 'Beat one when the table is full, and you get a breather.';
+  if (s.killer?.id === RUN.boss) return 'Meet the Queen with full health and full magic, then spend it all on her.';
+  const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can. A beaten monster never hits back.';
+}
 const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, goldMade, actName, levelOf, hitPlus, breathes, angerNext, meanerBy, bossOf, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, goldMade, actName, levelOf, hitPlus, breathes, angerNext, meanerBy, bossOf, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, tipFor, endOf };
 })();
 
 // ==================== playing by hand ====================
@@ -645,7 +664,7 @@ function show() {
   const total = s.foes.reduce((a, f) => a + E.hitOf(s, f), 0);
   say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  gold made ${s.score} (your score)  [${s.phase}]`);
   if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}. Your score is ${s.score} gold made; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
-  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold made ${s.score}`); return; }
+  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold made ${s.score}`); say(`  next time: ${E.tipFor(s)}`); return; }
   foes(); say(!s.next ? `  the last round: just you and her. Beat the Ember Queen and you win   (all hits together ${total})` : `  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
   if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
   if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }

@@ -6,7 +6,7 @@
 //   'over': s.won says which way. The Ember Queen comes in round s.finish, nobody comes after her, and when she falls the run is won.
 //   s.score is the gold made so far: spending never lowers it.
 //   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
-import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, FIRST, WEAPONS, TALENTS, BASIC, WHITE, whiteSym, strengthOf, sideOf, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, MONSTERS, METALS, powerName } from './data.js';
+import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, FIRST, WEAPONS, TALENTS, BASIC, WHITE, whiteSym, strengthOf, sideOf, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, MONSTERS, TRAITS, METALS, powerName } from './data.js';
 
 export const VERSION = 1;
 
@@ -49,7 +49,7 @@ export const goldMade = (s) => (s.finish ? s.score : s.stats?.goldEarned || 0); 
 // ------------------------------------------------------------------ monsters
 export const actName = (round) => (round >= RUN.finish ? 'Finale' : `Act ${levelOf(round)}`); // only a name for the deck the monsters come from: it changes no rule
 export const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
-export const hitPlus = (id, round) => Math.max(0, MONSTERS[id].hit - (RUN.mild[MONSTERS[id].lv] || 0) + meanerBy(round)); // what a monster that comes in this round adds to its die
+export const hitPlus = (id, round) => Math.max(0, MONSTERS[id].hit - (RUN.mild[MONSTERS[id].lv] || 0) - (RUN.ease[round] || 0) + meanerBy(round)); // what a monster that comes in this round adds to its die
 export const breathes = (s) => s.round < RUN.breather; // is beating one at a full table still worth a breather?
 export const angerNext = (s) => s.round + 1 >= RUN.angryFrom; // does a full table get angry when the next one is due?
 export const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
@@ -331,5 +331,23 @@ export function takeCard(s, i, step = 0, side = null) {
 }
 
 // ------------------------------------------------------------------ the end
+// One thing to try next time, out of this very run: the first of these that fits. Worked out from the run as it ended; nothing is saved or sent for it.
+const DECK_OF = { weapon: 'dice', grow: 'dice', metal: 'dice', talent: 'dice', learn: 'power', level: 'power', boon: 'hero' };
+export function tipFor(s) {
+  if (s.phase !== 'over' || s.won) return '';
+  const kinds = (s.taken || []).map((t) => String(t.key).split(':')[0]).filter((k) => k !== 'keep'); const n = { dice: 0, power: 0, hero: 0 }; for (const k of kinds) if (DECK_OF[k]) n[DECK_OF[k]] += 1;
+  if (kinds.length >= 5 && n.dice + n.power + n.hero === kinds.length) {
+    if (n.dice === kinds.length) return 'Mix in hero and power cards. Every card you took was a dice card.';
+    if (!n.hero) return 'Take some hero cards. They make you stronger every turn, and you had none.';
+    if (!n.power) return 'Take some power cards. They give your magic more to do, and you had none.';
+    if (n.dice * 4 < kinds.length) return 'Take more dice cards. Your dice do most of the work.';
+  }
+  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left, and spending never lowers your score.`;
+  if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. You had some left, and Heal turns every ${BASICS.mend.cost} into ${BASICS.mend.heal} health.`;
+  if (s.freeLeft > 1) return `Use your free rerolls. You had ${s.freeLeft} left on your last turn.`;
+  if (s.foes.length >= RUN.cap && breathes(s)) return 'Beat one when the table is full, and you get a breather.';
+  if (s.killer?.id === RUN.boss) return 'Meet the Queen with full health and full magic, then spend it all on her.';
+  const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can. A beaten monster never hits back.';
+}
 export const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 export { SLOT_NAME, ROLE };

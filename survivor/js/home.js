@@ -201,7 +201,7 @@ function openRecords(root) {
 }
 
 // ------------------------------------------------------------------ the ending
-export function mountOver(root, ctx, { slot, end, place }) {
+export function mountOver(root, ctx, { slot, end, place, tip }) {
   const all = loadRecords(); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
   const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? (best.won ? `Your best: won with ${n0(best.made)} gold` : `Your best is round ${best.round}`) : '';
   const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
@@ -209,7 +209,7 @@ export function mountOver(root, ctx, { slot, end, place }) {
     h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt('the-glass-fields'), 'sky')),
     h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'beat the game' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
     h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
-    h('p.ho-fell', end.won ? [h('b', 'The Ember Queen'), ` fell in ${end.turns} turns`] : end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'),
+    h('p.ho-fell', end.won ? [h('b', 'The Ember Queen'), ` fell in ${end.turns} turns`] : end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'), tip && h('p.ho-tip', h('b', 'Next time: '), tip),
     h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.made), 'Gold made', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
     h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
   root.append(el); if (!isMuted()) music.start(end.won ? 'victory' : 'camp'); const cheer = top && setTimeout(() => play('level'), 900);

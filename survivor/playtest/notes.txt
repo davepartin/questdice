@@ -38,7 +38,7 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - The table holds four. If it is full the next monster waits outside; from round 14 a full table also gets angry, and all of them hit 1 harder from then on.
 - Before round 20, beat a monster at a full table and you get a breather: the next one is two whole turns away.
 - Your dice do most of the work and powers help. They cost enough that you will press one or two a turn, not all three.
-- The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters.
+- The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters. Act three starts gently: new monsters hit a little softer in rounds 14, 15 and 16.
 - Round 30 is the last. The Ember Queen comes and squishes every other monster (they pay nothing), so it is just you and her. When she falls you have beaten the game.
 - Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
 
