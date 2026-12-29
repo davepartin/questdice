@@ -10,6 +10,7 @@ import { loadPrefs, savePrefs } from './store.js';
 
 // what each trait looks like when there is only room for a mark
 const MARK = {
+  cup: '<path d="M6 2h12v2h4v4a5 5 0 0 1-4.600 5A6.500 6.500 0 0 1 13.500 16v2.500H17V22H7v-3.500h3.500V16a6.500 6.500 0 0 1-3.900-3A5 5 0 0 1 2 8V4h4zm0 4H4v2a3 3 0 0 0 2 2.800zm12 0v4.800A3 3 0 0 0 20 8V6z"/>',
   thief: '<path d="M8.500 2h7l-2 4.500h-3zM9.500 8h5c3.800 2.300 6.500 5.500 6.500 9 0 3.500-3 5-9 5s-9-1.500-9-5c0-3.500 2.700-6.700 6.500-9z"/>',
   howl: '<path fill-rule="evenodd" d="M3 1.500 8.500 6.500h7L21 1.500l1 10-3.500 4.500-3 5.500L12 23l-3.500-1.500-3-5.500L2 11.500zM6.500 10.500l1 2.700 3.300.6zM17.500 10.500l-1 2.700-3.300.6zM10 18l2 2 2-2z"/>',
   pierce: '<path d="M12 1 7.500 9.500H10V23h4V9.500h2.500z"/>',
@@ -31,6 +32,7 @@ const mark = (id) => { const s = document.createElementNS('http://www.w3.org/200
 const MANY = [null, null, 'Double kill!', 'Triple kill!', 'Quadruple kill!'];
 const TOTALS = ['atk', 'pierce', 'splash', 'block', 'heal', 'magic', 'gold']; // hurt them, keep yourself, get richer
 const PLACES = ['wolfwood-edge', 'burnt-orchard', 'the-drowned-crypt', 'oathbreak-keep', 'the-ember-throne']; // one for each monster deck, and one for the end
+const ACTS = [['Wolfwood Edge', 'Hold on!'], ['The Burnt Orchard', 'Tougher monsters now'], ['The Drowned Crypt', 'Here come the big ones'], ['Oathbreak Keep', 'Here come the giants']]; // what the title says as each act opens
 const placeFor = (round) => PLACES[round > RUN.meaner.late ? 4 : E.levelOf(round) - 1];
 const isFull = (s) => s.foes.length >= RUN.cap && !!s.next && s.next !== RUN.boss; // the Queen always finds room
 const shortName = (name) => name.split(',')[0];
@@ -289,7 +291,7 @@ export function mountBattle(root, ctx) {
     const at = box(el); E.usePower(run, id); ctx.save(); sure = false; play(i.pay.heal ? 'heal' : i.pay.block ? 'shieldHit' : i.pay.gold ? 'coin' : 'magic'); for (const [k, n] of Object.entries(i.pay)) fly(at, box(tot[k]?.el || (k === 'reroll' ? reBtn : stage)), k === 'reroll' ? [`+${n}`, icon('reroll')] : k === 'all' ? `${n} to all` : amount(k, `+${n}`), 'gain', 300); refresh();
   }
   function paintTop() {
-    roundB.replaceChildren(`Round ${V.round}`, h('small', `/${run.finish}`)); scoreB.textContent = `Score ${V.score.toLocaleString('en-US')}`; if (goldB.textContent !== String(V.gold)) { if (goldB.textContent) pop(goldB, 1.3); goldB.textContent = V.gold; }
+    roundB.replaceChildren(`Round ${V.round}`, h('small', `/${run.finish}`)); scoreB.replaceChildren(h('em', E.actName(V.round)), mark('cup'), V.score.toLocaleString('en-US')); scoreB.setAttribute('aria-label', `${E.actName(V.round)}. Score ${V.score}`); if (goldB.textContent !== String(V.gold)) { if (goldB.textContent) pop(goldB, 1.3); goldB.textContent = V.gold; }
     const end = !V.next; const full = isFull(V); const M = MONSTERS[V.next || RUN.boss]; nextBtn.classList.toggle('full', full); nextBtn.classList.toggle('final', M.id === RUN.boss); nextBtn.classList.toggle('soon', V.clock != null && V.clock <= 1); const src = foeArt(M.id); if (nextImg.getAttribute('src') !== src) nextImg.setAttribute('src', src);
     nextWhen.textContent = end ? 'Last one' : V.clock == null ? 'Next' : full ? (V.clock <= 1 ? 'Angry next turn' : `Angry in ${V.clock} turns`) : V.clock <= 1 ? 'Next turn' : `In ${V.clock} turns`; nextWho.textContent = end ? 'Beat her!' : full ? 'The table is full' : shortName(M.name).replace(/^The /, '');
     const where = placeFor(V.round); if (place !== where) { const first = !place; place = where; const img = h('i', { style: { backgroundImage: `url(${bgArt(where)})` } }); if (!first) img.classList.add('in'); bg.append(img); later(first ? 0 : 1300, () => { while (bg.children.length > 1) bg.firstChild.remove(); }); }
@@ -388,12 +390,14 @@ export function mountBattle(root, ctx) {
       else if (e.t === 'angry') { banner('The table is full', `Everyone hits ${e.n} harder!`, 'bad', 1300); play('roar'); for (const f of V.foes) { shake(cards.get(f.uid)?.stand, 9, 420); f.bonus = run.foes.find((x) => x.uid === f.uid)?.bonus ?? f.bonus; } for (const c of cards.values()) c.badge.classList.remove('spent'); V.round = run.round; paintTop(); paintFoes(); await wait(620); }
       else if (e.t === 'arrive' && e.flat) { await landing(e); if (dead) return; }
       else if (e.t === 'arrive') {
-        const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); const tougher = f.lv > E.levelOf(V.round); V.foes = [...V.foes, f]; V.round = run.round; V.next = run.next; V.clock = run.clock; V.score = run.score; syncFoes(V.foes, { stride: e.uid }); cards.get(e.uid).badge.classList.add('spent'); paintTop(); paintFoes(); mood();
-        if (f.lv === 4) { banner(shortName(f.name), 'A boss joins the fight', 'bad', 1500); play('roar'); shake(stage, 9, 420); await wait(520); } else if (tougher) { banner(`Round ${V.round}`, 'Tougher monsters now', 'bad', 1300); play('growl', f.id); await wait(420); } else { play('growl', f.id); await wait(310); }
+        const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); const act = E.levelOf(run.round) > E.levelOf(V.round); V.foes = [...V.foes, f]; V.round = run.round; V.next = run.next; V.clock = run.clock; V.score = run.score; syncFoes(V.foes, { stride: e.uid }); cards.get(e.uid).badge.classList.add('spent'); paintTop(); paintFoes(); mood();
+        if (act) { actTitle(); play('growl', f.id); shake(stage, 5, 320); await wait(f.lv === 4 ? 1500 : 1100); if (dead) return; }
+        if (f.lv === 4) { banner(shortName(f.name), 'A boss joins the fight', 'bad', 1500); play('roar'); shake(stage, 9, 420); await wait(520); } else if (!act) { play('growl', f.id); await wait(310); }
       }
     }
     await gains(); await wait(60);
   }
+  function actTitle() { const [where, what] = ACTS[E.levelOf(run.round) - 1]; banner(E.actName(run.round), [where, h('small', what)], 'act', 2000); }
   // The last round. She drops out of the sky onto whoever is still standing there: a shadow, a thud, and it is only you and her
   async function landing(e) {
     const under = e.flat.map((uid) => cards.get(uid)).filter(Boolean).map((c) => { const b = box(c.img); const g = h('img.bt-flat', { src: c.img.src, alt: '', style: { left: `${b.x - b.w / 2}px`, top: `${b.top}px`, width: `${b.w}px`, height: `${b.h}px` } }); return { g, x: b.x }; });
@@ -428,7 +432,7 @@ export function mountBattle(root, ctx) {
   }
   const ladder = (now) => h('div.bt-ladder', Object.entries(STRAIGHT).map(([k, n]) => h('div', { class: +k === now ? 'on' : '' }, h('span', k), h('b', `+${n}`))));
   function comboSheet() { const now = plan?.T.combos.find((x) => x.kind === 'straight'); open((close) => [h('h2', 'Combos'), h('p.way2', 'Three the same across', amount('atk', `+${TRIPLE}`)), h('p.way2', 'Three the same down', amount('block', `+${TRIPLE}`)), h('p.way2', 'Numbers in a row, anywhere on the board', icon('atk')), ladder(now?.length), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
-  function nextSheet() { if (busy) return; if (!run.next) { const q = E.bossOf(run); if (q) foeSheet(q.uid); return; } const M = MONSTERS[run.next]; const full = isFull(run); const last = M.id === RUN.boss; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round + 1); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${E.healthOf(M.id, run.round + 1)}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : run.clock == null ? 'Comes when this one falls.' : `Comes in ${when}, or at once if you clear the table.`))), last ? h('p.pays', h('b', 'The last round.'), run.foes.length ? ' She squishes whoever is left, and squished monsters pay nothing.' : '', ' Then it is just you and her. Beat her and you win!') : null, full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
+  function nextSheet() { if (busy) return; if (!run.next) { const q = E.bossOf(run); if (q) foeSheet(q.uid); return; } const M = MONSTERS[run.next]; const full = isFull(run); const last = M.id === RUN.boss; const when = plural(run.clock, 'turn'); const mean = E.meanerBy(run.round + 1); open((close) => [h('div.head', h('img', { src: foeArt(M.id), alt: '' }), h('div', h('h2', M.name), h('p.big', h('span.s-heal', icon('heal'), ` ${E.healthOf(M.id, run.round + 1)}`), h('span.s-atk', icon('atk'), ` ${1 + M.hit + mean} to ${M.die + M.hit + mean}`)), h('p.sum', full ? '' : run.clock == null ? 'Comes when this one falls.' : `Comes in ${when}, or at once if you clear the table.`))), last ? h('p.pays', h('b', 'The last round.'), run.foes.length ? ' She squishes whoever is left, and squished monsters pay nothing.' : '', ' Then it is just you and her. Beat her and you win!') : E.levelOf(run.round + 1) > E.levelOf(run.round) ? h('p.pays', h('b', `${E.actName(run.round + 1)} begins.`), ' Tougher monsters from here.') : null, full ? h('p.warn', `The table is full. In ${when}, every monster here will hit ${RUN.angry} harder. Beat one to make room.`) : null, h('ul.traits', traitRows(M.traits)), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   function dieSheet(k) {
     const d = run.dice[k]; if (!d) { toast(`${SLOT_NAME[k]}: empty. Dice cards fill it.`); return; } let text = '';
     const H = HEART[run.heart]; const L = LANES.find((x) => x.hand === k);
@@ -471,7 +475,7 @@ export function mountBattle(root, ctx) {
     const about = (f) => Object.keys(f.traits).find((id) => !seen.includes(`foe-${id}`)); const why = (f) => { const [id, n] = Object.entries(f.traits)[0] || []; return id ? [`${TRAITS[id].text(n)} `, h('em', TRAITS[id].aim)] : 'A plain fighter.'; }; const crowd = [...new Map(run.foes.map((f) => [f.id, f])).values()].slice(0, 3); const fresh = run.foes.find(about); const news = fresh && about(fresh);
     const tip = [
       { id: `run${row?.length}`, when: !!row, at: row?.slots, name: `${row?.length} in a row!`, say: [`Numbers in a row, anywhere on the board, are extra Attack. ${STRAIGHT[row?.length + 1] ? 'The more the better:' : 'It gets no better than this:'}`], more: () => ladder(row.length) },
-      { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Your goal', say: [`Hold out to round ${run.finish} and beat the Ember Queen. Your score is `, h('em', 'all the gold you make,'), ' and spending it never lowers it.'] },
+      { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Your goal', say: [`Hold out to round ${run.finish} and beat the Ember Queen. The number by the cup is your score: `, h('em', 'all the gold you make.'), ' Spending never lowers it.'] },
       { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Put up your fists', say: ['No weapon yet, so your hands punch: ', h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Tap up to ${ROLLS.most} dice to roll them again.`] },
       { id: 'same', when: !!same, at: same?.slots, name: `Three ${same?.of}s!`, say: ['Three the same across is ', amount('atk', TRIPLE), ' more. Three down is ', amount('block', TRIPLE), ' more.'] },
       { id: 'white', when: true, at: WHITE, name: 'Every white die pays', say: ['A 1 is 1 health, a 2 is 2 pierce, a 3 is 3 magic and a 4 is 4 gold. This roll: ', ['heal', 'pierce', 'magic', 'gold'].filter(total).map((sym, i) => [i ? ', ' : '', amount(sym, total(sym))]), '.'] },
@@ -495,6 +499,7 @@ export function mountBattle(root, ctx) {
 
   // ---------------------------------------------------------------- begin, or carry on
   fitScreen(); refresh(); for (const id of [run.next, RUN.boss, ...run.foes.map((f) => MONSTERS[f.id].helper)]) if (id) new Image().src = foeArt(id);
+  if (run.round === 1 && run.turn <= 1 && run.phase === 'roll') later(350, actTitle);
   if (run.phase === 'over' || run.phase === 'deck' || run.phase === 'card') { busy = true; later(0, settle); }
   return { destroy() { dead = true; ro.disconnect(); tray?.destroy(); for (const w of waits) clearTimeout(w.id); for (const id of timers) clearTimeout(id); for (const a of moving) a.cancel(); waits.clear(); timers.clear(); moving.clear(); screen.remove(); } };
 }

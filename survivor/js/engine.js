@@ -46,6 +46,7 @@ const earn = (s, n) => { s.gold += n; s.score += n; s.stats.goldEarned += n; };
 export const goldMade = (s) => (s.finish ? s.score : s.stats?.goldEarned || 0); // also right for a run saved when the score was still points
 
 // ------------------------------------------------------------------ monsters
+export const actName = (round) => (round >= RUN.finish ? 'Finale' : `Act ${levelOf(round)}`); // only a name for the deck the monsters come from: it changes no rule
 export const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
 export const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
 export const bossOf = (s) => s.foes.find((f) => f.last); // the one that ends it, once she is here

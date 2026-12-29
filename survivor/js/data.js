@@ -122,7 +122,7 @@ export const RUN = {
   angry: 1,          // how much harder everyone hits each time that happens. It lasts
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
-  levelAt: [1, 8, 14, 20], // the round each monster deck opens
+  levelAt: [1, 8, 14, 20], // the round each monster deck opens, and with it an act (ACTS)
   meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level

@@ -19,6 +19,10 @@ Dave: "maybe the game should max out at a level and then you beat the game and g
 
 **The score is all the gold you make** (`s.score`). Spending never lowers it, so buying a Better card is never a sad choice. Two things do not count: Showboat's gold, or the best way to a high score would be to press one button every turn, and your own gold won back from a thief. In the records, whoever beat the game stands above whoever did not, then the most gold; everyone else by round, then gold.
 
+Dave on two friends who have both beaten it: "a clean I won and you won, but I won better." A win always beats a loss, however much gold the loser made, and between two wins the gold decides.
+
+**Four acts.** Rounds 1, 8, 14 and 20 open a harder monster deck, and each is called an act, in the place it already had: Wolfwood Edge, The Burnt Orchard, The Drowned Crypt, Oathbreak Keep. Round 30 is the finale. **An act is only a name.** Dave liked the way the monsters build ("I liked the monster intensity that you built so far, I just had an idea how to organize them"), so it changes no rule, and no reward comes with it: extra cards would soften the climb. A title shows as each act opens, the act is by the round number, and records say how far you got.
+
 **The climb after round 20 is gentler.** One boss stands at a time, a second from round 25 (`RUN.kings`); while the table has its share, the next monster is a level 3 one. Dave: "4 characters of 200 plus health made it like 4 bosses came in at once."
 
 A run saved before any of this carries on: it gets the same last round, and its score becomes the gold it has made.

@@ -1,5 +1,5 @@
 // Dave's page: how his playtesters are doing (friends/index.html). Reading the runs takes the password; the rules in firestore.rules check it, not this page.
-import { h, icon } from './ui.js'; import { call, guest, unpack } from './send.js'; import { savePrefs } from './store.js';
+import { h, icon } from './ui.js'; import { actName } from './engine.js'; import { call, guest, unpack } from './send.js'; import { savePrefs } from './store.js';
 import { people, together, howEnded, scoreWord, stateOf, time, turnsOf, turnSaid, cardSaid, cardName } from './tally.js';
 const app = document.getElementById('app'); const put = (...kids) => app.replaceChildren(...h('div', kids).childNodes); const LIGHT = ['uid', 'name', 'v', 'secs', 'round', 'score', 'turn', 'hp', 'max', 'end', 'killer', 'phone', 'own', 'nth', 'started', 'updated', 'best', 'stuck', 'again', 'seed', 'look'];
 let runs = []; let me = ''; const open = new Set();
@@ -36,7 +36,7 @@ function draw() {
 }
 function person(p) {
   const el = h('section.person'); const paint = () => el.replaceChildren(h('button.top', { 'aria-expanded': String(open.has(p.uid)), onclick: () => { if (open.has(p.uid)) open.delete(p.uid); else open.add(p.uid); paint(); } }, h('div', h('b', p.name), h('small', `${some(p.runs.length, 'run')}, ${time(p.secs)}, ${ago(p.last)}`)), h('div.far', h('b', `Round ${p.best}`), h('small', p.runs.length > 1 ? 'their best' : p.phone.split(' ')[0]))),
-    ...(open.has(p.uid) ? p.runs.map((r) => h('button.run', { onclick: () => show(r) }, h('span', h('b', `Round ${r.round}`), h('small', `${howEnded(r)}. ${time(r.secs)}, ${ago(r.updated)}`)), h('em', { class: stateOf(r) }, r.again ? `Again: ${r.again}` : 'See it'))) : []), ...(open.has(p.uid) && p.uid !== me && !p.runs.some((r) => r.own) ? [itsMe(p)] : [])); paint(); return el;
+    ...(open.has(p.uid) ? p.runs.map((r) => h('button.run', { onclick: () => show(r) }, h('span', h('b', `${actName(r.round)}, round ${r.round}`), h('small', `${howEnded(r)}. ${time(r.secs)}, ${ago(r.updated)}`)), h('em', { class: stateOf(r) }, r.again ? `Again: ${r.again}` : 'See it'))) : []), ...(open.has(p.uid) && p.uid !== me && !p.runs.some((r) => r.own) ? [itsMe(p)] : [])); paint(); return el;
 }
 // A playtester may ask for a run to be taken out. It asks once more, because it cannot be undone.
 function takeOut(r, back) {

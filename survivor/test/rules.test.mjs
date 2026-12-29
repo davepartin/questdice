@@ -188,6 +188,10 @@ test('clear the table from round 8 on, and two come', () => {
   for (const [round, come] of [[D.RUN.pair - 2, 1], [D.RUN.pair - 1, 2], [D.RUN.pair + 4, 2]]) { const s = armed(6); s.round = round; line(s, { hp: 1 }); s.phase = 'roll'; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, come, `round ${round}`); assert.equal(s.foes.length, come); assert.equal(s.round, round + come); assert.equal(!!ev.find((e) => e.t === 'clear').two, come === 2); }
 });
 // ------------------------------------------------------------------ beating the game
+test('four acts, one for each monster deck, and the last round is the finale', () => {
+  assert.equal(D.RUN.levelAt.length, 4); assert.deepEqual([1, 7, 8, 13, 14, 19, 20, 29, 30].map(E.actName), ['Act 1', 'Act 1', 'Act 2', 'Act 2', 'Act 3', 'Act 3', 'Act 4', 'Act 4', 'Finale']);
+  for (let r = 1; r < D.RUN.finish; r += 1) assert.equal(E.actName(r), `Act ${E.levelOf(r)}`);
+});
 const at = (round, ...foes) => { const s = armed(6); s.round = round; s.hp = s.maxHp = 500; line(s, ...foes); s.phase = 'roll'; return s; };
 test('the Ember Queen comes in the last round and lands on everyone else: only you and her, and nobody after', () => {
   assert.ok(D.MONSTERS[D.RUN.boss].solo, 'and she is seen nowhere before'); for (const n of [1, 2, 4]) {

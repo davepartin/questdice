@@ -1,7 +1,7 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
 import { BASICS, POWER_MAX, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, TRAITS, whiteSym } from './data.js';
-import { VERSION, endOf, facesOf, goldMade } from './engine.js';
+import { VERSION, actName, endOf, facesOf, goldMade } from './engine.js';
 import { dieEl, faceStrip } from './dice.js'; import { sending, atOnce, answer } from './send.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
 
@@ -40,7 +40,7 @@ function page(root, title, cls, make, onclose) {
 
 // ------------------------------------------------------------------ sharing
 const pageUrl = () => (location.hostname === 'davepartin.github.io' ? new URL('../../', import.meta.url).href : location.origin + location.pathname); // always the short address
-const shareText = (r) => r.won ? `${r.name === NAMELESS ? 'My Knight' : r.name} beat QuestDice Survivor with ${n0(r.made)} gold! Can you make more?` : `${r.name === NAMELESS ? 'My Knight' : r.name} reached round ${r.round} in QuestDice Survivor and made ${n0(r.made)} gold.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
+const shareText = (r) => r.won ? `${r.name === NAMELESS ? 'My Knight' : r.name} beat QuestDice Survivor with ${n0(r.made)} gold! Can you win better?` : `${r.name === NAMELESS ? 'My Knight' : r.name} reached ${actWord(r)} in QuestDice Survivor and made ${n0(r.made)} gold.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* the older way */ }
   const t = h('textarea', { class: 'hm-copy', readonly: true }); t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } t.remove(); return ok;
@@ -113,7 +113,7 @@ export function mountHome(root, ctx) {
       h('div.figure', pic(heroArt(looks(r.look)), 'stand')),
       h('div.who', h('h3', { style: fit(name) }, name), h('strong', `Round ${r.round}`),
         old ? h('small', 'From older rules') : h('div', { class: `hp${hurt ? ' low' : ''}`, 'aria-label': `Health ${r.hp} of ${r.maxHp}` }, h('i', { style: { width: `${Math.max(3, Math.min(100, (r.hp / r.maxHp) * 100))}%` } }), h('b', glyph('heart'), `${r.hp} / ${r.maxHp}`)),
-        !old && h('small', `${n0(goldMade(r))} gold made`)),
+        !old && h('small', `${actName(r.round)}, ${n0(goldMade(r))} gold`)),
       h('button.retire', { 'aria-label': `Retire ${name}`, onclick: tap(ask, 'uiOpen') }, icon('close')),
       old ? h('button.btn.go', 'Retire') : h('button.btn.main.go', { 'aria-label': `Continue ${name}` }, 'Continue'));
   }
@@ -156,7 +156,7 @@ const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].ma
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['Meet your Knight', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `In round ${RUN.finish} the `, h('em', 'Ember Queen'), ' comes and squishes everyone else. Then it is just you and her.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `Four acts, each one tougher. In round ${RUN.finish} the `, h('em', 'Ember Queen'), ' squishes everyone else, and it is just you and her.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'before they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A bare hand punches. A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each one pays ', h('em', 'the number it shows'), ' in the symbol under it.'), faceStrip(demo(SIZES[2]), { slot: 'N' }),
@@ -187,13 +187,14 @@ function openHow(root, then) {
 }
 
 // ------------------------------------------------------------------ records
+const actWord = (r) => (r.round >= RUN.finish ? 'the Ember Queen' : `${actName(r.round)}, round ${r.round},`);
 const fate = (r) => (r.won ? 'Beat the Ember Queen' : r.killer ? `Fell to ${theFoe(r.killer)}` : r.retired ? 'Retired, still standing' : '');
 function openRecords(root) {
   const all = loadRecords();
   page(root, 'Records', 'hm-records', () => [all.length ? h('ol.list', all.map((r, i) => {
     const more = h('div.more'); const name = tidy(r.name);
     const head = h('button', { 'aria-expanded': 'false', onclick: () => { const open = head.getAttribute('aria-expanded') !== 'true'; play('click'); head.setAttribute('aria-expanded', String(open)); more.replaceChildren(...(open ? [h('div.last', board(r.dice, 44), h('div.facts', fact(n0(r.kills), 'Kills'), fact(n0(r.stats?.best), 'Best blow'), fact(n0(r.turns), 'Turns'), fact(n0(r.stats?.upgrades), 'Upgrades'))), shareBtn({ ...r, name })] : [])); if (open) li.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
-      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', `${n0(r.made)} gold`)));
+      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', `${r.won ? '' : `${actName(r.round)}, `}${n0(r.made)} gold`)));
     const li = h('li', { class: i < 3 ? `top t${i + 1}` : '' }, head, more); return li;
   })) : h('div.none', pic(heroArt(looks(loadPrefs().look)), 'stand'), h('h3', 'No records yet'), h('p', 'Your first Knight sets the mark to beat.')), h('p.kept', 'Kept on this phone only. A shared list for friends comes later.')]);
 }
@@ -205,7 +206,7 @@ export function mountOver(root, ctx, { slot, end, place }) {
   const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
   const el = h('div', { class: `screen ho${top ? ' top' : ''}${end.won ? ' won' : ''}` },
     h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt('the-glass-fields'), 'sky')),
-    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'beat the game' : 'held out to'}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
+    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'beat the game' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
     h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
     h('p.ho-fell', end.won ? [h('b', 'The Ember Queen'), ` fell in ${end.turns} turns`] : end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'),
     h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.made), 'Gold made', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
