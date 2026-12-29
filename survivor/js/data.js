@@ -90,7 +90,7 @@ export const POWERS = {
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }, { heal: 14, block: 14 }], art: 'bard-mending' },
   judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }, { all: 32 }], art: 'wizard-meteor' },
   rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }, { reroll: 4 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
+  showboat: { name: 'Showboat', how: 'Gold to spend on your next card. It does not add to your score.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -126,9 +126,12 @@ export const RUN = {
   meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
+  finish: 30,        // the last round. The Ember Queen comes, nobody comes after her, and when she falls you have won (Dave: beat the game, then see who made the most gold)
+  boss: 'vharaxis',  // seen nowhere before then. If the table is full she still comes, and the healthiest of the others runs
+  kings: 1, kingsMore: 5, // bosses standing at once from round 20: one, and one more every this many rounds. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
-export const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15, multi: 50 }; // multi: for every monster past the first that falls in the same turn
+// The score is all the gold you make, whether you spend it or not (engine: earn). Two things do not count: Showboat's gold, and your own gold taken back from a thief.
 
 // Traits: one sentence each, and each one a reason to hit (or leave) that monster.
 // text: what it does. aim: why that matters when you choose who to hit.
@@ -152,7 +155,7 @@ export const TRAITS = {
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
 const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
 export const MONSTERS = Object.fromEntries([
-  { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first
+  { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first (RUN.first)
 
   m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { thief: 6 }),
   m('wolf', 'Dire Wolf', 1, 74, 4, 0, 7, { howl: 2 }),
@@ -188,7 +191,7 @@ export const MONSTERS = Object.fromEntries([
   m('fallenchampion', 'The Fallen Champion', 4, 281, 10, 1, 36, { armour: 8, slam: 1 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 320, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 286, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 310, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  { ...m('vharaxis', 'The Ember Queen', 4, 465, 10, 1, 100, { pierce: 1, rage: 2 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
   m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 310, 10, 2, 36, { howl: 4, rage: 2 }),
   m('lich', 'The Hollow Lich', 4, 331, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));

@@ -24,7 +24,7 @@ test('the first one waits for you: a dummy with no clock, then a sword or a shie
     s.foes[0].hp = 1; E.roll(s); const ev = E.lockIn(s); assert.ok(ev.some((e) => e.t === 'clear')); assert.equal(s.round, 2); assert.equal(typeof s.clock, 'number'); assert.ok(D.RUN.gentle.includes(s.foes[0].id)); assert.ok(s.foes[0].maxHp < D.MONSTERS[s.foes[0].id].hp, 'the first few come young');
     assert.deepEqual(E.decksOpen(s), ['dice']); assert.deepEqual(E.chooseDeck(s, 'dice').cards.map((c) => c.id), D.FIRST); const i = D.FIRST.indexOf(id); assert.equal(E.canTake(s, i, 0, null), false, 'say left or right'); assert.ok(E.takeCard(s, i, 0, side)); assert.deepEqual(s.dice[side], { size: id === 'shield' ? 6 : 4, weapon: id, metal: -1 }, 'a shield starts one size bigger');
   }
-  assert.ok(!Object.keys(D.MONSTERS).some((k) => D.MONSTERS[k].solo && k !== D.RUN.first)); for (let seed = 1; seed < 40; seed++) { const s = E.newRun({ seed }); for (let r = 2; r < 9; r++) { assert.notEqual(s.next, D.RUN.first, 'the dummy never comes back'); s.foes = [{ ...s.foes[0], hp: 1, traits: {} }]; s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; E.lockIn(s); } }
+  assert.ok(!Object.keys(D.MONSTERS).some((k) => D.MONSTERS[k].solo && k !== D.RUN.first && k !== D.RUN.boss)); for (let seed = 1; seed < 40; seed++) { const s = E.newRun({ seed }); for (let r = 2; r < 9; r++) { assert.notEqual(s.next, D.RUN.first, 'the dummy never comes back'); s.foes = [{ ...s.foes[0], hp: 1, traits: {} }]; s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; E.lockIn(s); } }
 });
 test('turning the heart opens first and healing next, one at a time, and each says so once', () => {
   const s = E.newRun({ seed: 6 }); s.maxHp = s.hp = 9999; s.magic = 9; set(s, { W: 1, E: 1, N: 1, C: 2, S: 1 }); assert.equal(E.turnHeart(s, 1), false); assert.match(E.basicInfo(s, 'heart').why, /round 2/); s.hp = 20; assert.equal(E.mend(s), 0); s.hp = 9999; const seen = [];
@@ -165,9 +165,9 @@ test('a heart of 6 helps attack dice only: red weapon sides and the Battle Die, 
 test('a straight names its dice from the lowest number up, for the screen to light in order', () => {
   const s = armed(6); set(s, { NW: 3, W: 1, N: 2, C: 5, E: 4, S: 4, NE: 1 }); const r = E.tally(s).combos.find((c) => c.kind === 'straight'); assert.deepEqual([r.length, r.n, r.slots.map((k) => s.board[k])], [5, D.STRAIGHT[5], [1, 2, 3, 4, 5]]); assert.equal(new Set(r.slots).size, 5);
 });
-test('a double kill fills your magic, scores extra, and shows before you lock in; one kill does not', () => {
+test('a double kill fills your magic, and shows before you lock in; one kill does not', () => {
   const two = (b) => { const s = armed(5); s.magic = 3; const f = s.foes[0]; Object.assign(f, { hp: 5, maxHp: 60, traits: {}, roll: 1, bonus: 0 }); s.foes.push({ ...structuredClone(f), uid: 900, hp: b }); s.target = f.uid; s.dice.SW = { size: 4, talent: 'splash' }; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1, SW: 4 }); return s; };
-  let s = two(4); let p = E.preview(s); assert.equal(p.falls.length, 2); assert.equal(p.magic, s.maxMagic); const was = s.score; let ev = E.lockIn(s); const m = ev.find((e) => e.t === 'multi'); assert.equal(m.count, 2); assert.equal(s.magic, s.maxMagic); assert.equal(s.stats.multis, 1); assert.ok(s.score >= was + D.SCORE.multi);
+  let s = two(4); let p = E.preview(s); assert.equal(p.falls.length, 2); assert.equal(p.magic, s.maxMagic); let ev = E.lockIn(s); const m = ev.find((e) => e.t === 'multi'); assert.equal(m.count, 2); assert.equal(s.magic, s.maxMagic); assert.equal(s.stats.multis, 1);
   assert.ok(ev.findIndex((e) => e.t === 'multi') < ev.findIndex((e) => e.t === 'fall'), 'the cheer comes before the gold'); s = two(40); p = E.preview(s); assert.equal(p.falls.length, 1); assert.ok(p.magic < s.maxMagic); ev = E.lockIn(s); assert.ok(!ev.some((e) => e.t === 'multi'));
 });
 test('a run saved before double kills were counted can still have one', () => { const s = armed(5); delete s.stats.multis; const f = s.foes[0]; Object.assign(f, { hp: 1, traits: {}, roll: 1 }); s.foes.push({ ...structuredClone(f), uid: 901 }); s.target = f.uid; s.mods = {}; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1 }); s.mods = { splash: 5 }; E.lockIn(s); assert.equal(s.stats.multis, 1); });
@@ -186,6 +186,33 @@ test('what a blow did not need is lost: only splash and powers reach the others'
 });
 test('clear the table from round 8 on, and two come', () => {
   for (const [round, come] of [[D.RUN.pair - 2, 1], [D.RUN.pair - 1, 2], [D.RUN.pair + 4, 2]]) { const s = armed(6); s.round = round; line(s, { hp: 1 }); s.phase = 'roll'; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, come, `round ${round}`); assert.equal(s.foes.length, come); assert.equal(s.round, round + come); assert.equal(!!ev.find((e) => e.t === 'clear').two, come === 2); }
+});
+// ------------------------------------------------------------------ beating the game
+const at = (round, ...foes) => { const s = armed(6); s.round = round; s.hp = s.maxHp = 500; line(s, ...foes); s.phase = 'roll'; return s; };
+test('the Ember Queen comes in the last round, whoever is there, and nobody comes after her', () => {
+  assert.ok(D.MONSTERS[D.RUN.boss].solo, 'and she is seen nowhere before'); for (const n of [1, 2, 4]) {
+    const s = at(D.RUN.finish - 1, ...Array.from({ length: n }, (_, i) => ({ hp: 900 + i }))); s.next = D.RUN.boss; s.clock = 1; const big = s.foes.at(-1).uid; E.roll(s); s.mods = {}; const bonus = s.foes[0].bonus; const ev = E.lockIn(s);
+    assert.equal(s.round, D.RUN.finish); assert.equal(E.bossOf(s).id, D.RUN.boss); assert.deepEqual([s.next, s.clock], [null, null]); assert.equal(s.foes.length, Math.min(4, n + 1)); assert.equal(s.foes[0].bonus, bonus, 'nobody gets angry about it');
+    assert.deepEqual(ev.filter((e) => e.t === 'flee').map((e) => e.uid), n === 4 ? [big] : [], 'a full table makes room: the healthiest runs'); for (let i = 0; i < 6; i++) { s.hp = 500; s.foes.forEach((f) => { f.hp = 9999; }); E.roll(s); s.mods = {}; E.lockIn(s); } assert.equal(s.round, D.RUN.finish); assert.equal(s.foes.length, Math.min(4, n + 1));
+  }
+  const s = at(D.RUN.finish - 1, { hp: 1 }); s.next = D.RUN.boss; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, 1); assert.equal(!!ev.find((e) => e.t === 'clear').two, false, 'clear the table before her and she comes alone');
+});
+test('when the Queen falls you have won: nobody hits back, the rest run, and it shows before you lock in', () => {
+  const s = at(D.RUN.finish, { hp: 5 }, { hp: 400 }); s.foes[0].last = true; s.foes[1].bonus = 900; s.next = null; s.clock = null; s.hp = 3; E.roll(s); s.mods = { atk: 50 }; const made = s.score; const p = E.preview(s); assert.deepEqual([p.wins, p.dies, p.taken], [true, false, 0]); const T = E.tally(s); const ev = E.lockIn(s);
+  assert.deepEqual([s.phase, s.won, s.picks.length, ev.at(-1).t], ['over', true, 0, 'won']); assert.ok(!ev.some((e) => e.t === 'foe')); assert.ok(s.hp >= 3); assert.equal(s.score, made + T.gold + ev.find((e) => e.t === 'fall').gold); const end = E.endOf(s); assert.deepEqual([end.won, end.made, end.killer], [true, s.score, null]);
+  const q = at(D.RUN.finish, { hp: 400 }, { hp: 5 }); q.foes[0].last = true; q.next = null; q.clock = null; E.roll(q); q.mods = { all: 50 }; assert.equal(E.preview(q).wins, false); E.lockIn(q); assert.notEqual(q.phase, 'over', 'only she ends it');
+});
+test('the score is the gold you make: spending never lowers it, and Showboat and gold won back do not raise it', () => {
+  const s = at(12, { hp: 900 }); E.roll(s); s.mods = { gold: 38 }; const T = E.tally(s); let gold = s.gold; let made = s.score; E.lockIn(s); assert.equal(s.gold, gold + T.gold); assert.equal(s.score, made + T.gold - 38);
+  const f = s.foes[0]; s.foes = [f, { ...structuredClone(f), uid: 880, hp: 900 }]; Object.assign(f, { hp: 1, carried: 20, traits: {}, bonus: 0 }); s.target = f.uid; s.phase = 'roll'; E.roll(s); s.mods = { atk: 9 }; const G = E.tally(s).gold; gold = s.gold; made = s.score; const fell = E.lockIn(s).find((e) => e.t === 'fall'); assert.equal(fell.gold, f.gold + 20); assert.equal(s.gold, gold + G + fell.gold); assert.equal(s.score, made + G + fell.gold - 20);
+  s.phase = 'deck'; s.picks = [{ from: 1 }]; s.gold = 100; made = s.score; E.chooseDeck(s, 'hero'); const i = s.offer.cards.findIndex((c) => c.steps[1]); if (i >= 0) { assert.ok(E.takeCard(s, i, 1)); assert.equal(s.gold, 70); } assert.equal(s.score, made);
+});
+test('from round 20 the next monster is a boss only when there is room for one more boss', () => {
+  for (const [round, up, boss] of [[20, 0, true], [20, 1, false], [24, 1, false], [25, 1, true], [25, 2, false], [29, 2, false]]) { const s = at(round - 2, ...Array.from({ length: up + 1 }, () => ({ hp: 900 }))); s.foes.forEach((f, i) => { f.lv = i < up ? 4 : 3; f.id = 'x'; }); s.next = 'ogre'; s.clock = 1; E.roll(s); s.mods = {}; E.lockIn(s); assert.equal(s.round, round - 1); assert.equal(D.MONSTERS[s.next].lv === 4, boss, `round ${round} with ${up} standing`); }
+});
+test('a run begun before the game had an end gets one, and its score becomes the gold it made', () => {
+  const old = at(22, { hp: 90 }); for (const k of ['finish', 'won']) delete old[k]; old.score = 4100; old.stats.goldEarned = 512; old.next = D.RUN.boss; old.decks[3] = [D.RUN.boss, 'lich']; const s = E.carryOn(JSON.parse(JSON.stringify(old))); assert.equal(E.goldMade(old), 512); assert.deepEqual([s.finish, s.score, s.won], [D.RUN.finish, 512, false]); assert.ok(s.next && s.next !== D.RUN.boss); assert.ok(!s.decks[3].includes(D.RUN.boss));
+  const late = at(33, { hp: 90 }); delete late.finish; late.next = 'lich'; const l = E.carryOn(late); assert.deepEqual([l.finish, l.next], [34, D.RUN.boss], 'already past it: she comes next');
 });
 test('when every dice card would trade a die away, one of them keeps what you have', () => {
   let seen = 0;

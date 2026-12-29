@@ -34,7 +34,8 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
 - The table holds four; after that they all get angry and hit harder.
-- Points do not matter much. How many rounds you last does.
+- Round 30 is the last. The Ember Queen comes, nobody comes after her, and when she falls you have beaten the game.
+- Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
 
 PART 1: REALLY PLAY (this matters most)
 Play at least two runs to the end, making every choice yourself by reading the board. No loop or bot for this part.
@@ -56,10 +57,9 @@ ALREADY DECIDED OR TRIED (please do not suggest these again)
 Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now. No new monsters or items yet.
 Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
 damage left over carrying on to the next monster (it makes all the monsters one big pile of health).
-Already being thought about: a big boss around round 20 that you can beat to win.
 
 YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
-1. How far each run you played yourself got, and what beat you. If you could not run this file, say so and stop: do not make up a run.
+1. How far each run you played yourself got, what beat you (or if you won), and your gold made. If you could not run this file, say so and stop: do not make up a run.
 2. Your best two or three moments, with the turn or round, and why they felt good.
 3. Where it was dull, confusing, unfair or on autopilot, and in which rounds.
 4. Which choices mattered and which did not.
@@ -163,7 +163,7 @@ const POWERS = {
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }, { heal: 14, block: 14 }], art: 'bard-mending' },
   judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }, { all: 32 }], art: 'wizard-meteor' },
   rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }, { reroll: 4 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'Gold now, to buy a bigger size on your next card.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
+  showboat: { name: 'Showboat', how: 'Gold to spend on your next card. It does not add to your score.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -199,9 +199,12 @@ const RUN = {
   meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
+  finish: 30,        // the last round. The Ember Queen comes, nobody comes after her, and when she falls you have won (Dave: beat the game, then see who made the most gold)
+  boss: 'vharaxis',  // seen nowhere before then. If the table is full she still comes, and the healthiest of the others runs
+  kings: 1, kingsMore: 5, // bosses standing at once from round 20: one, and one more every this many rounds. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
-const SCORE = { round: 50, kill: [20, 40, 80, 200], clear: 25, triple: 10, straight: 15, multi: 50 }; // multi: for every monster past the first that falls in the same turn
+// The score is all the gold you make, whether you spend it or not (engine: earn). Two things do not count: Showboat's gold, and your own gold taken back from a thief.
 
 // Traits: one sentence each, and each one a reason to hit (or leave) that monster.
 // text: what it does. aim: why that matters when you choose who to hit.
@@ -225,7 +228,7 @@ const TRAITS = {
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
 const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv, hp, die, hit, gold, traits, helper });
 const MONSTERS = Object.fromEntries([
-  { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first
+  { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first (RUN.first)
 
   m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { thief: 6 }),
   m('wolf', 'Dire Wolf', 1, 74, 4, 0, 7, { howl: 2 }),
@@ -261,22 +264,24 @@ const MONSTERS = Object.fromEntries([
   m('fallenchampion', 'The Fallen Champion', 4, 281, 10, 1, 36, { armour: 8, slam: 1 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 320, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 286, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  m('vharaxis', 'Vharaxis, the Ember Queen', 4, 310, 10, 1, 40, { pierce: 1, thorns: 3 }),
+  { ...m('vharaxis', 'The Ember Queen', 4, 465, 10, 1, 100, { pierce: 1, rage: 2 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
   m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 310, 10, 2, 36, { howl: 4, rage: 2 }),
   m('lich', 'The Hollow Lich', 4, 331, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));
 
-return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, SCORE, TRAITS, MONSTERS };
+return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, TRAITS, MONSTERS };
 })();
 
 // ==================== the rules: pure functions on one run ====================
 const E = (() => {
-const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, SCORE, TRAITS, MONSTERS } = D;
+const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, TRAITS, MONSTERS } = D;
 // QuestDice Survivor: the rules. Plain functions over one plain object, so a run can be saved after every tap, replayed and simulated.
 // No DOM, no clock, no Math.random: every die comes from the run's own seed (s.rng), so leaving and coming back never changes a roll.
 //
 //   const s = newRun({ name, look, seed })
 //   s.phase: 'roll' -> roll(s) -> 'shape' -> reroll / usePower / setTarget -> lockIn(s) -> 'deck' (an upgrade is waiting) or 'roll' -> ... -> 'over'
+//   'over': s.won says which way. The Ember Queen comes in round s.finish, nobody comes after her, and when she falls the run is won.
+//   s.score is the gold made so far: spending never lowers it.
 //   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
 
 
@@ -291,7 +296,7 @@ function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math
 function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
   const s = {
     v: VERSION, id: `${seed.toString(36)}-${Date.now().toString(36)}`, name, look, seed, rng: seed | 0, phase: 'roll',
-    turn: 1, round: 0, clock: null, hp: HERO.hp, maxHp: HERO.hp, magic: HERO.magic, maxMagic: HERO.maxMagic, magicBase: HERO.maxMagic, gold: HERO.gold, score: 0,
+    turn: 1, round: 0, clock: null, hp: HERO.hp, maxHp: HERO.hp, magic: HERO.magic, maxMagic: HERO.maxMagic, magicBase: HERO.maxMagic, gold: HERO.gold, score: 0, finish: RUN.finish, won: false,
     // the dice on your body; a slot that is not here is still empty. basics: which of the two powers everyone gets have opened
     dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } },
     heart: 1, powers: [], basics: [], boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
@@ -299,22 +304,32 @@ function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.
     foes: [], uid: 0, decks: [[], [], [], []], next: null, picks: [], offer: null, killer: null,
     stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0 }, taken: [],
   };
-  s.round = 1; s.score = SCORE.round; s.foes.push(makeFoe(s, RUN.first)); s.next = drawFoe(s, 2); // no clock: you have all the time you need for the first one
+  s.round = 1; s.foes.push(makeFoe(s, RUN.first)); s.next = drawFoe(s, 2); // no clock: you have all the time you need for the first one
   startTurn(s);
   return s;
 }
 // A run saved under earlier rules of this version carries on. It started with everything in hand; cards dealt in an old shape are dealt again.
 function carryOn(s) {
   if (!s.basics) { s.basics = Object.keys(BASICS); s.dice.NE ||= { size: 4, weapon: 'shield', metal: BASIC }; if (s.phase === 'card') { s.phase = 'deck'; s.offer = null; } }
+  if (!s.finish) { // begun when a run had no end and was scored in points: it ends in the same round as everyone's, and its score is the gold it has made
+    s.score = goldMade(s); s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
+  }
   const base = s.magicBase || 10; if (base !== HERO.maxMagic) { s.maxMagic += HERO.maxMagic - base; s.magicBase = HERO.maxMagic; } // room for more magic reaches a run that has already begun
   return s;
 }
 
+// ------------------------------------------------------------------ gold, and the score
+const earn = (s, n) => { s.gold += n; s.score += n; s.stats.goldEarned += n; };
+const goldMade = (s) => (s.finish ? s.score : s.stats?.goldEarned || 0); // also right for a run saved when the score was still points
+
 // ------------------------------------------------------------------ monsters
 const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
 const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
+const bossOf = (s) => s.foes.find((f) => f.last); // the one that ends it, once she is here
 function drawFoe(s, round) {
-  const lv = levelOf(round); const deck = s.decks[lv - 1];
+  if (round >= s.finish) return round === s.finish ? RUN.boss : null;
+  let lv = levelOf(round); if (lv === 4 && s.foes.filter((f) => f.lv === 4).length >= RUN.kings + Math.floor((round - RUN.levelAt[3]) / RUN.kingsMore)) lv = 3; // never a table of nothing but bosses
+  const deck = s.decks[lv - 1];
   if (!deck.length) deck.push(...shuffle(s, Object.keys(MONSTERS).filter((k) => MONSTERS[k].lv === lv && !MONSTERS[k].solo && !s.foes.some((f) => f.id === k && !f.helper))));
   if (round === 2) { const i = deck.findIndex((k) => RUN.gentle.includes(k)); if (i >= 0) return deck.splice(i, 1)[0]; }
   return deck.pop();
@@ -323,11 +338,12 @@ const healthOf = (id, round) => Math.round(MONSTERS[id].hp * (MONSTERS[id].solo 
 function makeFoe(s, id, { helper = false } = {}) {
   const M = MONSTERS[id]; const T = M.traits; const hp = helper ? Math.ceil(M.hp * 0.6) : healthOf(id, s.round);
   return { uid: ++s.uid, id, name: M.name, lv: M.lv, hp, maxHp: hp, die: M.die, bonus: M.hit + meanerBy(s.round), traits: { ...T }, helper, gold: helper ? 0 : M.gold,
-    roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0 };
+    roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0, ...(id === RUN.boss ? { last: true } : {}) };
 }
 function arrive(s, ev) {
-  const id = s.next; s.round += 1; s.clock = RUN.clock; s.score += SCORE.round;
+  const id = s.next; if (!id) return; const last = id === RUN.boss; s.round += 1; s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
+  if (last && s.foes.length >= RUN.cap) { const f = s.foes.reduce((a, x) => (x.hp > a.hp ? x : a)); s.foes = s.foes.filter((x) => x !== f); ev.push({ t: 'flee', uid: f.uid, id: f.id }); } // she always finds room
   if (s.foes.length >= RUN.cap) { for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
   const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id });
 }
@@ -453,7 +469,8 @@ function clash(s, ev) {
   }
   let shields = T.block; let taken = 0;
   const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
-  s.magic = Math.min(s.maxMagic, s.magic + T.magic); s.gold += T.gold; s.stats.goldEarned += T.gold;
+  s.magic = Math.min(s.maxMagic, s.magic + T.magic); const show = s.mods.gold || 0; earn(s, T.gold - show); s.gold += show;
+  if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, wins: true }; // the Queen is down: the rest run, and nobody hits back
   // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
   let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
   for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
@@ -474,21 +491,22 @@ function clash(s, ev) {
 // What locking in now would do: { T, taken, hp, dies, falls: [uid], foes: { uid: hp left }, magic, gold }
 function preview(s) {
   if (s.phase !== 'shape') return null; const c = structuredClone(s); const r = clash(c, []);
-  return { T: r.T, taken: r.taken, spare: r.spare, hp: c.hp, dies: c.hp <= 0, falls: c.foes.filter((f) => f.hp <= 0).map((f) => f.uid), foes: Object.fromEntries(c.foes.map((f) => [f.uid, f.hp])), magic: c.magic, gold: c.gold };
+  return { T: r.T, taken: r.taken, spare: r.spare, hp: c.hp, wins: c.hp > 0 && bossOf(c)?.hp <= 0, dies: c.hp <= 0, falls: c.foes.filter((f) => f.hp <= 0).map((f) => f.uid), foes: Object.fromEntries(c.foes.map((f) => [f.uid, f.hp])), magic: c.magic, gold: c.gold };
 }
 // Lock in the turn. Returns the events in the order they happened, for the screen to play.
 function lockIn(s) {
   if (s.phase !== 'shape') return null;
   const ev = []; const { T } = clash(s, ev);
-  for (const c of T.combos) { s.stats[c.kind === 'triple' ? 'triples' : 'straights'] += 1; s.score += SCORE[c.kind]; }
+  for (const c of T.combos) { s.stats[c.kind === 'triple' ? 'triples' : 'straights'] += 1; }
   if (s.hp <= 0) { s.phase = 'over'; ev.push({ t: 'over', killer: s.killer }); return ev; }
-  const many = ev.find((e) => e.t === 'multi'); if (many) { s.stats.multis = (s.stats.multis || 0) + 1; s.score += SCORE.multi * (many.count - 1); }
+  const many = ev.find((e) => e.t === 'multi'); if (many) { s.stats.multis = (s.stats.multis || 0) + 1; }
   for (const f of s.foes.filter((x) => x.hp <= 0)) {
-    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = f.helper ? f.carried : f.gold + f.carried + bounty + s.purse; s.gold += g; s.stats.goldEarned += g;
-    if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; s.score += SCORE.kill[f.lv - 1]; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
-    ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] });
+    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = f.helper ? 0 : f.gold + bounty + s.purse; earn(s, g); s.gold += f.carried;
+    if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
+    ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g + f.carried, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] });
   }
-  s.foes = s.foes.filter((f) => f.hp > 0);
+  const won = bossOf(s)?.hp <= 0; s.foes = s.foes.filter((f) => f.hp > 0);
+  if (won) { s.won = true; s.phase = 'over'; s.picks = []; ev.push({ t: 'won', id: RUN.boss }); return ev; }
   // the monsters' own upkeep
   for (const f of [...s.foes]) {
     f.age += 1; if (f.bountyLeft) f.bountyLeft -= 1;
@@ -499,7 +517,7 @@ function lockIn(s) {
     if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
   }
   s.turn += 1; if (s.clock != null) s.clock -= 1;
-  if (!s.foes.length) { s.gold += RUN.clearGold; s.stats.goldEarned += RUN.clearGold; s.stats.clears += 1; s.score += SCORE.clear; const two = s.round + 1 >= RUN.pair; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
+  if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 1 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
   return ev;
@@ -564,7 +582,7 @@ function takeCard(s, i, step = 0, side = null) {
   if (c.needsSide) s.dice[side] = dieAfter(s, c, step, side);
   if (c.swap) s.powers = s.powers.map((p) => (p.id === side ? powerAfter(s, c, step, side) : p)); else if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
   if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;
-  if (c.kind === 'keep') { s.gold += S.gold; s.stats.goldEarned += S.gold; }
+  if (c.kind === 'keep') earn(s, S.gold);
   if (c.kind === 'boon') {
     s.boons[c.id] = (s.boons[c.id] || 0) + 1; const n = S.n;
     if (c.id === 'health') { s.maxHp += n; s.hp += n; } if (c.id === 'rest') s.hp = Math.min(s.maxHp, s.hp + n);
@@ -578,10 +596,10 @@ function takeCard(s, i, step = 0, side = null) {
 }
 
 // ------------------------------------------------------------------ the end
-const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, score: s.score, kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
+const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, levelOf, meanerBy, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, goldMade, levelOf, meanerBy, bossOf, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, endOf };
 })();
 
 // ==================== playing by hand ====================
@@ -598,9 +616,10 @@ function foes() {
 }
 function show() {
   const total = s.foes.reduce((a, f) => a + E.hitOf(s, f), 0);
-  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  score ${s.score}  [${s.phase}]`);
-  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold earned ${s.stats.goldEarned}`); return; }
-  foes(); say(`  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
+  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  gold made ${s.score} (your score)  [${s.phase}]`);
+  if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}. Your score is ${s.score} gold made; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
+  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold made ${s.score}`); return; }
+  foes(); say(!s.next ? `  the last round: nobody else is coming. Beat the Ember Queen and you win   (all hits together ${total})` : `  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
   if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
   if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }
   body();
@@ -608,7 +627,7 @@ function show() {
     const T = E.tally(s); const p = E.preview(s); const r = E.rerollInfo(s);
     say(`  TOTAL  Attack ${T.atk}  Shields ${T.block}  Pierce ${T.pierce}  Magic ${T.magic}  Heal ${T.heal}  Gold ${T.gold}  Splash ${T.splash}${T.all ? `  All ${T.all}` : ''}${T.combos.map((c) => `  ** ${c.kind} ${c.slots.join('-')} +${c.n} ${D.SYMS[c.sym].name}`).join('')}`);
     const miss = E.shortOf(s); if (miss) say(`  one number short: a ${miss.needs.join(' or ')} makes ${miss.length} in a row (+${D.STRAIGHT[miss.length]} Attack)`);
-    say(`  IF YOU LOCK: health ${s.hp} -> ${p.hp}${p.dies ? ' YOU FALL' : ''} (hurt ${p.taken}, spare shields ${p.spare}); ${s.foes.map((f) => `#${f.uid} ${f.hp}->${p.foes[f.uid]}${p.falls.includes(f.uid) ? ' FALLS' : ''}`).join(', ')}; magic ${p.magic}; gold ${p.gold}`);
+    say(`  IF YOU LOCK: health ${s.hp} -> ${p.hp}${p.wins ? ' YOU BEAT THE GAME' : p.dies ? ' YOU FALL' : ''} (hurt ${p.taken}, spare shields ${p.spare}); ${s.foes.map((f) => `#${f.uid} ${f.hp}->${p.foes[f.uid]}${p.falls.includes(f.uid) ? ' FALLS' : ''}`).join(', ')}; magic ${p.magic}; gold ${p.gold}`);
     say(`  rerolls: ${r.kind === 'free' ? `${r.left} free` : r.kind === 'paid' ? `${r.left} left at 1 magic a die` : 'none'}`);
   }
 }

@@ -13,7 +13,7 @@ const ctx = {
   start(slot, who) { ctx.slot = slot; ctx.run = newRun({ ...who, seed: ctx.seed ?? undefined }); track.begin(ctx.run, send.nextRun()); ctx.save(); show(mountBattle); },
   resume(slot) { const r = loadSlots()[slot]; if (!r || r.v !== VERSION) return false; ctx.slot = slot; ctx.run = carryOn(r); track.follow(ctx.run, loadPrefs().runs || 1); if (r.phase === 'over') ctx.finish(); else show(mountBattle); return true; },
   home() { if (ctx.run) { track.putAway(ctx.run); send.atOnce(ctx.run); } ctx.save(); ctx.run = null; ctx.slot = null; show(mountHome); },
-  finish() { const end = endOf(ctx.run); send.atOnce(ctx.run, { end: 'fell', killer: end.killer || '' }); const place = addRecord(end); const last = { slot: ctx.slot, end, place }; clearSlot(ctx.slot); ctx.run = null; ctx.slot = null; show(mountOver, last); },
+  finish() { const end = endOf(ctx.run); send.atOnce(ctx.run, { end: end.won ? 'won' : 'fell', killer: end.killer || '' }); const place = addRecord(end); const last = { slot: ctx.slot, end, place }; clearSlot(ctx.slot); ctx.run = null; ctx.slot = null; show(mountOver, last); },
 };
 const q = new URLSearchParams(location.search); if (q.has('seed')) ctx.seed = Number(q.get('seed'));
 document.addEventListener('gesturestart', (e) => e.preventDefault()); // no pinch zoom on iPhone

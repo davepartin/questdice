@@ -1,6 +1,6 @@
 # QuestDice Survivor
 
-One Knight, one endless fight. Start small, watch your dice grow, and see how many rounds you last. You will fall in the end; your record is what stays. (The bigger co-op game is now called **QuestDice RPG**; it lives in the folder above and this game never changes it.)
+One Knight against everything that comes. Start small, watch your dice grow, hold out to round 30 and beat the Ember Queen. Your score is the gold you made. (The bigger co-op game is now called **QuestDice RPG**; it lives in the folder above and this game never changes it.)
 
 ## A turn
 
@@ -9,7 +9,19 @@ One Knight, one endless fight. Start small, watch your dice grow, and see how ma
 3. Use powers (they cost magic), pick a target, and lock in. The screen always tells you what will happen before you do.
 4. You strike first. Every monster still standing strikes back.
 
-A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold; from round 8 on, two come, so doing well is never followed by a quiet stretch. **Damage left over when your target falls is lost, on purpose.** Dave: "you have to choose which monster to attack, and it's not one giant hit point pile." Spending a big blow on the last five health to get one off the table is a real choice; letting it carry on took that choice away (built, played, and taken out). **Beat two or more in one turn and it is a double kill: your magic fills to the top** (Dave: "yes I need some magic, but maybe I will kill them"). It shows on the magic bar before you lock in, scores 50 for every monster past the first, and asks nothing new of you. The table holds four; if a fifth is due, the four get angry instead (+1 to every hit, and it lasts).
+A new monster comes every two turns, ready or not. **Clear the table and the next one comes at once**, with 8 gold; from round 8 on, two come, so doing well is never followed by a quiet stretch. **Damage left over when your target falls is lost, on purpose.** Dave: "you have to choose which monster to attack, and it's not one giant hit point pile." Spending a big blow on the last five health to get one off the table is a real choice; letting it carry on took that choice away (built, played, and taken out). **Beat two or more in one turn and it is a double kill: your magic fills to the top** (Dave: "yes I need some magic, but maybe I will kill them"). It shows on the magic bar before you lock in, and asks nothing new of you. The table holds four; if a fifth is due, the four get angry instead (+1 to every hit, and it lasts).
+
+## Beating the game
+
+Dave: "maybe the game should max out at a level and then you beat the game and get a score based on total gold made in all the fighting. But you have to use gold clearly in the game to just try and win."
+
+**Round 30 is the last** (`RUN.finish`; Dave: move it to 35 if people beat it too often). The Ember Queen comes, seen nowhere before then, and nobody comes after her. If the table is full, the healthiest of the others runs off to make room. Shields do not stop her and she hits 2 harder every turn, so nobody waits her out to pile up gold. **When she falls you have won, at once:** nobody hits back that turn and the rest run. The line above the buttons says so before you lock in.
+
+**The score is all the gold you make** (`s.score`). Spending never lowers it, so buying a Better card is never a sad choice. Two things do not count: Showboat's gold, or the best way to a high score would be to press one button every turn, and your own gold won back from a thief. In the records, whoever beat the game stands above whoever did not, then the most gold; everyone else by round, then gold.
+
+**The climb after round 20 is gentler.** One boss stands at a time, a second from round 25 (`RUN.kings`); while the table has its share, the next monster is a level 3 one. Dave: "4 characters of 200 plus health made it like 4 bosses came in at once."
+
+A run saved before any of this carries on: it gets the same last round, and its score becomes the gold it has made.
 
 ## The dice rule
 

@@ -33,7 +33,8 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
 - The table holds four; after that they all get angry and hit harder.
-- Points do not matter much. How many rounds you last does.
+- Round 30 is the last. The Ember Queen comes, nobody comes after her, and when she falls you have beaten the game.
+- Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
 
 PART 1: REALLY PLAY (this matters most)
 Play at least two runs to the end, making every choice yourself by reading the board. No loop or bot for this part.
@@ -55,10 +56,9 @@ ALREADY DECIDED OR TRIED (please do not suggest these again)
 Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now. No new monsters or items yet.
 Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
 damage left over carrying on to the next monster (it makes all the monsters one big pile of health).
-Already being thought about: a big boss around round 20 that you can beat to win.
 
 YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
-1. How far each run you played yourself got, and what beat you. If you could not run this file, say so and stop: do not make up a run.
+1. How far each run you played yourself got, what beat you (or if you won), and your gold made. If you could not run this file, say so and stop: do not make up a run.
 2. Your best two or three moments, with the turn or round, and why they felt good.
 3. Where it was dull, confusing, unfair or on autopilot, and in which rounds.
 4. Which choices mattered and which did not.

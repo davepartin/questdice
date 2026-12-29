@@ -12,7 +12,8 @@ test('the computer Knight adds up a board exactly as the rules do', () => {
 
 test('an ordinary run is about the right length, the start is kind, and monsters rarely fall in one turn', async () => {
   const S = summary(await measure(48, { play: 'ordinary', seed: 900 }));
-  between(S.round[1], 14, 26, 'the round a middle run reaches'); // 23 or 24 in big samples between(S.turns, 26, 52, 'the turns a middle run takes'); // about 45 in big samples; 48 games can land 6 either side by luck
+  between(S.round[1], 14, 26, 'the round a middle run reaches'); // 23 or 24 in big samples
+  between(S.turns, 26, 52, 'the turns a middle run takes'); // about 45 in big samples; 48 games can land 6 either side by luck
   between(S.oneBlow, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
 });
 
@@ -21,6 +22,10 @@ test('no first weapon is far stronger than the others', async () => {
   const red = all.filter((_, i) => WEAPONS[ids[i]].job === 'atk'); between(Math.max(...red) - Math.min(...red), 0, 3.5, `the gap in rounds between red first weapons (${seen})`); between(Math.max(...all) - Math.min(...all), 0, 5, `the gap between any two first weapons (${seen})`);
   // any Knight can find any weapon later on, so one that is far too strong lifts every start together: watch how far they get as well (about 16 in big samples, give or take 3 in 48 games)
   for (const [i, n] of all.entries()) between(n, 8, 19, `the round a hasty Knight reaches starting with ${ids[i]} (${seen})`);
+});
+
+test('the game can be beaten, and a win is a round 30 run with a good deal of gold made', () => {
+  const s = Array.from({ length: 14 }, (_, i) => i + 1).map((n) => playRun(n, { look: 3 })).find((x) => x.won); assert.ok(s, 'none of fourteen runs won (about one in five does)'); assert.equal(s.round, E.newRun({}).finish); assert.ok(s.hp > 0); between(s.score, 600, 2200, 'the gold a winner makes');
 });
 
 test('care pays, and every run ends', async () => {

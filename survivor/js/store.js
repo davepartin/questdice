@@ -41,20 +41,22 @@ export function saveSlot(i, run) { if (!Number.isInteger(i) || i < 0 || i >= SLO
 export const clearSlot = (i) => saveSlot(i, null);
 
 // ------------------------------------------------------------------ records: they outlive every change to the rules
-const byBest = (x, y) => y.round - x.round || y.score - x.score; // an equal run keeps its earlier place
+// Whoever beat the game stands first, by gold made; then everyone else, by how far they got and then by gold. An equal run keeps its earlier place.
+// made: the gold made. A run from when the score was points says it in its stats.
+const byBest = (x, y) => !!y.won - !!x.won || (x.won ? 0 : y.round - x.round) || y.made - x.made;
 export function loadRecords() {
   const a = read(R, []); const seen = new Set(); const out = [];
   for (const r of Array.isArray(a) ? a : []) {
     if (!isObj(r) || !Number.isFinite(r.round)) continue;
     const id = String(r.id ?? `old-${r.round}-${num(r.score)}-${num(r.at)}`); if (seen.has(id)) continue; seen.add(id);
-    out.push({ ...r, id, name: String(r.name || 'Knight'), score: num(r.score), kills: num(r.kills), turns: num(r.turns), at: num(r.at) });
+    out.push({ ...r, id, name: String(r.name || 'Knight'), score: num(r.score), made: num(r.made ?? r.stats?.goldEarned), won: !!r.won, kills: num(r.kills), turns: num(r.turns), at: num(r.at) });
   }
   return out.sort(byBest);
 }
 export function addRecord(end) {
   const a = loadRecords(); if (!isObj(end)) return -1;
   const id = String(end.id ?? `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
-  if (!a.some((r) => r.id === id)) a.push({ ...end, id, round: num(end.round), score: num(end.score), rules: VERSION, at: Date.now() }); // the same run is only ever written once
+  if (!a.some((r) => r.id === id)) a.push({ ...end, id, round: num(end.round), score: num(end.score), made: num(end.made), won: !!end.won, rules: VERSION, at: Date.now() }); // the same run is only ever written once
   a.sort(byBest); for (const n of [RECORDS_MAX, 40, 15]) if (write(R, a.slice(0, n)) || trouble !== 'full') break; // a full phone keeps the best ones
   const at = a.findIndex((r) => r.id === id); return at < RECORDS_MAX ? at : -1;
 }

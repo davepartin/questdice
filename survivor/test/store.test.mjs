@@ -12,7 +12,7 @@ const quota = () => Object.assign(new Error('The quota has been exceeded.'), { n
 let n = 0; const place = (box) => Object.defineProperty(globalThis, 'localStorage', { configurable: true, ...(typeof box === 'function' ? { get: box } : { value: box, writable: true }) });
 async function fresh(box) { place(box); return import(`../js/store.js?n=${++n}`); } // a new copy each time, as after a reload
 const run = (over = {}) => ({ ...newRun({ name: 'Dave', seed: 5 }), ...over });
-const end = (id, round, score = 0, over = {}) => ({ ...endOf(run()), id, round, score, ...over });
+const end = (id, round, score = 0, over = {}) => ({ ...endOf(run()), id, round, score, made: score, ...over });
 const K = 'qdsurvivor.slots'; const R = 'qdsurvivor.records';
 
 test('three heroes save, load and clear on their own', async () => {
@@ -48,13 +48,17 @@ test('unreadable storage gives empty places and keeps a copy of what was there',
   const box = new Fake({ [R]: '{oops' }); const s = await fresh(box); s.addRecord(end('a', 3)); assert.equal(box.getItem(`${R}.bad`), '{oops');
 });
 
-test('records are ranked by round, then score, and an equal run keeps its earlier place', async () => {
+test('records are ranked by round, then gold made, and an equal run keeps its earlier place', async () => {
   const s = await fresh(new Fake());
   assert.equal(s.addRecord(end('a', 5, 100)), 0); assert.equal(s.addRecord(end('b', 9, 50)), 0); assert.equal(s.addRecord(end('c', 5, 300)), 1);
   assert.equal(s.addRecord(end('d', 5, 100)), 3); assert.deepEqual(s.loadRecords().map((r) => r.id), ['b', 'c', 'a', 'd']);
   assert.ok(s.loadRecords().every((r) => r.at > 0));
 });
 
+test('whoever beat the game stands first, by gold made; an older run says its gold in its stats', async () => {
+  const s = await fresh(new Fake({ [R]: JSON.stringify([{ id: 'old', round: 24, score: 4000, stats: { goldEarned: 600 } }]) })); const put = (id, round, made, won) => s.addRecord({ ...end(id, round), made, won }); assert.equal(put('far', 24, 610, false), 0); assert.equal(put('won', 30, 900, true), 0); assert.equal(put('close', 30, 1400, false), 1); assert.equal(put('rich', 30, 1200, true), 0);
+  assert.deepEqual(s.loadRecords().map((r) => [r.id, r.made]), [['rich', 1200], ['won', 900], ['close', 1400], ['far', 610], ['old', 600]]);
+});
 test('the same run is only ever written once', async () => {
   const box = new Fake(); let s = await fresh(box); s.addRecord(end('a', 9)); s.addRecord(end('b', 4));
   s = await fresh(box); assert.equal(s.addRecord(end('b', 4)), 1); assert.equal(s.addRecord(end('a', 9)), 0); assert.equal(s.loadRecords().length, 2);

@@ -358,6 +358,18 @@ Dave, after playing it: "part of the fun of the game is that you need to choose 
 
 It cost nothing to remove (60 runs each, give or take 0.6): ordinary 21.3 and 21.2 with it, 21.0 and 21.4 without; hasty 11.8 and 11.6. Two monsters on a cleared table stands without it: sleepy turns 11% and 11%, against 46% and 41% when only ever one comes (rounds 23.0 and 23.8). Beginning at round 11 instead: 21.0 and 21.9, sleepy 17% and 16%.
 
+## Round 30, and gold as the score
+
+In the game now, with the gentler climb measured further down. The Ember Queen has 465 health, pierces, and hits 2 harder every turn. (120 runs for ordinary, 150 hasty, 12 careful.)
+
+| Who plays | Round | Reach the Queen | Win |
+|---|---|---|---|
+| Hasty | 11.9 | 0% | 0% |
+| Ordinary | 23.3 | 30% | 19% |
+| Careful | 27.7 | 75% | 75% |
+
+Winners take about 55 turns, five of them against the Queen, and make about 850 to 1,300 gold (middle about 1,050). A few who fell made about 1,000, which is why a win ranks first whatever the gold. A full table when she comes is rare: it did not happen once in these runs, so it is only covered by a test. Finishing at round 35 instead was won 9% of the time in an earlier trial. The computer player does not go after gold; a person who does will make more.
+
 ## The first friends, and three powers with a swap
 
 Dave (round 24, 49 turns) and Ervin (rounds 12 and 23) both fell to the Grave-Silk Matriarch, three or four rounds after the bosses begin. Jasper stopped in round 7 with 1 health and 20 magic never spent. Dave: "At the end it seemed impossible. Ramped up too fast. 4 characters of 200 plus health made it like 4 bosses came in at once ... should limit to 3 at a time and if you don't like one the replacing a slot is possible." Then: "8-10 basic ... magic types per class. Each one has 4-5 levels. But then you can replace."
@@ -372,7 +384,7 @@ There were already ten powers. Now three in hand, not four, five levels each, an
 
 With four levels, all three powers were at the top in 16 runs of 30; with five, in 11 of 30. A chance to swap comes about four times a run and the computer player takes about one in seven.
 
-**The wall after round 20, measured in a copy and not in the game yet.** Of the runs that reach round 20, about half to three quarters are over by round 24. (80 runs each on the same seeds, unless it says 36.)
+**The wall after round 20, measured in a copy first; the bold row is in the game now.** Of the runs that reach round 20, about half to three quarters are over by round 24. (80 runs each on the same seeds, unless it says 36.)
 
 | Rule | Round | Longest | Gone by 24, of those who reach 20 |
 |---|---|---|---|

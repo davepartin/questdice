@@ -1,7 +1,7 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
 import { BASICS, POWER_MAX, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, TRAITS, whiteSym } from './data.js';
-import { VERSION, endOf, facesOf } from './engine.js';
+import { VERSION, endOf, facesOf, goldMade } from './engine.js';
 import { dieEl, faceStrip } from './dice.js'; import { sending, atOnce, answer } from './send.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
 
@@ -40,7 +40,7 @@ function page(root, title, cls, make, onclose) {
 
 // ------------------------------------------------------------------ sharing
 const pageUrl = () => (location.hostname === 'davepartin.github.io' ? new URL('../../', import.meta.url).href : location.origin + location.pathname); // always the short address
-const shareText = (r) => `${r.name === NAMELESS ? 'My Knight' : r.name} reached round ${r.round} in QuestDice Survivor. ${n0(r.score)} points.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
+const shareText = (r) => r.won ? `${r.name === NAMELESS ? 'My Knight' : r.name} beat QuestDice Survivor with ${n0(r.made)} gold! Can you make more?` : `${r.name === NAMELESS ? 'My Knight' : r.name} reached round ${r.round} in QuestDice Survivor and made ${n0(r.made)} gold.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* the older way */ }
   const t = h('textarea', { class: 'hm-copy', readonly: true }); t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } t.remove(); return ok;
@@ -95,9 +95,9 @@ export function mountHome(root, ctx) {
       h('h1.hm-title', { 'aria-label': 'QuestDice Survivor' }, h('span.a', 'QuestDice'), h('span.b', 'Survivor')),
       health !== 'ok' && h('p.hm-warn', { role: 'status' }, h('b', 'This phone is not saving'), health === 'full' ? 'It is out of room. Keep this page open.' : 'Turn off Private Browsing, or keep this page open.'),
       live ? h('div.hm-gap') : h('div.hm-band', { 'aria-hidden': 'true' }, HERO_LOOKS.slice(0, SLOTS_MAX).map((k) => pic(heroArt(k), 'stand'))),
-      best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', 'Best'), h('b', `Round ${best.round}`), h('i', best.name)),
+      best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', 'Best'), h('b', best.won ? `${n0(best.made)} gold` : `Round ${best.round}`), h('i', best.name)),
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
-        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', `Room for ${['no', 'one', 'two', 'three'][SLOTS_MAX] || SLOTS_MAX} heroes at once`)]),
+        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'Can you beat the Ember Queen?')]),
       h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
       sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, 'This is a test version. ', h('u', 'Dave can see how your runs go.')),
     ].filter(Boolean));
@@ -113,7 +113,7 @@ export function mountHome(root, ctx) {
       h('div.figure', pic(heroArt(looks(r.look)), 'stand')),
       h('div.who', h('h3', { style: fit(name) }, name), h('strong', `Round ${r.round}`),
         old ? h('small', 'From older rules') : h('div', { class: `hp${hurt ? ' low' : ''}`, 'aria-label': `Health ${r.hp} of ${r.maxHp}` }, h('i', { style: { width: `${Math.max(3, Math.min(100, (r.hp / r.maxHp) * 100))}%` } }), h('b', glyph('heart'), `${r.hp} / ${r.maxHp}`)),
-        !old && h('small', `${n0(r.score)} points`)),
+        !old && h('small', `${n0(goldMade(r))} gold made`)),
       h('button.retire', { 'aria-label': `Retire ${name}`, onclick: tap(ask, 'uiOpen') }, icon('close')),
       old ? h('button.btn.go', 'Retire') : h('button.btn.main.go', { 'aria-label': `Continue ${name}` }, 'Continue'));
   }
@@ -124,7 +124,7 @@ export function mountHome(root, ctx) {
     const counts = r.round > 1 || r.stats?.kills > 0;
     const close = sheet(el, (shut) => h('div.hm-ask', pic(heroArt(looks(r.look)), 'stand'), h('h2', `Retire ${name}?`),
       h('p', old ? 'The rules have changed, so this hero cannot fight on. ' : '', counts ? `Round ${r.round} goes into your records. ` : '', old ? '' : 'Then this hero is gone for good.'),
-      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: r.score }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
+      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: goldMade(r), made: goldMade(r) }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
     return close;
   }
 
@@ -153,9 +153,10 @@ const demo = (size, weapon, metal = BASIC) => ({ size, ...(weapon ? { weapon, me
 let U = 1; const px = (n) => Math.round(n * U); // tall phones get bigger dice
 const sum = (weapon, v, hand) => h('div.sum', weapon ? [dieEl(demo(SIZES[WEAPONS[weapon].big || 0], weapon), v, { px: px(58), slot: 'NW' }), h('b', '+')] : null, dieEl(demo(SIZES[0]), hand, { px: px(58), slot: 'W' }), h('b', '='), amount(weapon ? WEAPONS[weapon].job : 'atk', (weapon ? v : 0) + hand), amount(whiteSym(hand), hand));
 const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(44), slot })));
-const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Bigger upgrades', splash: 'Hurts all the others' };
+const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['Meet your Knight', ...meet(loadPrefs().look)],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `Round ${RUN.finish} is the last. The `, h('em', 'Ember Queen'), ' comes, and nobody after her.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'before they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A bare hand punches. A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each one pays ', h('em', 'the number it shows'), ' in the symbol under it.'), faceStrip(demo(SIZES[2]), { slot: 'N' }),
@@ -172,7 +173,7 @@ const HOW = [
     h('p.big', 'Clear the table: ', h('em', `+${RUN.clearGold} gold`), ', and the next comes at once. ', `From round ${RUN.pair}, `, h('em', 'two come.')), h('p.big', 'Beat two in one turn for a ', h('em', 'double kill:'), ' your magic fills to the top.'), h('p.big', `The table holds ${RUN.cap}. Any more and they get `, h('em', 'angry'), '.')],
   () => ['Who to hit first', h('p.big', 'Finish one if you can. ', h('em', 'It never hits back,'), ' but any extra damage is lost.'), h('div.reads', ['wolf', 'hedgeboar', 'puffball'].map((id) => { const [t, n] = Object.entries(MONSTERS[id].traits)[0]; return h('div', h('img.foe', { src: foeArt(id), alt: '' }), h('p', h('b', MONSTERS[id].name), `${TRAITS[t].text(n)} `, h('b.in', TRAITS[t].aim))); })), h('p.big', 'Hold one to ', h('em', 'read about it.'))],
   () => ['Grow', h('p.big', 'Beat a monster, ', h('em', `see ${OFFER} cards, keep one.`)), h('p.big', 'Gold makes it ', h('em', 'bigger.')),
-    h('div.sizes', STEP_NAME.map((name, i) => h('div', dieEl(demo(SIZES[i + 1]), null, { px: px(48 + i * 9), slot: 'W' }), h('b', name), PRICE[i] ? amount('gold', PRICE[i]) : h('span.amt.free', 'Free')))), h('p.big', 'You will fall in the end. ', h('em', 'How far can you get?'))],
+    h('div.sizes', STEP_NAME.map((name, i) => h('div', dieEl(demo(SIZES[i + 1]), null, { px: px(48 + i * 9), slot: 'W' }), h('b', name), PRICE[i] ? amount('gold', PRICE[i]) : h('span.amt.free', 'Free')))), h('p.big', 'Spending gold ', h('em', 'never lowers your score.'))],
 ];
 function openHow(root, then) {
   savePrefs({ seen: true }); let at = 0; U = Math.max(1, Math.min(1.3, root.clientHeight / 680));
@@ -186,13 +187,13 @@ function openHow(root, then) {
 }
 
 // ------------------------------------------------------------------ records
-const fate = (r) => (r.killer ? `Fell to ${theFoe(r.killer)}` : r.retired ? 'Retired, still standing' : '');
+const fate = (r) => (r.won ? 'Beat the Ember Queen' : r.killer ? `Fell to ${theFoe(r.killer)}` : r.retired ? 'Retired, still standing' : '');
 function openRecords(root) {
   const all = loadRecords();
   page(root, 'Records', 'hm-records', () => [all.length ? h('ol.list', all.map((r, i) => {
     const more = h('div.more'); const name = tidy(r.name);
     const head = h('button', { 'aria-expanded': 'false', onclick: () => { const open = head.getAttribute('aria-expanded') !== 'true'; play('click'); head.setAttribute('aria-expanded', String(open)); more.replaceChildren(...(open ? [h('div.last', board(r.dice, 44), h('div.facts', fact(n0(r.kills), 'Kills'), fact(n0(r.stats?.best), 'Best blow'), fact(n0(r.turns), 'Turns'), fact(n0(r.stats?.upgrades), 'Upgrades'))), shareBtn({ ...r, name })] : [])); if (open) li.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
-      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', `Round ${r.round}`), h('small', `${n0(r.score)} points`)));
+      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', `${n0(r.made)} gold`)));
     const li = h('li', { class: i < 3 ? `top t${i + 1}` : '' }, head, more); return li;
   })) : h('div.none', pic(heroArt(looks(loadPrefs().look)), 'stand'), h('h3', 'No records yet'), h('p', 'Your first Knight sets the mark to beat.')), h('p.kept', 'Kept on this phone only. A shared list for friends comes later.')]);
 }
@@ -200,16 +201,16 @@ function openRecords(root) {
 // ------------------------------------------------------------------ the ending
 export function mountOver(root, ctx, { slot, end, place }) {
   const all = loadRecords(); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
-  const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? `Your best is round ${best.round}` : '';
+  const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? (best.won ? `Your best: won with ${n0(best.made)} gold` : `Your best is round ${best.round}`) : '';
   const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
-  const el = h('div', { class: `screen ho${top ? ' top' : ''}` },
+  const el = h('div', { class: `screen ho${top ? ' top' : ''}${end.won ? ' won' : ''}` },
     h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt('the-glass-fields'), 'sky')),
-    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} held out to`), h('h1', `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
+    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'beat the game' : 'held out to'}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
     h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
-    h('p.ho-fell', end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'),
-    h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.score), 'Points', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
-    h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
-  root.append(el); if (!isMuted()) music.start('camp'); const cheer = top && setTimeout(() => play('level'), 900);
+    h('p.ho-fell', end.won ? [h('b', 'The Ember Queen'), ` fell in ${end.turns} turns`] : end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'),
+    h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.made), 'Gold made', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
+    h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
+  root.append(el); if (!isMuted()) music.start(end.won ? 'victory' : 'camp'); const cheer = top && setTimeout(() => play('level'), 900);
   const runs = loadPrefs().runs || 1; const ask = sending && (runs === 1 || runs % 3 === 0) ? setTimeout(() => askHow(el), 2600) : 0; // comes up by itself after the first run and every third; the button is always there
   return { destroy() { clearTimeout(cheer); clearTimeout(ask); el.remove(); } };
 }

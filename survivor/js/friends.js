@@ -1,6 +1,6 @@
 // Dave's page: how his playtesters are doing (friends/index.html). Reading the runs takes the password; the rules in firestore.rules check it, not this page.
 import { h, icon } from './ui.js'; import { call, guest, unpack } from './send.js'; import { savePrefs } from './store.js';
-import { people, together, howEnded, stateOf, time, turnsOf, turnSaid, cardSaid, cardName } from './tally.js';
+import { people, together, howEnded, scoreWord, stateOf, time, turnsOf, turnSaid, cardSaid, cardName } from './tally.js';
 const app = document.getElementById('app'); const put = (...kids) => app.replaceChildren(...h('div', kids).childNodes); const LIGHT = ['uid', 'name', 'v', 'secs', 'round', 'score', 'turn', 'hp', 'max', 'end', 'killer', 'phone', 'own', 'nth', 'started', 'updated', 'best', 'stuck', 'again', 'seed', 'look'];
 let runs = []; let me = ''; const open = new Set();
 const n0 = (n) => Math.round(n || 0).toLocaleString('en-US'); const some = (n, one, many = `${one}s`) => `${n0(n)} ${n === 1 ? one : many}`;
@@ -26,7 +26,7 @@ function draw() {
   const theirs = runs.filter((r) => !mine(r)); const own = runs.filter(mine); const t = together(theirs); const asked = t.again.Yes + t.again.Maybe + t.again.No;
   put(h('header', h('h1', 'Your playtesters'), h('button.btn.small', { onclick: async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Looking…'; try { await load(); } catch { b.disabled = false; b.textContent = 'Try again'; } } }, 'Refresh')),
     theirs.length ? [h('div.facts', fact(t.people, t.people === 1 ? 'player' : 'players'), fact(n0(t.runs), t.runs === 1 ? 'run' : 'runs'), fact(t.finished ? t.middle : '–', 'usual last round'), fact(time(t.secs), 'played in all')),
-      h('p.line', `${t.back} of ${some(t.people, 'player')} came back for another run.${t.stopped ? ` ${some(t.stopped, 'run was', 'runs were')} put down and not finished.` : ''}`),
+      h('p.line', `${t.back} of ${some(t.people, 'player')} came back for another run.${t.won ? ` ${some(t.won, 'run')} beat the game.` : ''}${t.stopped ? ` ${some(t.stopped, 'run was', 'runs were')} put down and not finished.` : ''}`),
       asked > 0 && h('p.line', 'Play again? ', h('b', `${t.again.Yes} yes`), `, ${t.again.Maybe} maybe, ${t.again.No} no.`),
       t.killers.length > 0 && h('p.line', 'Most often felled by ', t.killers.slice(0, 3).map(([k, n], i) => [i ? ', ' : '', h('b', k), ` (${n})`]), '.'),
       t.said.length > 0 && [h('h2', 'What they said'), t.said.slice(0, 40).map((r) => h('button.said', { onclick: () => show(r) }, r.best && h('p', h('i', 'Best moment: '), r.best), r.stuck && h('p', h('i', 'Confused or bored: '), r.stuck), h('small', `${r.name}, round ${r.round}, ${ago(r.updated)}`)))],
@@ -48,7 +48,7 @@ const MINE = 'qdsurvivor.mine'; const myOthers = () => { try { return JSON.parse
 function itsMe(p) { const was = myOthers().includes(p.uid); return h('button.me', { onclick: () => { const list = myOthers().filter((x) => x !== p.uid); if (!was) list.push(p.uid); try { localStorage.setItem(MINE, JSON.stringify(list)); } catch { /* only for now, then */ } const y = scrollY; draw(); scrollTo(0, y); } }, was ? 'This is not me' : 'This is me'); }
 async function show(r) { // one run, turn by turn
   const y = scrollY; const back = () => { draw(); scrollTo(0, y); }; const body = h('div', h('p.line', 'Getting the turns…'));
-  put(h('header', h('button.btn.small', { onclick: back }, 'Back'), h('h1', r.name)), h('div.facts', fact(r.round, 'last round'), fact(r.turn, 'turns'), fact(time(r.secs), 'played'), fact(n0(r.score), 'points')), h('p.line', `${howEnded(r)}. ${r.nth > 1 ? `Run ${r.nth} on this phone` : 'The first run on this phone'}, ${ago(r.updated)}. ${r.phone.replace(/ .*/, '')}.`),
+  put(h('header', h('button.btn.small', { onclick: back }, 'Back'), h('h1', r.name)), h('div.facts', fact(r.round, 'last round'), fact(r.turn, 'turns'), fact(time(r.secs), 'played'), fact(n0(r.score), scoreWord(r))), h('p.line', `${howEnded(r)}. ${r.nth > 1 ? `Run ${r.nth} on this phone` : 'The first run on this phone'}, ${ago(r.updated)}. ${r.phone.replace(/ .*/, '')}.`),
     r.again && h('p.line', 'Play again? ', h('b', r.again)), r.best && h('p.line', h('i', 'Best moment: '), r.best), r.stuck && h('p.line', h('i', 'Confused or bored: '), r.stuck), h('h2', 'Turn by turn'), body, h('div.out', takeOut(r, back))); scrollTo(0, 0);
   try {
     if (!r.moves) { const g = await call(`svRuns/${r.id}`); if (!g.ok) throw new Error('no'); r.moves = unpack(await g.json()).moves; } const turns = turnsOf(r.moves); if (!turns.length) { body.replaceChildren(h('p.line', 'They left before finishing a turn.')); return; }
