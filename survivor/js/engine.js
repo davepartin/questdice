@@ -50,6 +50,7 @@ export const goldMade = (s) => (s.finish ? s.score : s.stats?.goldEarned || 0); 
 export const actName = (round) => (round >= RUN.finish ? 'Finale' : `Act ${levelOf(round)}`); // only a name for the deck the monsters come from: it changes no rule
 export const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
 export const hitPlus = (id, round) => Math.max(0, MONSTERS[id].hit - (RUN.mild[MONSTERS[id].lv] || 0) + meanerBy(round)); // what a monster that comes in this round adds to its die
+export const breathes = (s) => s.round < RUN.breather; // is beating one at a full table still worth a breather?
 export const angerNext = (s) => s.round + 1 >= RUN.angryFrom; // does a full table get angry when the next one is due?
 export const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
 export const bossOf = (s) => s.foes.find((f) => f.last); // the one that ends it, once she is here
@@ -237,7 +238,7 @@ export function lockIn(s) {
     if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
     ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g + f.carried, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] });
   }
-  const won = bossOf(s)?.hp <= 0; s.foes = s.foes.filter((f) => f.hp > 0);
+  const won = bossOf(s)?.hp <= 0; const room = s.foes.length >= RUN.cap; s.foes = s.foes.filter((f) => f.hp > 0); const rest = room && s.foes.length > 0 && s.foes.length < RUN.cap && s.clock != null && breathes(s);
   if (won) { s.won = true; s.phase = 'over'; s.picks = []; ev.push({ t: 'won', id: RUN.boss }); return ev; }
   // the monsters' own upkeep
   for (const f of [...s.foes]) {
@@ -248,7 +249,7 @@ export function lockIn(s) {
     if (f.slamIn) f.slamIn = f.slamIn === 1 ? 3 : f.slamIn - 1;
     if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
   }
-  s.turn += 1; if (s.clock != null) s.clock -= 1;
+  s.turn += 1; if (rest) { s.clock = RUN.clock; ev.push({ t: 'breather', turns: s.clock }); } else if (s.clock != null) s.clock -= 1;
   // clear the table and the next comes at once, two of them from round 8 on; but never one that comes only for the Queen to land on
   if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 2 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);

@@ -36,6 +36,7 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
 - The table holds four. If it is full the next monster waits outside; from round 14 a full table also gets angry, and all of them hit 1 harder from then on.
+- Before round 20, beat a monster at a full table and you get a breather: the next one is two whole turns away.
 - Your dice do most of the work and powers help. They cost enough that you will press one or two a turn, not all three.
 - The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters.
 - Round 30 is the last. The Ember Queen comes and squishes every other monster (they pay nothing), so it is just you and her. When she falls you have beaten the game.

@@ -468,3 +468,20 @@ Dave, after round 28: "some of the magical powers were one touch ... equaled all
 In the same change: only a straight carries leftover damage on; Rotate costs 3; act two's monsters hit 2 softer; a full table is angry only from round 14; one boss at a time (the biggest help to winning of them all); new monsters climb faster from round 18, not 21, to pay for it. Making the straights smaller made no difference that could be measured.
 
 **One power at a time** (40 to 80 runs each, give or take 0.7): Rally Cry at 2 magic was a must-have (26 to 27 rounds, 43 to 58% wins), so it costs 3: 24.5 and 20%. The rest go from 21.7 (Second Wind) to 25.3 (Showboat). The guarding three are lowest, but the computer rarely uses them and people lean on them: watch the real runs.
+
+## 2026-12-29: the full table, and the breather
+
+SurvivorDiceBot played eight runs by hand: six on its own (rounds 10 to 22) and two with coaching (19 and 14). Coached, it left 31% of its free rerolls unused, not 62%, and had both talent dice, and the table still filled by rounds 10 and 11. We had called the first six mostly play mistakes. That was too quick: a strong computer player, handed all eight runs once the table was full, got back down to two monsters 13% of the time and never won.
+
+Tried, one at a time, in a copy (50 to 110 strong runs, 60 to 160 average ones, and 64 or more started from SurvivorDiceBot's full tables):
+
+| | Stuck runs that dig out | Average player: round | Strong player: wins |
+|---|---|---|---|
+| As it was | 13% | 18.0 | 35% |
+| Never angry | 16% | 18.6 | 36% |
+| Beating one heals 8 | 22% | 17.9 | 38% |
+| A full table hits 2 softer | 17% | 19.1 | 42% |
+| A breather to the very end | 64% | 19.1 | 51% |
+| **A breather until round 20** | **64%** | **19.6** | **36%** (the same 116 seeds without it: 34%) |
+
+Softer hits only made being stuck last longer. What was missing was time: the next monster often stepped into the empty place at once. Stopping at round 20 keeps the ending as hard as it was for strong players.

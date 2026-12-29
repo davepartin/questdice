@@ -126,6 +126,7 @@ export const RUN = {
   cap: 4,            // the most the table holds; when it is full, the next one waits outside
   angry: 1,          // and from round angryFrom (act three) everyone hits this much harder each time that happens. It lasts
   angryFrom: 14,
+  breather: 20,      // before this round, beat a monster at a full table and the next one is a whole `clock` away, or the empty place was filled before you had gained any ground
   mild: { 2: 2 },    // monsters of this level hit this much softer than their own number, though never softer than their bare die: act two is where runs used to pile up
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
