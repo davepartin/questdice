@@ -107,14 +107,15 @@
 .bt.weak .bt-bar.health .fill { background: linear-gradient(#f0913a, #a3480e); }
 
 /* powers: a column of small cards beside the board */
-.bt-powers { flex: 1 1 0; min-width: 0; max-width: 124px; display: grid; grid-template-rows: minmax(44px, .66fr); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+.bt-powers { flex: 1 1 0; min-width: 0; max-width: 124px; height: calc(var(--px) * 3 + 30px); display: grid; grid-template-rows: minmax(54px, .92fr); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
 /* the two you always have: heal, and turn the heart */
-.bt-basics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-height: 0; }
+.bt-basics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-height: 0; } .bt-one { min-width: 0; min-height: 0; display: grid; grid-template-rows: 14px minmax(0, 1fr); gap: 2px; } .bt-one small { font: 700 14px/14px var(--body); letter-spacing: -.01em; text-align: center; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 6px #000; } .bt-one.mend small { color: #8bffb8; } .bt-one.heart small { color: #ffcf5c; }
 .bt-base { min-width: 0; padding: 3px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 11px; color: #fff; cursor: pointer; transition: transform .08s, filter .15s; } .bt-base:active { transform: scale(.95); }
 .bt-base b { display: inline-flex; align-items: center; gap: 2px; font: 400 17px/1 var(--num); text-shadow: 0 1px 3px #000; } .bt-base b .ico { width: 15px; height: 15px; }
 .bt-base.mend { background: linear-gradient(#1f7a48, #0e3f27); box-shadow: inset 0 0 0 1.5px #4fdc8b, 0 3px 8px rgba(0, 0, 0, .5); } .bt-base.mend b .ico { color: #8bffb8; }
 .bt-base.heart { background: linear-gradient(#2b2a33, #0f1016); box-shadow: inset 0 0 0 1.5px #efb93f, 0 3px 8px rgba(0, 0, 0, .5); } .bt-base.heart b .ico { color: #ffcf5c; }
 .bt-base .cost { display: inline-flex; align-items: center; gap: 2px; color: #e4d4ff; font: 400 14px/1 var(--num); } .bt-base .cost .ico { width: 11px; height: 11px; color: var(--magic); } .bt-base .cost.short { color: #ff9c94; }
+@media (max-width: 350px) { .bt-bar.mana:is(.up, .down) small { display: none; } } /* room for what it will be */
 .bt-base.none { background: none; border: 2px dashed rgba(226, 205, 255, .12); cursor: default; }
 .bt-base.off { filter: saturate(.45) brightness(.72); } .bt-base.used { filter: grayscale(1) brightness(.5); } .bt-base.used .cost { font: 700 12.5px/1 var(--body); }
 .bt-power { position: relative; container-type: size; min-width: 0; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: linear-gradient(#3b2a66, #231a42); box-shadow: inset 0 0 0 1.5px #8f6bd8, 0 3px 8px rgba(0, 0, 0, .5); text-align: center; cursor: pointer; transition: transform .08s, filter .15s; }

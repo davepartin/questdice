@@ -14,7 +14,7 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   target 3                     aim at monster #3
   power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 10 Attack
   heal                         2 magic for 3 health, as often as you can pay
-  heart up | heart down        4 magic: move the heart die one up or down, once a turn (opens in round 2)
+  heart up | heart down        4 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards
   take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
@@ -152,9 +152,10 @@ const ROLLS = { free: 2, paid: 3, most: 3 }; // rerolls after the first throw, a
 const POWER_MAX = 3; // how many you can hold. With all three places full a new one takes the place of one of them, at its level
 const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
 // Two powers every hero gets (RUN.opens says when): they take no card and never change. Healing is as often as you can pay; the heart turns once a turn.
+// word: what stands right above its button in the fight
 const BASICS = {
-  mend: { name: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
-  heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one, and it boosts different dice.', cost: 4 },
+  mend: { name: 'Heal', word: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
+  heart: { name: 'Rotate the Heart', word: 'Rotate', how: 'Move your heart die up one or down one, and it boosts different dice.', cost: 4 },
 };
 // No power may be one you must have. Held alone, each takes the computer Knight about as far as any other (tools/powers.mjs measures it; docs/PLAYTEST.md has the figures).
 // starter: every Knight begins with it (HERO.powers), so no card brings it. It grows and can be traded like the others. Its price is the same as turning the heart: one or the other

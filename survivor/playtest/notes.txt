@@ -13,7 +13,7 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   target 3                     aim at monster #3
   power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 10 Attack
   heal                         2 magic for 3 health, as often as you can pay
-  heart up | heart down        4 magic: move the heart die one up or down, once a turn (opens in round 2)
+  heart up | heart down        4 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards
   take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,

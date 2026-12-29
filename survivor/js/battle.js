@@ -262,7 +262,7 @@ export function mountBattle(root, ctx) {
   const payEls = (i, words) => [...Object.entries(i.pay).map(([k, n]) => { const el = k === 'reroll' ? h('span.amt.s-reroll', `+${n}`, icon('reroll')) : k === 'all' ? h('span.amt.s-atk', `${n}`, icon('atk'), h('small', 'to all')) : amount(k, n); return words ? h('span', { class: `word s-${k === 'all' ? 'atk' : k}` }, el, k === 'reroll' ? (n > 1 ? 'free rerolls' : 'free reroll') : k === 'all' ? '' : SYMS[k].name) : el; }), i.counter && !words ? h('span.amt.s-block', mark('counter')) : null];
   function paintPowers() {
     const room = Math.max(3, V.powers.length); powers.dataset.n = room; // an empty place looks like an empty square on the board
-    powers.replaceChildren(h('div.bt-basics', ['mend', 'heart'].map((id) => (V.basics.includes(id) ? basicEl(id) : h('span.bt-base.none')))), ...V.powers.map((p) => {
+    powers.replaceChildren(h('div.bt-basics', ['mend', 'heart'].map((id) => h('div', { class: `bt-one ${id}` }, V.basics.includes(id) ? basicEl(id) : [h('small'), h('span.bt-base.none')]))), ...V.powers.map((p) => {
       const i = E.powerInfo(run, p.id); const used = V.used.includes(p.id); const short = i.cost - V.magic; const off = busy || !i.ok;
       const el = h('button.bt-power', { type: 'button', class: `${used ? 'used' : off ? 'off' : ''} lv${p.lv}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('i.art', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.face', h('b.nm', i.name.replace(/ (\d)$/, '\u00a0$1')), h(`span.does${Object.keys(i.pay || {}).length > 1 ? '.wide' : ''}`, payEls(i)), h(`span.cost${!used && V.phase === 'shape' && short > 0 ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')])));
       press(el, () => tapPower(p.id, el), () => !busy && powerSheet(p.id)); return el;
@@ -272,7 +272,7 @@ export function mountBattle(root, ctx) {
   function basicEl(id) {
     const i = E.basicInfo(run, id); const used = id === 'heart' && V.used.includes('heart'); const short = V.phase === 'shape' && !used && i.cost > V.magic; const off = busy || !i.ok;
     const el = h('button.bt-base', { type: 'button', class: `${id}${used ? ' used' : off ? ' off' : ''}`, 'aria-disabled': off ? 'true' : null, 'aria-label': `${i.name}, ${i.cost} magic. ${i.why}` }, h('b', id === 'mend' ? [`+${BASICS.mend.heal}`, icon('heal')] : [icon('heart'), '±1']), h(`span.cost${short ? '.short' : ''}`, used ? 'Used' : [String(i.cost), icon('magic')]));
-    press(el, () => (id === 'mend' ? tapMend(el) : tapHeart(el)), () => !busy && (id === 'mend' ? mendSheet() : heartSheet())); return el;
+    press(el, () => (id === 'mend' ? tapMend(el) : tapHeart(el)), () => !busy && (id === 'mend' ? mendSheet() : heartSheet())); return [h('small', { 'aria-hidden': 'true', onclick: () => el.click() }, BASICS[id].word), el]; // Dave: the word right by the box
   }
   const noBasic = (el, i) => { play('error'); shake(el, 4); toast(i.why === 'Roll first' ? 'Roll your dice first.' : `${i.name}: ${i.why[0].toLowerCase()}${i.why.slice(1)}.`); };
   const knows = (id) => { const p = loadPrefs(); return !!p.tipsOff || (p.knows || []).includes(id); }; const learned = (id) => { const list = loadPrefs().knows || []; if (!list.includes(id)) savePrefs({ knows: [...list, id] }); };
