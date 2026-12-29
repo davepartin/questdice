@@ -76,7 +76,7 @@ export const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
 export const hitOf = (s, f) => (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1);
 export const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
-function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = pool.length ? [...pool].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || a.hp - b.hp)[0].uid : null; } // never left on one that attack passes through this turn, if there is another
+function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = pool.length ? [...pool].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0].uid : null; } // never left on one that attack passes through this turn, if there is another; and never started on a helper, which pays nothing, while a real one stands
 export function setTarget(s, uid) { const f = s.foes.find((x) => x.uid === uid && x.hp > 0); const g = mustHit(s); if (!f || (g.length && !g.includes(f))) return false; s.target = uid; return true; }
 
 export const springOf = (s) => HERO.spring + s.spring; // magic that comes back every turn

@@ -175,6 +175,11 @@ test('a double kill fills your magic, and shows before you lock in; one kill doe
   let s = two(4); let p = E.preview(s); assert.equal(p.falls.length, 2); assert.equal(p.magic, s.maxMagic); let ev = E.lockIn(s); const m = ev.find((e) => e.t === 'multi'); assert.equal(m.count, 2); assert.equal(s.magic, s.maxMagic); assert.equal(s.stats.multis, 1);
   assert.ok(ev.findIndex((e) => e.t === 'multi') < ev.findIndex((e) => e.t === 'fall'), 'the cheer comes before the gold'); s = two(40); p = E.preview(s); assert.equal(p.falls.length, 1); assert.ok(p.magic < s.maxMagic); ev = E.lockIn(s); assert.ok(!ev.some((e) => e.t === 'multi'));
 });
+test('when your target falls the game aims at a real monster, not at a helper that pays nothing', () => {
+  const s = armed(6); const f = s.foes[0]; const mk = (uid, hp, more) => ({ ...structuredClone(f), uid, hp, maxHp: 200, traits: {}, faded: false, roll: 1, bonus: 0, slamIn: 0, callIn: 0, helper: false, ...more }); s.foes = [mk(1, 1), mk(2, 40, { helper: true }), mk(3, 142), mk(4, 170)]; s.target = 1; s.clock = 9; s.hp = 50;
+  set(s, { NW: 2, W: 2, N: 1, C: 1, E: 1, S: 4 }); E.lockIn(s); assert.equal(s.foes.some((x) => x.uid === 1), false); assert.equal(s.target, 3); assert.equal(E.setTarget(s, 2), true, 'you may still choose it');
+  s.foes = s.foes.filter((x) => x.helper); s.phase = 'roll'; E.roll(s); assert.equal(s.target, 2, 'unless it is all there is');
+});
 test('a run saved before double kills were counted can still have one', () => { const s = armed(5); delete s.stats.multis; const f = s.foes[0]; Object.assign(f, { hp: 1, traits: {}, roll: 1 }); s.foes.push({ ...structuredClone(f), uid: 901 }); s.target = f.uid; s.mods = {}; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1 }); s.mods = { splash: 5 }; E.lockIn(s); assert.equal(s.stats.multis, 1); });
 test('the one-file game for playtesters is up to date (if not: node survivor/tools/pack.mjs)', async () => { const { readFileSync } = await import('node:fs'); const { pack } = await import('../tools/pack.mjs'); assert.ok(readFileSync(new URL('../playtest/questdice-playtest.js', import.meta.url), 'utf8') === pack()); });
 test('a card that says every turn begins with the turn you take it', () => {

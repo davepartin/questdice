@@ -227,7 +227,7 @@ const TRAITS = {
   regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} at the end of every turn.` },
   fade: { name: 'Fade', aim: 'On the turns it fades, hit someone else.', text: () => 'Every other turn, only pierce can hurt it.' },
   slam: { name: 'Slam', aim: 'Beat it before the big one, or save shields for it.', text: () => 'Every third turn it hits double.' },
-  call: { name: 'Call', aim: 'Beat it before more of them come.', text: () => 'Every third turn it calls a helper. Helpers pay nothing.' },
+  call: { name: 'Call', aim: 'Beat it before more of them come.', text: () => 'Every third turn it calls a helper. Helpers give no gold and no upgrade.' },
   bounty: { name: 'Bounty', aim: 'Go now, or let the gold go.', text: (n) => `Beat it within 2 turns for ${n} extra gold.` },
   thorns: { name: 'Thorns', aim: 'A few big blows hurt you less than many small ones.', text: (n) => `Hurts you ${n} whenever you attack it.` },
   taunt: { name: 'Guard', aim: 'Put everything into it, and the others open up.', text: () => 'You must attack it first. Splash still gets past.' },
@@ -361,7 +361,7 @@ const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.tr
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
 const hitOf = (s, f) => (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1);
 const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
-function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = pool.length ? [...pool].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || a.hp - b.hp)[0].uid : null; } // never left on one that attack passes through this turn, if there is another
+function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = pool.length ? [...pool].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0].uid : null; } // never left on one that attack passes through this turn, if there is another; and never started on a helper, which pays nothing, while a real one stands
 function setTarget(s, uid) { const f = s.foes.find((x) => x.uid === uid && x.hp > 0); const g = mustHit(s); if (!f || (g.length && !g.includes(f))) return false; s.target = uid; return true; }
 
 const springOf = (s) => HERO.spring + s.spring; // magic that comes back every turn
