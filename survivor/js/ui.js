@@ -39,12 +39,13 @@ export const bgArt = (name) => `${A}bg/${name}.webp`;
 
 // The playmat of the dice grid (Dave): what each of the nine places is, in a picture and a word. You see it before you throw, the dice land on it, and
 // it is the same picture on the screen that explains the grid. d: the die that belongs there, if you have one yet; without one the place is faint.
+// It is quiet on purpose (Dave): the dice are what should catch the eye, and the heart looks like the other eight.
 const PART = { N: ['head', 'Head'], W: ['left-hand', 'Hand'], E: ['right-hand', 'Hand'], S: ['feet', 'Feet'] };
 const art = (src) => h('img', { src, alt: '', draggable: 'false' }); const short = { tower: 'Tower', axe: 'Axe' };
 export function matEl(slot, d) {
   const role = ROLE[slot]; const weapon = role === 'weapon' && (d?.weapon || (slot === 'NW' ? 'sword' : 'shield'));
   const [pic, word] = weapon ? [art(weaponArt(weapon, d?.metal ?? 0)), d ? short[weapon] || WEAPONS[weapon].name : 'Weapon'] : role === 'talent' ? [icon(d ? TALENTS[d.talent].sym : 'star'), d ? TALENTS[d.talent].name.replace(' Die', '') : 'Talent'] : role === 'heart' ? [icon('heart'), 'Heart'] : [art(`${A}dice/mat/${PART[slot][0]}.webp`), PART[slot][1]];
-  return h('span', { class: `mat ${role}${d ? '' : ' empty'}` }, pic, h('small', word), role === 'heart' ? h('em', 'boosts') : d && d.size > 4 ? h('i.sz', `d${d.size}`) : null);
+  return h('span', { class: `mat ${role}${d ? '' : ' empty'}` }, pic, h('small', word), d && d.size > 4 && role !== 'heart' ? h('i.sz', `d${d.size}`) : null);
 }
 
 // sheet(root, content | (close) => content) -> close(). Slides up; tapping outside closes it.

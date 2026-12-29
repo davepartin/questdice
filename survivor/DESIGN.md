@@ -121,7 +121,7 @@ A dark table by firelight. Big numbers, few words. Dave reads on an iPhone: plai
 
 Dave: "The intro screen needs to be more clearer. And simple of what people are rolling on these 9 dice grid", and "Have a playmat on the roll areas that has the heart and hands and feet and weapons and talent icon and words. Then the dice are thrown on those locations."
 
-- **The playmat** (`matEl` in `ui.js`): a picture and a word for each of the nine places. The heart is in the center in gold and says "boosts". A place you have no die for is faint. A weapon or talent shows itself, and a die that has grown says its size (d6 and up).
+- **The playmat** (`matEl` in `ui.js`): a picture and a word for each of the nine places. It is quiet on purpose, so the dice stand out: Dave asked for subtle pictures and for a heart that is not bright and does not say "boosts" on the mat (the tips and the Dice Grid screen still teach that it boosts). A place you have no die for is fainter still. A weapon or talent shows itself, and a die that has grown says its size (d6 and up).
 - **Between turns the dice are off the table** (`away` in `dice3d.js`) and the mat can be read. Roll throws them in from the front, onto their places, and then they cover it.
 - **The first screen** shows that same grid, with one line at the top and four short lines under it. Once, before the first fight on a phone, and as the first page of How to play. The tips in the fight teach the rest, one at a time.
 
