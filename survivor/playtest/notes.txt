@@ -16,7 +16,8 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   heart up | heart down        2 magic: move the heart die one up or down, once a turn (opens early on)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards
-  take 1 | take 1 better NE    keep a card: its number, its size (basic free, better 30 gold, best 70), its side if it needs one
+  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
+                               or the power it takes the place of: take 2 better cleave
   show                         look again
   note <words>                 write down a thought (kept in run1.json.notes)
 

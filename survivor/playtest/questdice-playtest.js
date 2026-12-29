@@ -17,7 +17,8 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   heart up | heart down        2 magic: move the heart die one up or down, once a turn (opens early on)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards
-  take 1 | take 1 better NE    keep a card: its number, its size (basic free, better 30 gold, best 70), its side if it needs one
+  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
+                               or the power it takes the place of: take 2 better cleave
   show                         look again
   note <words>                 write down a thought (kept in run1.json.notes)
 
@@ -661,11 +662,11 @@ for (const [cmd, ...a] of steps) {
   else if (cmd === 'heart') ok = E.turnHeart(s, a[0] === 'down' ? -1 : 1);
   else if (cmd === 'target') ok = E.setTarget(s, Number(String(a[0]).replace('#', '')));
   else if (cmd === 'deck') ok = !!E.chooseDeck(s, a[0]);
-  else if (cmd === 'take') { const step = a[1] ? D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1].toLowerCase()) : 0; ok = E.takeCard(s, Number(a[0]) - 1, step, D.POWERS[a[2]?.toLowerCase()] ? a[2].toLowerCase() : a[2]?.toUpperCase() || null); }
+  else if (cmd === 'take') { const size = D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1]?.toLowerCase()); const side = size < 0 ? a[1] : a[2]; ok = E.takeCard(s, Number(a[0]) - 1, Math.max(0, size), D.POWERS[side?.toLowerCase()] ? side.toLowerCase() : side?.toUpperCase() || null); }
   else if (cmd === 'lock') { name(); const ev = E.lockIn(s); ok = !!ev; if (ev) { name(); say(`LOCK: ${ev.map((e) => WORDS[e.t]?.(e)).filter(Boolean).join('; ')}`); } }
   else if (cmd === 'note') appendFileSync(`${file}.notes`, `t${s.turn} r${s.round} hp${s.hp}: ${a.join(' ')}\n`);
   else { say(`? ${cmd}`); break; }
-  if (!ok) { say(`cannot: ${cmd} ${a.join(' ')}`); break; }
+  if (!ok) { say(`cannot: ${cmd} ${a.join(' ')}${cmd === 'take' && s.phase === 'card' ? '. Say the card, its size and its side or the power it replaces, like: take 1 basic NW. A bigger size needs the gold for it' : ''}`); break; }
 }
 writeFileSync(file, JSON.stringify(s)); show();
 
