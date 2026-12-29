@@ -260,7 +260,7 @@ export function cardPool(s, deck) {
     // a new weapon or a new talent: you say left or right, and it fills an empty place or takes the place of what is there
     const deal = (kind, id, w) => { const c = { key: `${kind}:${id}`, kind, id, w, needsSide: true, steps: [{}, {}, {}] }; if (SIDES[kind].some((k) => dieAfter(s, c, 0, k))) out.push(c); };
     const held = (id) => SIDES.weapon.filter((k) => s.dice[k]?.weapon === id).length; const room = SIDES.weapon.some((k) => !s.dice[k]); const late = s.round >= RUN.specialAt;
-    if (held('sword') < 2) deal('weapon', 'sword', room ? 1.8 : 1.2); if (!held('shield')) deal('weapon', 'shield', room ? 1.8 : 1.2);
+    deal('weapon', 'sword', room ? 1.8 : 1.2); if (!held('shield')) deal('weapon', 'shield', room ? 1.8 : 1.2);
     if (late) for (const id of Object.keys(WEAPONS)) if (!FIRST.includes(id) && !held(id)) deal('weapon', id, room ? 1.2 : 0.8);
     if (late) for (const k of SIDES.weapon) { const d = s.dice[k]; const m0 = d?.metal ?? 0; if (d && m0 < 2) out.push({ key: `metal:${k}`, kind: 'metal', id: d.weapon, slot: k, w: 1, steps: METALS.slice(m0 + 1).map((_, i) => ({ metal: m0 + 1 + i })) }); }
     const corner = SIDES.talent.some((k) => !s.dice[k]); for (const id of Object.keys(TALENTS)) if (!SIDES.talent.some((k) => s.dice[k]?.talent === id)) deal('talent', id, corner ? 0.8 : 0.35);
@@ -284,15 +284,16 @@ export function chooseDeck(s, deck) {
   if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
   if (deck === 'power' && pool.some((c) => c.swap)) { draw(pool.filter((c) => c.swap)); while (cards.length < OFFER && pool.some((c) => !c.swap)) draw(pool.filter((c) => !c.swap)); } // three in hand: one new power, and the rest make yours stronger
   while (cards.length < OFFER && pool.length) draw(pool);
-  if (cards.every((c) => c.swap || (c.needsSide && SIDES[c.kind].every((k) => s.dice[k])))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade something away: one becomes no, thank you
+  if (cards.every((c) => c.swap || (c.needsSide && SIDES[c.kind].every((k) => s.dice[k] && s.dice[k][c.kind] !== c.id)))) { if (cards.length >= OFFER) cards.pop(); cards.push({ key: 'keep', kind: 'keep', w: 0, steps: [{ gold: RUN.keep }] }); } // every card would trade something away: one becomes no, thank you
   shuffle(s, cards);
   s.offer = { deck, cards }; s.phase = 'card'; return s.offer;
 }
 // The die you would hold after taking a new weapon or talent at this step on this side. In an empty place it is a d4 (then d6, d8); a shield starts one size bigger. In place of
-// another it keeps that one's size and metal and goes one bigger (then two, three). null: it is that die already, or this step adds nothing.
+// another it keeps that one's size and metal and goes one bigger (then two, three), and a second Sword on a Sword does the same: you always choose the hand (Dave).
+// null: this step adds nothing.
 export function dieAfter(s, c, step, side) {
-  const old = s.dice[side]; if (!SIDES[c.kind]?.includes(side) || old?.[c.kind] === c.id) return null; const at = Math.max(old ? SIZES.indexOf(old.size) + 1 : 0, WEAPONS[c.id]?.big || 0) + step; const top = SIZES.length - 1;
-  if (step && at > top) return null; const size = SIZES[Math.min(top, at)]; if (c.kind === 'talent') return { size, talent: c.id };
+  const old = s.dice[side]; if (!SIDES[c.kind]?.includes(side)) return null; const at = Math.max(old ? SIZES.indexOf(old.size) + 1 : 0, WEAPONS[c.id]?.big || 0) + step; const top = SIZES.length - 1;
+  if (at > top && (step || old?.[c.kind] === c.id)) return null; const size = SIZES[Math.min(top, at)]; if (c.kind === 'talent') return { size, talent: c.id };
   return { size, weapon: c.id, metal: Math.max(FIRST.includes(c.id) ? BASIC : 0, old?.metal ?? (old ? 0 : BASIC)) }; // a special weapon is never plainer than Bronze
 }
 // The power you would hold after giving up `out` for this one. It comes in at the same level (then one, two higher). null: there is no such level.

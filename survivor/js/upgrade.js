@@ -69,10 +69,10 @@ function say(run, c, step, side) {
       lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), h('p', amount(W.sym, W.per), ` ${symbolOn(S.metal)}`), how(SYMS[W.sym].how)], base: strip() };
   }
   if (c.needsSide) { // a new weapon or talent, in an empty place or in place of another
-    const kick = before ? `Trade your ${before.weapon ? WEAPONS[before.weapon].name : TALENTS[before.talent].name}` : c.kind === 'talent' ? 'New talent' : c.id === 'shield' || c.id === 'tower' ? 'New shield' : 'New weapon'; const grew = before ? h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`)) : null;
+    const same = before?.[c.kind] === c.id; const kick = same ? `Bigger ${WEAPONS[c.id].name}` : before ? `Trade your ${before.weapon ? WEAPONS[before.weapon].name : TALENTS[before.talent].name}` : c.kind === 'talent' ? 'New talent' : c.id === 'shield' || c.id === 'tower' ? 'New shield' : 'New weapon'; const grew = before ? h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`)) : null;
     if (c.kind === 'talent') { const T = TALENTS[c.id]; return { art: [`t${c.id}${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot }))], kick, name: T.name, lines: [grew, h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() }; }
     const W = WEAPONS[c.id]; const other = run.dice[SIDES.weapon.find((k) => k !== slot)]; const two = other && WEAPONS[other.weapon].job === W.job;
-    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: other?.weapon === c.id ? `Second ${W.name}` : W.name,
+    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: other?.weapon === c.id && !same ? `Second ${W.name}` : W.name,
       lines: [grew, mixOf(after), after.metal >= 0 ? h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`) : before ? null : how(W.job === 'atk' ? 'Hits harder than a bare hand.' : 'Stops damage when they hit back.'), after.metal >= 0 && !before ? how(SYMS[W.sym].how) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
@@ -215,7 +215,7 @@ export function openUpgrade(root, run, { save } = {}) {
       });
       drawFoot();
     }
-    const asks = (c) => !!(c.needsSide || c.swap) && E.sidesFor(run, c).length > 1; // only when there is something to choose
+    const asks = (c) => !!c.needsSide || (!!c.swap && E.sidesFor(run, c).length > 1); // a weapon or a talent always shows both sides, so you see where it goes
     function sizes(c) {
       const { step, side } = pick; const list = stepsOf(run, c, side);
       if (list.length < 2) return h('p.up-onesize', c.kind === 'level' ? 'The last level. Free.' : 'One size, always free');
@@ -228,15 +228,15 @@ export function openUpgrade(root, run, { save } = {}) {
     // A power says which of your three it takes the place of.
     function hands(c) {
       const { step, side } = pick; if (c.swap) return h('div.up-hands.powers', run.powers.map((p) => h('button.up-hand', { class: side === p.id ? 'on' : '', 'aria-pressed': String(side === p.id), onclick: (e) => { e.stopPropagation(); hand(p.id); } }, h('i.up-pow', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.up-goes', h('small', side === p.id ? 'Goes' : 'Trade'), h('b', { class: / /.test(POWERS[p.id].name) ? '' : 'long' }, powerName(p.id, p.lv).replace(/ (\S+) (\d)$/, ' $1\u00a0$2')))))); const then = (k) => E.dieAfter(run, c, step, k) || E.dieAfter(run, c, 0, k);
-      return h('div.up-hands', E.sidesFor(run, c).map((k) => { const d = run.dice[k]; const was = d && (d.weapon ? WEAPONS[d.weapon].name : TALENTS[d.talent].name.replace(' Die', ''));
-        return h('button.up-hand', { class: `${side === k ? 'on' : ''}${d ? '' : ' free'}`, 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', SLOTS.map((x) => h('i', { class: x === k ? 'here' : run.dice[x] ? 'on' : '' }))),
-          h('span.up-goes', h('b', k.endsWith('W') ? 'Left' : 'Right'), h('small', d ? `Trade ${was.replace(/(?<=\S) Shield$/, '')}` : 'Empty'), h('span', d ? [sizeOf(d), ' '] : null, h('b.new', `› ${d && d.metal === then(k).metal ? `d${then(k).size}` : sizeOf(then(k))}`)))); }));
+      return h('div.up-hands', SIDES[c.kind].map((k) => { const d = run.dice[k]; const room = !!E.dieAfter(run, c, 0, k); const was = d && (d.weapon ? WEAPONS[d.weapon].name : TALENTS[d.talent].name.replace(' Die', ''));
+        return h('button.up-hand', { class: `${side === k ? 'on' : ''}${d && d[c.kind] !== c.id ? '' : ' free'}${room ? '' : ' full'}`, disabled: !room, 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', SLOTS.map((x) => h('i', { class: x === k ? 'here' : run.dice[x] ? 'on' : '' }))),
+          h('span.up-goes', h('b', k.endsWith('W') ? 'Left' : 'Right'), h('small', !room ? 'Biggest already' : d ? `${d[c.kind] === c.id ? 'Grow' : 'Trade'} ${was.replace(/(?<=\S) Shield$/, '')}` : 'Empty'), h('span', d ? [sizeOf(d), ' '] : null, room && h('b.new', `› ${d && d.metal === then(k).metal ? `d${then(k).size}` : sizeOf(then(k))}`)))); }));
     }
 
     function drawFoot() {
       if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. The first size is free.')); return; }
       const { i, step, side } = pick; const c = run.offer.cards[i]; const price = E.priceOf(step); const short = price - run.gold; const ok = E.canTake(run, i, step, side);
-      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, c.kind === 'keep' ? keepWhat(run) : short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : (c.needsSide || c.swap) && !side ? `Pick the ${c.swap ? 'power' : c.kind} to trade` : [`Take ${lvOf(run, c, step, side) != null ? powerName(c.id, lvOf(run, c, step, side)) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
+      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, c.kind === 'keep' ? keepWhat(run) : short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : (c.needsSide || c.swap) && !side ? (c.swap ? 'Pick the power to trade' : 'Pick left or right') : [`Take ${lvOf(run, c, step, side) != null ? powerName(c.id, lvOf(run, c, step, side)) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
     }
 
     async function take() {

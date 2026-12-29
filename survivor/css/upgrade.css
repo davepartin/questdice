@@ -79,7 +79,7 @@
 /* which of your three powers a new one takes the place of: small copies of the cards beside the board */
 .up-hands.powers .up-hand { position: relative; container-type: inline-size; overflow: hidden; grid-template-columns: minmax(0, 1fr); padding: 6px 3px; text-align: center; } .up-pow { position: absolute; inset: 0; background: center / cover; } .up-pow::after { content: ''; position: absolute; inset: 0; background: rgba(13, 8, 30, .66); } .up-hand.on .up-pow::after { background: rgba(74, 12, 32, .78); }
 .up-hands.powers .up-goes { position: relative; white-space: normal; text-shadow: 0 1px 3px #000; } .up-hands.powers .up-goes > b { font-size: 14.5px; line-height: 1.08; text-wrap: balance; } .up-hands.powers .up-goes > b.long { font-size: min(14.5px, 14cqi); letter-spacing: -.03em; } .up-hands.powers .up-goes small { color: #d7cdf0; }
-.up-hand.on { border-color: var(--bad); background: #331421; } .up-hand.free.on { border-color: var(--good); background: #12301f; }
+.up-hand.on { border-color: var(--bad); background: #331421; } .up-hand.free.on { border-color: var(--good); background: #12301f; } .up-hand.full { opacity: .5; } /* red: you give something up. green: you only gain */
 
 /* less room: first one line goes, then everything but the name and the numbers */
 .up-card:not(.on) { container-type: size; }
