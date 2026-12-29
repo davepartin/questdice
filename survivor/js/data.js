@@ -79,22 +79,23 @@ export const powerName = (id, lv) => `${POWERS[id].name} ${lv + 1}`;
 // word: what stands right above its button in the fight
 export const BASICS = {
   mend: { name: 'Heal', word: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
-  heart: { name: 'Rotate the Heart', word: 'Rotate', how: 'Move your heart die up one or down one, and it boosts different dice.', cost: 4 },
+  heart: { name: 'Rotate the Heart', word: 'Rotate', how: 'Move your heart die up one or down one, and it boosts different dice.', cost: 3 },
 };
 // No power may be one you must have. Held alone, each takes the computer Knight about as far as any other (tools/powers.mjs measures it; docs/PLAYTEST.md has the figures).
-// starter: every Knight begins with it (HERO.powers), so no card brings it. It grows and can be traded like the others. Its price is the same as turning the heart: one or the other
+// The dice do most of the work and a power helps (Dave: never one press that is worth more than the whole board). One good die's worth at the most, and dear enough that you press one or two a turn, not all three.
+// starter: every Knight begins with it (HERO.powers), so no card brings it. It grows and can be traded like the others.
 export const POWERS = {
-  strike: { name: 'Power Strike', how: 'One mighty blow on your target. Save up for it.', cost: [4, 4, 4, 4, 4], pay: [{ atk: 10 }, { atk: 15 }, { atk: 21 }, { atk: 28 }, { atk: 36 }], art: 'knight-strike', starter: true },
-  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 4 }, { atk: 9, splash: 6 }, { atk: 12, splash: 9 }, { atk: 16, splash: 12 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 7 }, { atk: 11 }, { atk: 15 }, { atk: 20 }, { atk: 26 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 8 }, { block: 12 }, { block: 16 }, { block: 21 }, { block: 28 }], art: 'dwarf-brace' },
-  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }, { block: 15 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 2, 1, 1], pay: [{ pierce: 7 }, { pierce: 10 }, { pierce: 14 }, { pierce: 18 }, { pierce: 24 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [2, 2, 2, 2, 2], pay: [{ heal: 10 }, { heal: 14 }, { heal: 19 }, { heal: 26 }, { heal: 35 }], art: 'wizard-light' },
-  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }, { heal: 14, block: 14 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 6, 6, 5, 5], pay: [{ all: 7 }, { all: 10 }, { all: 13 }, { all: 17 }, { all: 22 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', how: 'Adds to your blow, and gives you another chance to reroll.', cost: [2, 2, 1, 1, 1], pay: [{ atk: 3, reroll: 1 }, { atk: 5, reroll: 1 }, { atk: 7, reroll: 1 }, { atk: 10, reroll: 2 }, { atk: 14, reroll: 2 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'A flashy blow that earns gold for your next card, but not for your score.', cost: [2, 2, 2, 2, 2], pay: [{ atk: 4, gold: 8 }, { atk: 7, gold: 12 }, { atk: 10, gold: 16 }, { atk: 14, gold: 21 }, { atk: 19, gold: 27 }], art: 'bard-goldhymn' },
+  strike: { name: 'Power Strike', how: 'One mighty blow on your target. Save up for it.', cost: [4, 4, 4, 4, 4], pay: [{ atk: 8 }, { atk: 11 }, { atk: 14 }, { atk: 17 }, { atk: 20 }], art: 'knight-strike', starter: true },
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [4, 4, 4, 4, 4], pay: [{ atk: 4, splash: 3 }, { atk: 5, splash: 4 }, { atk: 6, splash: 5 }, { atk: 8, splash: 6 }, { atk: 10, splash: 7 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [2, 2, 2, 2, 2], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 10 }, { atk: 12 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [3, 3, 3, 3, 3], pay: [{ block: 6 }, { block: 8 }, { block: 10 }, { block: 13 }, { block: 16 }], art: 'dwarf-brace' },
+  counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [3, 3, 3, 3, 3], pay: [{ block: 4 }, { block: 5 }, { block: 7 }, { block: 9 }, { block: 11 }], counter: true, art: 'knight-riposte' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [3, 3, 3, 3, 3], pay: [{ pierce: 5 }, { pierce: 7 }, { pierce: 9 }, { pierce: 11 }, { pierce: 14 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [4, 4, 4, 4, 4], pay: [{ heal: 7 }, { heal: 9 }, { heal: 11 }, { heal: 14 }, { heal: 17 }], art: 'wizard-light' },
+  dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [3, 3, 3, 3, 3], pay: [{ heal: 3, block: 3 }, { heal: 4, block: 4 }, { heal: 5, block: 5 }, { heal: 7, block: 7 }, { heal: 9, block: 9 }], art: 'bard-mending' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 6, 6, 6, 6], pay: [{ all: 5 }, { all: 7 }, { all: 9 }, { all: 11 }, { all: 13 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Adds to your blow, and gives you another chance to reroll.', cost: [3, 3, 3, 3, 3], pay: [{ atk: 3, reroll: 1 }, { atk: 4, reroll: 1 }, { atk: 5, reroll: 1 }, { atk: 7, reroll: 2 }, { atk: 9, reroll: 2 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'A flashy blow that earns gold for your next card, but not for your score.', cost: [3, 3, 3, 3, 3], pay: [{ atk: 4, gold: 6 }, { atk: 6, gold: 9 }, { atk: 8, gold: 12 }, { atk: 10, gold: 15 }, { atk: 13, gold: 18 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -122,17 +123,19 @@ export const RUN = {
   young: { 2: 0.55, 3: 0.7, 4: 0.85 }, // the share of its health a monster has when it comes this early
   opens: { mend: 1, heart: 2 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
-  cap: 4,            // the most the table holds; when it is full, everyone gets angry instead
-  angry: 1,          // how much harder everyone hits each time that happens. It lasts
+  cap: 4,            // the most the table holds; when it is full, the next one waits outside
+  angry: 1,          // and from round angryFrom (act three) everyone hits this much harder each time that happens. It lasts
+  angryFrom: 14,
+  mild: { 2: 2 },    // monsters of this level hit this much softer than their own number, though never softer than their bare die: act two is where runs used to pile up
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 8, 14, 20], // the round each monster deck opens, and with it an act (ACTS)
-  meaner: { from: 6, every: 3, late: 21 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
+  meaner: { from: 6, every: 4, late: 18 }, // new monsters hit 1 harder for each `every` rounds past `from`, and 1 more every round past `late`: meaner, not thicker
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
   finish: 30,        // the last round. The Ember Queen comes, nobody comes after her, and when she falls you have won (Dave: beat the game, then see who made the most gold)
   boss: 'vharaxis',  // seen nowhere before then. She lands on every other monster still standing, and then it is only you and her (Dave: "she squishes the other monsters")
-  kings: 1, kingsMore: 5, // bosses standing at once from round 20: one, and one more every this many rounds. While that many stand, the next monster is a level 3 one
+  kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
 // The score is all the gold you make, whether you spend it or not (engine: earn). Two things do not count: Showboat's gold, and your own gold taken back from a thief.
@@ -170,32 +173,32 @@ export const MONSTERS = Object.fromEntries([
   m('wisp', 'Will-o’-the-Wisp', 1, 57, 6, 0, 8, { fade: 1 }),
   m('puffball', 'Puffball', 1, 69, 4, 0, 7, { regrow: 4 }),
 
-  m('skeleton', 'Bone Soldier', 2, 96, 6, 1, 10, { armour: 4 }),
-  m('spider', 'Crypt Spider', 2, 123, 6, 1, 10, { web: 1 }),
-  m('wraith', 'Wraith', 2, 112, 6, 2, 11, { drain: 3 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 120, 6, 1, 11, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 127, 6, 3, 10, { thief: 10 }),
-  m('dirgesinger', 'Dirge Singer', 2, 112, 6, 1, 11, { howl: 4 }),
-  m('cinderling', 'Cinderling', 2, 112, 6, 1, 11, { thorns: 2 }),
-  m('nightblade', 'The Nightblade', 2, 109, 6, 0, 12, { pierce: 1 }),
-  m('foxrogue', 'Sir Reginald Brush', 2, 121, 8, 0, 7, { bounty: 25 }),
-  m('hivedrone', 'Glass-Hive Stinger', 2, 100, 6, 1, 11, { rage: 1 }),
+  m('skeleton', 'Bone Soldier', 2, 83, 6, 1, 10, { armour: 4 }),
+  m('spider', 'Crypt Spider', 2, 106, 6, 1, 10, { web: 1 }),
+  m('wraith', 'Wraith', 2, 96, 6, 2, 11, { drain: 3 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 103, 6, 1, 11, { slam: 1 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 109, 6, 3, 10, { thief: 10 }),
+  m('dirgesinger', 'Dirge Singer', 2, 96, 6, 1, 11, { howl: 4 }),
+  m('cinderling', 'Cinderling', 2, 96, 6, 1, 11, { thorns: 2 }),
+  m('nightblade', 'The Nightblade', 2, 94, 6, 0, 12, { pierce: 1 }),
+  m('foxrogue', 'Sir Reginald Brush', 2, 104, 8, 0, 7, { bounty: 25 }),
+  m('hivedrone', 'Glass-Hive Stinger', 2, 86, 6, 1, 11, { rage: 1 }),
 
-  m('ogre', 'Hill Ogre', 3, 176, 10, 1, 18, { slam: 1 }),
-  m('treant', 'The Wrath-Oak', 3, 171, 8, 2, 18, { regrow: 8 }),
-  m('ironwarden', 'Ironclad Warden', 3, 149, 8, 2, 18, { armour: 8 }),
-  m('direbear', 'Gravelhide, the Dire Bear', 3, 160, 8, 2, 18, { rage: 2 }),
-  m('yeti', 'Big Muriel', 3, 198, 8, 3, 18, { taunt: 1 }),
-  m('bonewarden', 'Bone Warden', 3, 166, 8, 2, 20, { call: 1 }, 'skeleton'),
-  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 160, 8, 0, 20, { pierce: 1 }),
-  m('lampsnuffer', 'The Lamp-Snuffer', 3, 182, 8, 4, 18, { drain: 5 }),
+  m('ogre', 'Hill Ogre', 3, 151, 10, 1, 18, { slam: 1 }),
+  m('treant', 'The Wrath-Oak', 3, 147, 8, 2, 18, { regrow: 8 }),
+  m('ironwarden', 'Ironclad Warden', 3, 128, 8, 2, 18, { armour: 8 }),
+  m('direbear', 'Gravelhide, the Dire Bear', 3, 138, 8, 2, 18, { rage: 2 }),
+  m('yeti', 'Big Muriel', 3, 170, 8, 3, 18, { taunt: 1 }),
+  m('bonewarden', 'Bone Warden', 3, 143, 8, 2, 20, { call: 1 }, 'skeleton'),
+  m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 138, 8, 0, 20, { pierce: 1 }),
+  m('lampsnuffer', 'The Lamp-Snuffer', 3, 157, 8, 4, 18, { drain: 5 }),
 
-  m('goblinking', 'The Goblin King', 4, 320, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 320, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 281, 10, 1, 36, { armour: 8, slam: 1 }),
-  m('silkwood', 'The Grave-Silk Matriarch', 4, 320, 10, 3, 36, { web: 1, regrow: 12 }),
-  m('hivequeen', 'The Glass-Hive Queen', 4, 286, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  { ...m('vharaxis', 'The Ember Queen', 4, 600, 10, 1, 100, { pierce: 1, rage: 2 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
-  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 310, 10, 2, 36, { howl: 4, rage: 2 }),
-  m('lich', 'The Hollow Lich', 4, 331, 10, 6, 36, { drain: 6, fade: 1 }),
+  m('goblinking', 'The Goblin King', 4, 294, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 294, 10, 6, 36, { howl: 6, thief: 20 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 259, 10, 1, 36, { armour: 8, slam: 1 }),
+  m('silkwood', 'The Grave-Silk Matriarch', 4, 294, 10, 3, 36, { web: 1, regrow: 12 }),
+  m('hivequeen', 'The Glass-Hive Queen', 4, 263, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
+  { ...m('vharaxis', 'The Ember Queen', 4, 552, 10, 1, 100, { pierce: 1, rage: 2 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
+  m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 285, 10, 2, 36, { howl: 4, rage: 2 }),
+  m('lich', 'The Hollow Lich', 4, 305, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));

@@ -451,3 +451,20 @@ With four levels, all three powers were at the top in 16 runs of 30; with five, 
 | Never more than one boss (36 runs) | 34.4 | 73 | 27%, but far too long |
 | **One boss at a time from round 20, a second from 25, a third from 30** | 25.5 and 26.1 | 63 | 27% and 26% |
 | The same, a second from 24, a third from 28 | 25.1 and 26.0 | 52 | 27% and 26% |
+
+## The dice lead and the powers help
+
+Dave, after round 28: "some of the magical powers were one touch ... equaled all the work of rolling these dice." His run, replayed: in act four his dice stopped 5 damage a turn and his powers 33, and he pressed the same three powers in 15 turns of 17, with magic to spare. The computer Knight's powers did about half the hitting.
+
+**Dice alone** (no powers, no Heal, no Rotate): round 13 or 14 for a strong player and 8 for an average one, and nobody wins. With monsters far easier (15 to 40% less health in the later acts, and no late climb) the strong one wins about a quarter of the time on dice alone. The game now sits between the two: powers about half as big at the top and two or three times the price, monsters a little easier. (180 strong runs and 120 average ones after; 150 and 90 before.)
+
+| | Before | After |
+|---|---|---|
+| Powers' share of the hitting, act two | 50% strong, 57% average | 31%, 36% |
+| Powers' share of the hitting, act four | 42%, 59% | 23%, 31% |
+| Average player: round, and out in rounds 8 to 13 | 17.0, 23% | 17.8, 13% |
+| Strong player: round, wins | 23.9, 15% | 24.0, 22% |
+
+In the same change: only a straight carries leftover damage on; Rotate costs 3; act two's monsters hit 2 softer; a full table is angry only from round 14; one boss at a time (the biggest help to winning of them all); new monsters climb faster from round 18, not 21, to pay for it. Making the straights smaller made no difference that could be measured.
+
+**One power at a time** (40 to 80 runs each, give or take 0.7): Rally Cry at 2 magic was a must-have (26 to 27 rounds, 43 to 58% wins), so it costs 3: 24.5 and 20%. The rest go from 21.7 (Second Wind) to 25.3 (Showboat). The guarding three are lowest, but the computer rarely uses them and people lean on them: watch the real runs.

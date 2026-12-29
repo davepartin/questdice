@@ -29,7 +29,7 @@ test('the first one waits for you: a dummy with no clock, then a sword or a shie
 test('magic starts at nothing and is built up: what you roll, and three more every turn after the first', () => {
   const s = E.newRun({ seed: 3 }); assert.equal(s.magic, 0); assert.equal(E.springOf(s), 3); s.foes[0].hp = 999; set(s, { W: 3, E: 1, N: 1, C: 2, S: 1 }); E.lockIn(s); assert.equal(s.magic, 3 + 3); assert.equal(D.HERO.magic, 0);
   const g = E.newRun({ seed: 3 }); for (const [k, want] of [['strike', false], ['press', true]]) { g.powers = []; assert.equal(E.cardPool(g, 'power').some((c) => c.id === k), want, 'you begin with Power Strike, so no card brings it'); } g.powers = [{ id: 'strike', lv: 0 }]; assert.ok(E.cardPool(g, 'power').some((c) => c.key === 'level:strike'), 'but cards make it stronger');
-  assert.equal(D.POWERS.strike.cost[0], D.BASICS.heart.cost, 'one or the other'); g.magic = 4; g.phase = 'roll'; E.roll(g); const was = E.tally(g).atk; assert.ok(E.usePower(g, 'strike')); assert.deepEqual([g.magic, E.tally(g).atk], [0, was + 10]); assert.equal(E.usePower(g, 'strike'), false);
+  assert.equal(D.BASICS.heart.cost, 3, 'what comes back every turn pays for it'); g.magic = 4; g.phase = 'roll'; E.roll(g); const was = E.tally(g).atk; assert.ok(E.usePower(g, 'strike')); assert.deepEqual([g.magic, E.tally(g).atk], [0, was + 8]); assert.equal(E.usePower(g, 'strike'), false);
 });
 test('healing is there from the start and turning the heart opens next, and it says so once', () => {
   const s = E.newRun({ seed: 6 }); s.maxHp = s.hp = 9999; s.magic = 9; set(s, { W: 1, E: 1, N: 1, C: 2, S: 1 }); assert.equal(E.turnHeart(s, 1), false); assert.match(E.basicInfo(s, 'heart').why, /round 2/); s.hp = 20; assert.equal(E.mend(s), 3); s.hp = 9999; const seen = [];
@@ -122,11 +122,11 @@ test('the same seed and the same taps make the same run, through a save', () => 
   const play = (save) => { let s = E.newRun({ seed: 77 }); for (let i = 0; i < 60 && s.phase !== 'over'; i++) { if (save) s = JSON.parse(JSON.stringify(s)); if (s.phase === 'deck') { const o = E.chooseDeck(s, E.decksOpen(s)[0]); assert.ok(E.takeCard(s, 0, 0, E.sidesFor(s, o.cards[0])[0])); } else if (s.phase === 'roll') E.roll(s); else E.lockIn(s); } return [s.round, s.hp, s.score, s.gold, s.dice]; };
   assert.deepEqual(play(true), play(false));
 });
-test('clearing the table brings the next monster at once; a full table gets angry instead', () => {
+test('clearing the table brings the next monster at once; a full table makes the next one wait, and from act three it gets angry', () => {
   const s = E.newRun({ seed: 3 }); for (const f of s.foes) { f.hp = 1; f.traits = {}; } E.roll(s); s.mods.all = 99; const r = s.round; const ev = E.lockIn(s);
   assert.ok(ev.some((e) => e.t === 'clear')); assert.equal(s.foes.length, 1); assert.equal(s.round, r + 1); assert.equal(s.phase, 'deck');
-  const q = E.newRun({ seed: 4 }); q.hp = q.maxHp = 9999; while (q.foes.length < 4) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); for (const f of q.foes) { f.hp = f.maxHp = 9999; f.traits = {}; } q.clock = 1; const b0 = q.foes[0].bonus; E.roll(q); const e2 = E.lockIn(q);
-  assert.ok(e2.some((e) => e.t === 'angry')); assert.equal(q.foes.length, 4); assert.equal(q.foes[0].bonus, b0 + D.RUN.angry);
+  for (const [round, angry] of [[8, false], [12, false], [13, true], [22, true]]) { const q = E.newRun({ seed: 4 }); q.round = round; q.hp = q.maxHp = 9999; while (q.foes.length < 4) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); for (const f of q.foes) { f.hp = f.maxHp = 9999; f.traits = {}; } q.clock = 1; const b0 = q.foes[0].bonus; E.roll(q); const e2 = E.lockIn(q);
+  assert.equal(e2.some((e) => e.t === 'angry'), angry); assert.equal(e2.some((e) => e.t === 'full'), !angry); assert.equal(q.foes.length, 4); assert.equal(q.round, round + 1); assert.equal(q.foes[0].bonus, b0 + (angry ? D.RUN.angry : 0)); }
 });
 test('gold buys a bigger step, never a second card; a boss pays one card from each deck', () => {
   const s = E.newRun({ seed: 5 }); s.phase = 'deck'; s.gold = 200; s.picks = [1, 2, 3].map(() => ({ from: 9, each: true })); const got = [];
@@ -180,6 +180,17 @@ test('when your target falls the game aims at a real monster, not at a helper th
   set(s, { NW: 2, W: 2, N: 1, C: 1, E: 1, S: 4 }); E.lockIn(s); assert.equal(s.foes.some((x) => x.uid === 1), false); assert.equal(s.target, 3); assert.equal(E.setTarget(s, 2), true, 'you may still choose it');
   s.foes = s.foes.filter((x) => x.helper); s.phase = 'roll'; E.roll(s); assert.equal(s.target, 2, 'unless it is all there is');
 });
+test('only a straight carries leftover damage on, to the one monster the game would aim at next', () => {
+  const make = (board, foes) => { const s = armed(6); const f = s.foes[0]; s.foes = foes.map((x, i) => ({ ...structuredClone(f), uid: i + 1, maxHp: 200, traits: {}, faded: false, roll: 1, bonus: 0, slamIn: 0, callIn: 0, helper: false, ...x })); s.target = 1; s.clock = 9; s.hp = 50; s.mods = {}; s.dice.NW = { size: 8, weapon: 'sword', metal: D.BASIC }; s.dice.NE = { size: 8, weapon: 'sword', metal: D.BASIC }; for (const k of ['N', 'W', 'E', 'S']) s.dice[k] = { size: 6 }; for (const k of ['SW', 'SE']) delete s.dice[k]; set(s, board); return s; };
+  const run = { NW: 6, W: 1, N: 2, C: 3, E: 4, S: 1, NE: 5 }; const dull = { NW: 6, W: 1, N: 2, C: 3, E: 1, S: 1, NE: 6 }; const foes = [{ hp: 3 }, { hp: 90 }, { hp: 60 }, { hp: 20, helper: true }]; const hp = (s, uid) => s.foes.find((f) => f.uid === uid)?.hp;
+  const s = make(run, foes); const T = E.tally(s); assert.equal(T.combos.find((c) => c.kind === 'straight').length, 6); const over = T.atk + T.pierce - 3; const pv = E.preview(s); assert.deepEqual(pv.spill, { uid: 3, from: 1, n: over }); const ev = E.lockIn(s); assert.deepEqual(ev.filter((e) => e.t === 'spill').map((e) => [e.uid, e.from, e.n]), [[3, 1, over]]); assert.deepEqual([hp(s, 1), hp(s, 2), hp(s, 3), hp(s, 4)], [undefined, 90, 60 - over, 20]);
+  const d = make(dull, foes); assert.ok(!E.tally(d).combos.some((c) => c.kind === 'straight')); assert.equal(E.preview(d).spill, null); E.lockIn(d); assert.deepEqual([hp(d, 2), hp(d, 3), hp(d, 4)], [90, 60, 20], 'any other blow loses it');
+  const a = make(run, [{ hp: 3 }, { hp: 60, traits: { armour: 8 } }]); assert.equal(E.preview(a).spill.n, over - 8, 'armor still counts'); const two = make(run, [{ hp: 3 }, { hp: 2 }, { hp: 60 }]); two.magic = 0; const e2 = E.lockIn(two); assert.ok(e2.some((e) => e.t === 'multi'), 'two in one turn is a double kill'); assert.equal(hp(two, 3), 60, 'and there it stops');
+  const last = make(run, [{ hp: 200 }, { hp: 60 }]); assert.equal(E.preview(last).spill, null, 'nothing is left over until the target falls'); const faint = make(run, [{ hp: 3 }, { hp: 60, faded: true, traits: { fade: 1 } }]); assert.equal(E.preview(faint).spill, null);
+});
+test('no press of a power is worth more than a good board, and none is so cheap that all three go every turn', () => {
+  for (const P of Object.values(D.POWERS)) { assert.ok(P.cost.every((c) => c >= 2), `${P.name} is too cheap`); for (const p of P.pay) assert.ok((p.atk || 0) + (p.pierce || 0) + (p.block || 0) + (p.heal || 0) <= 20, `${P.name} is too strong`); }
+});
 test('a run saved before double kills were counted can still have one', () => { const s = armed(5); delete s.stats.multis; const f = s.foes[0]; Object.assign(f, { hp: 1, traits: {}, roll: 1 }); s.foes.push({ ...structuredClone(f), uid: 901 }); s.target = f.uid; s.mods = {}; set(s, { NW: 4, W: 2, NE: 2, E: 1, N: 1, S: 1, C: 1 }); s.mods = { splash: 5 }; E.lockIn(s); assert.equal(s.stats.multis, 1); });
 test('the one-file game for playtesters is up to date (if not: node survivor/tools/pack.mjs)', async () => { const { readFileSync } = await import('node:fs'); const { pack } = await import('../tools/pack.mjs'); assert.ok(readFileSync(new URL('../playtest/questdice-playtest.js', import.meta.url), 'utf8') === pack()); });
 test('a card that says every turn begins with the turn you take it', () => {
@@ -229,7 +240,7 @@ test('the score is the gold you make: spending never lowers it, and Showboat and
   s.phase = 'deck'; s.picks = [{ from: 1 }]; s.gold = 100; made = s.score; E.chooseDeck(s, 'hero'); const i = s.offer.cards.findIndex((c) => c.steps[1]); if (i >= 0) { assert.ok(E.takeCard(s, i, 1)); assert.equal(s.gold, 70); } assert.equal(s.score, made);
 });
 test('from round 20 the next monster is a boss only when there is room for one more boss', () => {
-  for (const [round, up, boss] of [[20, 0, true], [20, 1, false], [24, 1, false], [25, 1, true], [25, 2, false], [29, 2, false]]) { const s = at(round - 2, ...Array.from({ length: up + 1 }, () => ({ hp: 900 }))); s.foes.forEach((f, i) => { f.lv = i < up ? 4 : 3; f.id = 'x'; }); s.next = 'ogre'; s.clock = 1; E.roll(s); s.mods = {}; E.lockIn(s); assert.equal(s.round, round - 1); assert.equal(D.MONSTERS[s.next].lv === 4, boss, `round ${round} with ${up} standing`); }
+  for (const [round, up, boss] of [[20, 0, true], [20, 1, false], [24, 1, false], [25, 0, true], [25, 1, false], [29, 1, false]]) { const s = at(round - 2, ...Array.from({ length: up + 1 }, () => ({ hp: 900 }))); s.foes.forEach((f, i) => { f.lv = i < up ? 4 : 3; f.id = 'x'; }); s.next = 'ogre'; s.clock = 1; E.roll(s); s.mods = {}; E.lockIn(s); assert.equal(s.round, round - 1); assert.equal(D.MONSTERS[s.next].lv === 4, boss, `round ${round} with ${up} standing`); }
 });
 test('a run begun before the game had an end gets one, and its score becomes the gold it made', () => {
   const old = at(22, { hp: 90 }); for (const k of ['finish', 'won']) delete old[k]; old.score = 4100; old.stats.goldEarned = 512; old.next = D.RUN.boss; old.decks[3] = [D.RUN.boss, 'lich']; const s = E.carryOn(JSON.parse(JSON.stringify(old))); assert.equal(E.goldMade(old), 512); assert.deepEqual([s.finish, s.score, s.won], [D.RUN.finish, 512, false]); assert.ok(s.next && s.next !== D.RUN.boss); assert.ok(!s.decks[3].includes(D.RUN.boss));

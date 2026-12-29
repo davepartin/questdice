@@ -1,7 +1,7 @@
 // A computer Knight for QuestDice Survivor. It plays the real rules (js/engine.js) and only knows what a player can see.
 // Three ways to play (how.play): 'careless' rerolls once and grabs any card; 'ordinary' weighs each reroll and picks sensible cards;
 // 'careful' also chases three-of-a-kinds and straights over several rerolls, and chooses its deck by what it needs.
-import * as E from '../js/engine.js'; import { SLOTS, SIDES, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS, SIZES, WEAPONS, BASIC } from '../js/data.js';
+import * as E from '../js/engine.js'; import { SLOTS, SIDES, PRICE, POWERS, BASICS, MONSTERS, HERO, LANES, WHITE, whiteSym, strengthOf, heartAdds, HEART_SYM, TALENTS, TRIPLE, STRAIGHT, ROLLS, SIZES, WEAPONS, BASIC, RUN } from '../js/data.js';
 let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const seedBot = (n) => { seed = n | 0; };
 export const PLAY = { careless: { look: 1, throws: 1, deck: 'random' }, ordinary: { look: 5 }, careful: { look: 10, plans: true, deck: 'smart' } };
@@ -30,7 +30,7 @@ export function count(t, b) {
   const T = { atk, block, pierce, magic, heal, gold, splash, all: 0 }; const h = b.C;
   if (h) { const x = HEART_SYM[h]; const bit = 1 << AT[x]; let n = 0; for (const k of t.on) if (t.has[k][b[k]] & bit) n += 1; T[x] += n * heartAdds(t.heart, h); }
   for (const [l, down] of t.lines) { const n = t.num[l[0]][b[l[0]]]; if (n && n === t.num[l[1]][b[l[1]]] && n === t.num[l[2]][b[l[2]]]) { if (down) T.block += TRIPLE; else T.atk += TRIPLE; } }
-  T.atk += STRAIGHT[RUNS[mask]] || 0; return T;
+  T.row = STRAIGHT[RUNS[mask]] || 0; T.atk += T.row; return T;
 }
 
 // How good locking in with these totals would be (the same sums as the rules, without copying the run). Returns { v, target }.
@@ -43,6 +43,10 @@ export function judge(s, T, magicWorth = 1) {
       let d = 0; if (f === tgt) d = Math.max(0, T.atk - (f.faded ? T.atk : f.traits.armour || 0)) + T.pierce; else if (!f.faded) d = Math.max(0, T.splash - (f.traits.armour || 0));
       if (!f.faded) d += T.all || 0; if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
       v += hit * 0.8; if (d >= f.hp) { dead.add(f); v += worthOf(s, f); } else if (f.traits.regrow) v -= Math.min(hit, f.traits.regrow) * 0.8;
+    }
+    if (T.row && dead.has(tgt)) { // a straight carries what is left over on to the next one
+      const over = T.atk - (tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0)) + T.pierce - tgt.hp; const rest = live.filter((f) => f !== tgt); const g = rest.filter((f) => f.traits.taunt); const nx = [...(g.length ? g : rest)].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0];
+      if (nx && !nx.faded && !dead.has(nx)) { const d = Math.min(left.get(nx), Math.max(0, over - (nx.traits.armour || 0))); v += d * 0.8; left.set(nx, left.get(nx) - d); if (d && !left.get(nx)) { dead.add(nx); v += worthOf(s, nx); } }
     }
     let sh = T.block; let taken = thorn; const howl = (f) => live.reduce((a, x) => a + (x !== f && !dead.has(x) ? x.traits.howl || 0 : 0), 0);
     for (const f of live) { if (dead.has(f)) continue; const n = (f.roll + f.bonus + howl(f)) * (f.slamIn === 1 ? 2 : 1); const stop = f.traits.pierce ? 0 : Math.min(sh, n); sh -= stop; const net = n - stop; taken += net; if (net) v -= (f.traits.thief ? 2 : 0) + (f.traits.drain ? 2 : 0); }
@@ -109,7 +113,7 @@ function pickReroll(s, how, mods, rally = false) { // rally: as if one more free
 }
 // ----- upgrades: how much a hero is worth a turn, in points of attack. Dice thrown (best of three throws, for rerolls), then magic turned into powers.
 const THROWS = Array.from({ length: 28 }, () => Array.from({ length: 3 }, () => Object.fromEntries(SLOTS.map((k) => [k, rnd()])))); // the same throws for every card, so two cards are compared fairly
-const LV = [1, 2, 3, 4].map((l) => { const a = Object.values(MONSTERS).filter((m) => m.lv === l); return a.reduce((t, m) => t + m.hit + (m.die + 1) / 2, 0) / a.length; });
+const LV = [1, 2, 3, 4].map((l) => { const a = Object.values(MONSTERS).filter((m) => m.lv === l); return a.reduce((t, m) => t + Math.max(0, m.hit - (RUN.mild[l] || 0)) + (m.die + 1) / 2, 0) / a.length; });
 const PTS = { atk: 1, pierce: 1.1, splash: 0.5, all: 1.6, gold: 0.15, reroll: 4 };
 const points = (T, need, counter) => { let v = 0; for (const k in PTS) v += (T[k] || 0) * PTS[k]; const guard = (T.block || 0) + (T.heal || 0) * 0.7; return v + Math.min(guard, need) * 0.95 + Math.max(0, guard - need) * (counter ? 0.8 : 0.12); };
 export function kit(s) {

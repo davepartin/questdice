@@ -11,11 +11,11 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   roll                         throw all your dice
   reroll NW,W                  throw up to three dice again: 2 times free, then up to 3 times for 1 magic a die
   target 3                     aim at monster #3
-  power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 10 Attack
+  power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 8 Attack
   heal                         2 magic for 3 health, as often as you can pay
-  heart up | heart down        4 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
+  heart up | heart down        3 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
-  deck dice | power | hero     after you beat a monster: pick a deck, see three cards
+  deck dice | power | hero     after you beat a monster: pick a deck, see three cards. Opening it is the choice: you cannot look in another
   take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
                                or the power it takes the place of: take 2 better cleave
                                a Sword on a Sword makes that Sword bigger
@@ -32,10 +32,11 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - You start with no magic and build it up: 3 comes every turn, and more from your dice. You can save 20.
 - Three the same across is +10 Attack, three down is +10 Shields.
 - Numbers in a row, anywhere: 5 is +8 Attack, 6 is +15, 7 is +25, 8 is +40, 9 is +60.
-- Damage left over when your target falls is lost. That is on purpose: who to hit is the choice.
+- Damage left over when your target falls is lost. That is on purpose: who to hit is the choice. Only a straight carries it on, all of it, to the one monster you would aim at next. There it stops.
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
-- The table holds four; after that they all get angry and hit harder.
+- The table holds four. If it is full the next monster waits outside; from round 14 a full table also gets angry, and all of them hit 1 harder from then on.
+- Your dice do most of the work and powers help. They cost enough that you will press one or two a turn, not all three.
 - The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters.
 - Round 30 is the last. The Ember Queen comes and squishes every other monster (they pay nothing), so it is just you and her. When she falls you have beaten the game.
 - Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
@@ -59,7 +60,7 @@ Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
 ALREADY DECIDED OR TRIED (please do not suggest these again)
 Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now. No new monsters or items yet.
 Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
-damage left over carrying on to the next monster (it makes all the monsters one big pile of health).
+every blow's leftover damage carrying on (it makes all the monsters one big pile of health; only straights do it).
 
 YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
 1. How far each run you played yourself got, what beat you (or if you won), and your gold made. If you could not run this file, say so and stop: do not make up a run.
