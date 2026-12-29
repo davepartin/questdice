@@ -34,7 +34,7 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
 - The table holds four; after that they all get angry and hit harder.
-- Round 30 is the last. The Ember Queen comes, nobody comes after her, and when she falls you have beaten the game.
+- Round 30 is the last. The Ember Queen comes and squishes every other monster (they pay nothing), so it is just you and her. When she falls you have beaten the game.
 - Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
 
 PART 1: REALLY PLAY (this matters most)
@@ -200,7 +200,7 @@ const RUN = {
   specialAt: 7,      // bonus icons and special weapons turn up from this round on
   picks: [1, 1, 2, 3], // upgrades for beating a monster of each level
   finish: 30,        // the last round. The Ember Queen comes, nobody comes after her, and when she falls you have won (Dave: beat the game, then see who made the most gold)
-  boss: 'vharaxis',  // seen nowhere before then. If the table is full she still comes, and the healthiest of the others runs
+  boss: 'vharaxis',  // seen nowhere before then. She lands on every other monster still standing, and then it is only you and her (Dave: "she squishes the other monsters")
   kings: 1, kingsMore: 5, // bosses standing at once from round 20: one, and one more every this many rounds. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
@@ -264,7 +264,7 @@ const MONSTERS = Object.fromEntries([
   m('fallenchampion', 'The Fallen Champion', 4, 281, 10, 1, 36, { armour: 8, slam: 1 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 320, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 286, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  { ...m('vharaxis', 'The Ember Queen', 4, 465, 10, 1, 100, { pierce: 1, rage: 2 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
+  { ...m('vharaxis', 'The Ember Queen', 4, 600, 10, 1, 100, { pierce: 1, rage: 2 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
   m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 310, 10, 2, 36, { howl: 4, rage: 2 }),
   m('lich', 'The Hollow Lich', 4, 331, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));
@@ -343,9 +343,9 @@ function makeFoe(s, id, { helper = false } = {}) {
 function arrive(s, ev) {
   const id = s.next; if (!id) return; const last = id === RUN.boss; s.round += 1; s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
-  if (last && s.foes.length >= RUN.cap) { const f = s.foes.reduce((a, x) => (x.hp > a.hp ? x : a)); s.foes = s.foes.filter((x) => x !== f); ev.push({ t: 'flee', uid: f.uid, id: f.id }); } // she always finds room
+  const flat = last ? s.foes.map((f) => f.uid) : []; if (last) s.foes = []; // she lands on whoever is still there, and then it is only you and her. They pay nothing
   if (s.foes.length >= RUN.cap) { for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
-  const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id });
+  const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) });
 }
 const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.traits.howl || 0 : 0), 0);
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
@@ -470,7 +470,7 @@ function clash(s, ev) {
   let shields = T.block; let taken = 0;
   const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
   s.magic = Math.min(s.maxMagic, s.magic + T.magic); const show = s.mods.gold || 0; earn(s, T.gold - show); s.gold += show;
-  if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, wins: true }; // the Queen is down: the rest run, and nobody hits back
+  if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, wins: true }; // the Queen is down, and it is over
   // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
   let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
   for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
@@ -517,7 +517,8 @@ function lockIn(s) {
     if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
   }
   s.turn += 1; if (s.clock != null) s.clock -= 1;
-  if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 1 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
+  // clear the table and the next comes at once, two of them from round 8 on; but never one that comes only for the Queen to land on
+  if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 2 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
   return ev;
@@ -619,7 +620,7 @@ function show() {
   say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  gold made ${s.score} (your score)  [${s.phase}]`);
   if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}. Your score is ${s.score} gold made; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
   if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold made ${s.score}`); return; }
-  foes(); say(!s.next ? `  the last round: nobody else is coming. Beat the Ember Queen and you win   (all hits together ${total})` : `  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
+  foes(); say(!s.next ? `  the last round: just you and her. Beat the Ember Queen and you win   (all hits together ${total})` : `  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}   (all hits together ${total})`);
   if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
   if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }
   body();

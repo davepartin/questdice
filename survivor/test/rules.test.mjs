@@ -189,15 +189,16 @@ test('clear the table from round 8 on, and two come', () => {
 });
 // ------------------------------------------------------------------ beating the game
 const at = (round, ...foes) => { const s = armed(6); s.round = round; s.hp = s.maxHp = 500; line(s, ...foes); s.phase = 'roll'; return s; };
-test('the Ember Queen comes in the last round, whoever is there, and nobody comes after her', () => {
+test('the Ember Queen comes in the last round and lands on everyone else: only you and her, and nobody after', () => {
   assert.ok(D.MONSTERS[D.RUN.boss].solo, 'and she is seen nowhere before'); for (const n of [1, 2, 4]) {
-    const s = at(D.RUN.finish - 1, ...Array.from({ length: n }, (_, i) => ({ hp: 900 + i }))); s.next = D.RUN.boss; s.clock = 1; const big = s.foes.at(-1).uid; E.roll(s); s.mods = {}; const bonus = s.foes[0].bonus; const ev = E.lockIn(s);
-    assert.equal(s.round, D.RUN.finish); assert.equal(E.bossOf(s).id, D.RUN.boss); assert.deepEqual([s.next, s.clock], [null, null]); assert.equal(s.foes.length, Math.min(4, n + 1)); assert.equal(s.foes[0].bonus, bonus, 'nobody gets angry about it');
-    assert.deepEqual(ev.filter((e) => e.t === 'flee').map((e) => e.uid), n === 4 ? [big] : [], 'a full table makes room: the healthiest runs'); for (let i = 0; i < 6; i++) { s.hp = 500; s.foes.forEach((f) => { f.hp = 9999; }); E.roll(s); s.mods = {}; E.lockIn(s); } assert.equal(s.round, D.RUN.finish); assert.equal(s.foes.length, Math.min(4, n + 1));
+    const s = at(D.RUN.finish - 1, ...Array.from({ length: n }, (_, i) => ({ hp: 900 + i }))); s.next = D.RUN.boss; s.clock = 1; const all = s.foes.map((f) => f.uid); E.roll(s); s.mods = {}; const { gold, score } = s; const T = E.tally(s); const ev = E.lockIn(s);
+    assert.equal(s.round, D.RUN.finish); assert.equal(E.bossOf(s).id, D.RUN.boss); assert.deepEqual([s.next, s.clock], [null, null]); assert.equal(s.foes.length, 1); assert.equal(s.target, s.foes[0].uid); assert.deepEqual([s.gold, s.score, s.picks.length], [gold + T.gold, score + T.gold, 0], 'they pay nothing'); assert.ok(!ev.some((e) => e.t === 'angry'));
+    assert.deepEqual(ev.find((e) => e.t === 'arrive').flat, all); for (let i = 0; i < 6; i++) { s.hp = 500; s.foes.forEach((f) => { f.hp = 9999; }); E.roll(s); s.mods = {}; E.lockIn(s); } assert.equal(s.round, D.RUN.finish); assert.equal(s.foes.length, 1);
   }
-  const s = at(D.RUN.finish - 1, { hp: 1 }); s.next = D.RUN.boss; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, 1); assert.equal(!!ev.find((e) => e.t === 'clear').two, false, 'clear the table before her and she comes alone');
+  const s = at(D.RUN.finish - 1, { hp: 1 }); s.next = D.RUN.boss; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, 1); assert.equal(!!ev.find((e) => e.t === 'clear').two, false, 'clear the table before her and she comes at once');
+  const q = at(D.RUN.finish - 2, { hp: 1 }); q.next = 'ogre'; E.roll(q); q.mods = { all: 50 }; E.lockIn(q); assert.deepEqual([q.round, q.foes.map((f) => f.id), q.next], [D.RUN.finish - 1, ['ogre'], D.RUN.boss], 'never two at once here: the Queen would land on the first of them');
 });
-test('when the Queen falls you have won: nobody hits back, the rest run, and it shows before you lock in', () => {
+test('when the Queen falls you have won, at once, and it shows before you lock in', () => {
   const s = at(D.RUN.finish, { hp: 5 }, { hp: 400 }); s.foes[0].last = true; s.foes[1].bonus = 900; s.next = null; s.clock = null; s.hp = 3; E.roll(s); s.mods = { atk: 50 }; const made = s.score; const p = E.preview(s); assert.deepEqual([p.wins, p.dies, p.taken], [true, false, 0]); const T = E.tally(s); const ev = E.lockIn(s);
   assert.deepEqual([s.phase, s.won, s.picks.length, ev.at(-1).t], ['over', true, 0, 'won']); assert.ok(!ev.some((e) => e.t === 'foe')); assert.ok(s.hp >= 3); assert.equal(s.score, made + T.gold + ev.find((e) => e.t === 'fall').gold); const end = E.endOf(s); assert.deepEqual([end.won, end.made, end.killer], [true, s.score, null]);
   const q = at(D.RUN.finish, { hp: 400 }, { hp: 5 }); q.foes[0].last = true; q.next = null; q.clock = null; E.roll(q); q.mods = { all: 50 }; assert.equal(E.preview(q).wins, false); E.lockIn(q); assert.notEqual(q.phase, 'over', 'only she ends it');

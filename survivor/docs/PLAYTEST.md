@@ -360,15 +360,21 @@ It cost nothing to remove (60 runs each, give or take 0.6): ordinary 21.3 and 21
 
 ## Round 30, and gold as the score
 
-In the game now, with the gentler climb measured further down. The Ember Queen has 465 health, pierces, and hits 2 harder every turn. (120 runs for ordinary, 150 hasty, 12 careful.)
+In the game now, with the gentler climb measured further down. The Ember Queen lands on everyone else, has 600 health, pierces, and hits 2 harder every turn. (135 runs for ordinary, 150 hasty, 8 careful.)
 
 | Who plays | Round | Reach the Queen | Win |
 |---|---|---|---|
 | Hasty | 11.9 | 0% | 0% |
-| Ordinary | 23.3 | 30% | 19% |
-| Careful | 27.7 | 75% | 75% |
+| Ordinary | 23.2 | 28% | 19% |
+| Careful | 28.1 | 75% | 75% |
 
-Winners take about 55 turns, five of them against the Queen, and make about 850 to 1,300 gold (middle about 1,050). A few who fell made about 1,000, which is why a win ranks first whatever the gold. A full table when she comes is rare: it did not happen once in these runs, so it is only covered by a test. Finishing at round 35 instead was won 9% of the time in an earlier trial. The computer player does not go after gold; a person who does will make more.
+| The last fight | Win | Turns against her |
+|---|---|---|
+| Her and whoever is left, 465 health (120 runs) | 19% | 5 |
+| Only her, 465 health | 23% | 4 |
+| **Only her, 600 health** | **19%** | **5** |
+
+Winners take about 55 turns, five of them against the Queen, and make about 850 to 1,300 gold (middle about 1,050). A few who fell made about 1,000, which is why a win ranks first whatever the gold. Finishing at round 35 instead was won 9% of the time in an earlier trial. The computer player does not go after gold; a person who does will make more.
 
 ## The first friends, and three powers with a swap
 

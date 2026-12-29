@@ -66,9 +66,9 @@ function makeFoe(s, id, { helper = false } = {}) {
 function arrive(s, ev) {
   const id = s.next; if (!id) return; const last = id === RUN.boss; s.round += 1; s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
-  if (last && s.foes.length >= RUN.cap) { const f = s.foes.reduce((a, x) => (x.hp > a.hp ? x : a)); s.foes = s.foes.filter((x) => x !== f); ev.push({ t: 'flee', uid: f.uid, id: f.id }); } // she always finds room
+  const flat = last ? s.foes.map((f) => f.uid) : []; if (last) s.foes = []; // she lands on whoever is still there, and then it is only you and her. They pay nothing
   if (s.foes.length >= RUN.cap) { for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
-  const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id });
+  const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) });
 }
 export const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.traits.howl || 0 : 0), 0);
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
@@ -193,7 +193,7 @@ function clash(s, ev) {
   let shields = T.block; let taken = 0;
   const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
   s.magic = Math.min(s.maxMagic, s.magic + T.magic); const show = s.mods.gold || 0; earn(s, T.gold - show); s.gold += show;
-  if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, wins: true }; // the Queen is down: the rest run, and nobody hits back
+  if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, wins: true }; // the Queen is down, and it is over
   // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
   let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
   for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
@@ -240,7 +240,8 @@ export function lockIn(s) {
     if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
   }
   s.turn += 1; if (s.clock != null) s.clock -= 1;
-  if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 1 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
+  // clear the table and the next comes at once, two of them from round 8 on; but never one that comes only for the Queen to land on
+  if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 2 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
   return ev;

@@ -156,7 +156,7 @@ const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].ma
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['Meet your Knight', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `Round ${RUN.finish} is the last. The `, h('em', 'Ember Queen'), ' comes, and nobody after her.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `In round ${RUN.finish} the `, h('em', 'Ember Queen'), ' comes and squishes everyone else. Then it is just you and her.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'before they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A bare hand punches. A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each one pays ', h('em', 'the number it shows'), ' in the symbol under it.'), faceStrip(demo(SIZES[2]), { slot: 'N' }),
