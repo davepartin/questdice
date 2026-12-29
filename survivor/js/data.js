@@ -80,17 +80,18 @@ export const BASICS = {
   mend: { name: 'Heal', how: 'Turn magic into health, right now. Use it as often as you can pay.', cost: 2, heal: 3 },
   heart: { name: 'Turn the Heart', how: 'Move your heart die up one or down one. Its color changes with its number.', cost: 2 },
 };
+// No power may be one you must have. Held alone, each takes the computer Knight about as far as any other (tools/powers.mjs measures it; docs/PLAYTEST.md has the figures).
 export const POWERS = {
-  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 5 }, { atk: 10, splash: 7 }, { atk: 14, splash: 10 }, { atk: 19, splash: 14 }], art: 'knight-cleave' },
-  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 11 }, { atk: 15 }], art: 'ranger-quickdraw' },
-  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 6 }, { block: 9 }, { block: 11 }, { block: 15 }, { block: 20 }], art: 'dwarf-brace' },
+  cleave: { name: 'Cleave', how: 'A wide swing. It hits your target, and the splash hurts every other monster.', cost: [3, 2, 2, 2, 2], pay: [{ atk: 5, splash: 3 }, { atk: 7, splash: 4 }, { atk: 9, splash: 6 }, { atk: 12, splash: 9 }, { atk: 16, splash: 12 }], art: 'knight-cleave' },
+  press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 1, 1, 1], pay: [{ atk: 7 }, { atk: 11 }, { atk: 15 }, { atk: 20 }, { atk: 26 }], art: 'ranger-quickdraw' },
+  shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 1, 1, 1], pay: [{ block: 8 }, { block: 12 }, { block: 16 }, { block: 21 }, { block: 28 }], art: 'dwarf-brace' },
   counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 1, 1, 1], pay: [{ block: 4 }, { block: 6 }, { block: 8 }, { block: 11 }, { block: 15 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 1, 1, 1], pay: [{ pierce: 6 }, { pierce: 8 }, { pierce: 10 }, { pierce: 13 }, { pierce: 17 }], art: 'ranger-aimed' },
-  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 2, 2, 2, 2], pay: [{ heal: 9 }, { heal: 12 }, { heal: 16 }, { heal: 22 }, { heal: 30 }], art: 'wizard-light' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 2, 1, 1], pay: [{ pierce: 7 }, { pierce: 10 }, { pierce: 14 }, { pierce: 18 }, { pierce: 24 }], art: 'ranger-aimed' },
+  secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [2, 2, 2, 2, 2], pay: [{ heal: 10 }, { heal: 14 }, { heal: 19 }, { heal: 26 }, { heal: 35 }], art: 'wizard-light' },
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 1, 1, 1], pay: [{ heal: 4, block: 4 }, { heal: 6, block: 6 }, { heal: 7, block: 7 }, { heal: 10, block: 10 }, { heal: 14, block: 14 }], art: 'bard-mending' },
-  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 5, 4, 4, 4], pay: [{ all: 10 }, { all: 14 }, { all: 18 }, { all: 24 }, { all: 32 }], art: 'wizard-meteor' },
-  rally: { name: 'Rally Cry', how: 'Another chance to reroll this turn, up to three dice each time.', cost: [2, 1, 1, 1, 1], pay: [{ reroll: 1 }, { reroll: 1 }, { reroll: 2 }, { reroll: 3 }, { reroll: 4 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'Gold to spend on your next card. It does not add to your score.', cost: [2, 2, 2, 2, 2], pay: [{ gold: 12 }, { gold: 17 }, { gold: 23 }, { gold: 30 }, { gold: 38 }], art: 'bard-goldhymn' },
+  judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [6, 6, 6, 5, 5], pay: [{ all: 7 }, { all: 10 }, { all: 13 }, { all: 17 }, { all: 22 }], art: 'wizard-meteor' },
+  rally: { name: 'Rally Cry', how: 'Adds to your blow, and gives you another chance to reroll.', cost: [2, 2, 1, 1, 1], pay: [{ atk: 3, reroll: 1 }, { atk: 5, reroll: 1 }, { atk: 7, reroll: 1 }, { atk: 10, reroll: 2 }, { atk: 14, reroll: 2 }], art: 'knight-rally' },
+  showboat: { name: 'Showboat', how: 'A flashy blow that earns gold for your next card, but not for your score.', cost: [2, 2, 2, 2, 2], pay: [{ atk: 4, gold: 8 }, { atk: 7, gold: 12 }, { atk: 10, gold: 16 }, { atk: 14, gold: 21 }, { atk: 19, gold: 27 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.

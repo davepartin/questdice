@@ -29,7 +29,6 @@ Two honest notes. I made one slip near the end and rolled away a good set of thr
 - **Bigger numbers on your body dice pay better.** An 8 is now 10 gold, and it feels like a jackpot.
 - **Powers get cheaper as they improve,** so choosing powers first is now a fair way to play.
 - **Keen Edge and Thick Skin** give 2, 4 or 6. At 1 they felt like nothing.
-- **Rally Cry** gives a second reroll from Better up.
 - **Weapon symbols are worth more,** so better metal is worth wanting.
 - **Max Health can be taken five times.** Without a limit, one computer Knight reached 916 health and would not fall.
 
@@ -54,7 +53,7 @@ Good play matters, a mix of cards beats any one kind, and no weapon is the right
 2. **Are rounds 6 to 14 tense enough?** With good shields I was comfortable for a long stretch.
 3. **Do the bosses arrive too suddenly?** Three turns after I first felt worried, I was gone.
 4. **What should gold do at the end?** I fell with over 100 gold and nothing to spend it on. Very long runs pile up hundreds.
-5. **Are the gold cards worth taking?** Showboat, Fortune and the Gold Die are the weakest cards for the computer. It may just be bad at spending.
+5. **Are the gold cards worth taking?** Fortune and the Gold Die are the weakest cards for the computer. It may just be bad at spending.
 
 ## Appendix: settings and sample sizes
 
@@ -376,9 +375,45 @@ In the game now, with the gentler climb measured further down. The Ember Queen l
 
 Winners take about 55 turns, five of them against the Queen, and make about 850 to 1,300 gold (middle about 1,050). A few who fell made about 1,000, which is why a win ranks first whatever the gold. Finishing at round 35 instead was won 9% of the time in an earlier trial. The computer player does not go after gold; a person who does will make more.
 
+## No power you must have
+
+Dave, on Judgment and Second Wind: "Those were essential for both of us. We need to make sure the magic powers are somewhat balanced. Not like you have to have this one or you die 6 rounds sooner." He was right. The two longest real runs both had Judgment, and in the real runs each use did about 45 damage, against 15 for Cleave, 8 for Find the Gap and 6 for Press the Attack.
+
+An ordinary computer Knight with only one power in the game (90 runs each, give or take 0.4), measured with `tools/powers.mjs`:
+
+| Only this power | Round before | Round now |
+|---|---|---|
+| Judgment | 24.8 | 20.8 |
+| Cleave | 21.5 | 20.9 |
+| Field Dressing (not changed) | 20.6 | 20.6 |
+| Counterstrike (not changed) | 20.3 | 20.3 |
+| Find the Gap | 18.7 | 20.6 |
+| Shield Up | 18.5 | 20.4 |
+| Second Wind | 18.5 | 19.2 |
+| Press the Attack | 17.6 | 21.8 |
+| Rally Cry | 16.6 | 20.1 |
+| Showboat | 13.8 | 20.3 |
+| No powers at all | 16.9 | 16.9 |
+
+| Second Wind, and | Before | Now |
+|---|---|---|
+| Judgment | 25.8 | 22.5 |
+| Cleave | 23.2 | 21.7 |
+| Find the Gap | 18.8 | 21.9 |
+| Press the Attack | 17.4 | 21.7 |
+
+| The whole game | Before | Now |
+|---|---|---|
+| Ordinary (180 runs) | round 23.5, 23% win | round 23.2, 20% win |
+| Ordinary, never offered Judgment (90 runs) | round 21.0, 8% win | round 23.2, 13% win |
+| Hasty (220 runs) | round 11.6 | round 11.8 |
+| Careful (18 runs) | round 27.7, 78% win | round 28.1, 67% win at 700 health for the Queen |
+
+So the climb is as hard as it was, and what changed is that no one card decides it. Rally Cry and Showboat now hit as well, because rerolls alone or gold alone did not keep a Knight alive. Second Wind is the lowest on purpose: two people called it essential, and the computer may not feel what healing is worth. **The strongest pair found is still Judgment with Rally Cry (26.7) or Showboat (26.1); Cleave with Rally Cry is 24.9.** Watch what the friends pick.
+
 ## The first friends, and three powers with a swap
 
-Dave (round 24, 49 turns) and Ervin (rounds 12 and 23) both fell to the Grave-Silk Matriarch, three or four rounds after the bosses begin. Jasper stopped in round 7 with 1 health and 20 magic never spent. Dave: "At the end it seemed impossible. Ramped up too fast. 4 characters of 200 plus health made it like 4 bosses came in at once ... should limit to 3 at a time and if you don't like one the replacing a slot is possible." Then: "8-10 basic ... magic types per class. Each one has 4-5 levels. But then you can replace."
+Dave (round 24, 49 turns) and a friend (rounds 12 and 23) both fell to the Grave-Silk Matriarch, three or four rounds after the bosses begin. Another friend stopped in round 7 with 1 health and 20 magic never spent. Dave: "At the end it seemed impossible. Ramped up too fast. 4 characters of 200 plus health made it like 4 bosses came in at once ... should limit to 3 at a time and if you don't like one the replacing a slot is possible." Then: "8-10 basic ... magic types per class. Each one has 4-5 levels. But then you can replace."
 
 There were already ten powers. Now three in hand, not four, five levels each, and a new one can take the place of one of yours at that one's level (40 runs each, give or take 0.6):
 

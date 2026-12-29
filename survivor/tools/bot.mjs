@@ -58,7 +58,7 @@ const add = (T, ...more) => { for (const m of more) for (const k in m) T[k] = (T
 const payOf = (i) => ({ ...i.pay, ...(i.counter ? { counter: 1 } : {}) });
 // The powers worth using on this board, best first, without using them: { ids, mods, cost, v }. 'mend' is the healing everyone has, and may come more than once.
 function planPowers(s, board = s.board, spent = 0, basics = true) {
-  const T = add(count(table(s), board), s.mods); const got = { ids: [], mods: {}, cost: spent, v: 0 }; const left = s.powers.map((p) => E.powerInfo(s, p.id)).filter((i) => i.ok && !i.pay.reroll);
+  const T = add(count(table(s), board), s.mods); const got = { ids: [], mods: {}, cost: spent, v: 0 }; const left = s.powers.map((p) => E.powerInfo(s, p.id)).filter((i) => i.ok && Object.keys(i.pay).some((k) => k !== 'reroll'));
   if (basics && s.basics.includes('mend')) left.push({ id: 'mend', cost: BASICS.mend.cost, pay: { heal: BASICS.mend.heal } });
   const all = s.powers.reduce((a, p) => a + POWERS[p.id].cost[p.lv], 0); let base = judge(s, T).v;
   for (;;) {
@@ -157,6 +157,7 @@ export function playTurn(s, how = {}) {
   const { reroll = true, powers = true, throws = 9 } = how; const H = { look: 5, ...how }; E.roll(s);
   if (reroll) for (let g = 0; g < throws; g++) {
     const plan = powers ? planPowers(s, s.board, 0, how.basics !== false) : { mods: {}, cost: 0 }; const cry = powers && !s.freeLeft && s.powers.some((p) => p.id === 'rally') ? E.powerInfo(s, 'rally') : null;
+    if (cry?.ok && plan.ids.includes('rally') && E.usePower(s, 'rally')) continue; // worth it for the blow alone, so shout first and then use the reroll
     if (cry?.ok) { const set = pickReroll(s, H, plan.mods, true); const short = Math.max(0, plan.cost + cry.cost - s.magic); if (set && set.gain > cry.cost * 0.6 + short * 2 && E.usePower(s, 'rally')) { E.reroll(s, set); continue; } }
     const set = pickReroll(s, H, plan.mods); if (!set) break; E.reroll(s, set);
   }

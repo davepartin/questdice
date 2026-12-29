@@ -187,6 +187,12 @@ test('what a blow did not need is lost: only splash and powers reach the others'
 test('clear the table from round 8 on, and two come', () => {
   for (const [round, come] of [[D.RUN.pair - 2, 1], [D.RUN.pair - 1, 2], [D.RUN.pair + 4, 2]]) { const s = armed(6); s.round = round; line(s, { hp: 1 }); s.phase = 'roll'; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, come, `round ${round}`); assert.equal(s.foes.length, come); assert.equal(s.round, round + come); assert.equal(!!ev.find((e) => e.t === 'clear').two, come === 2); }
 });
+test('no power is simply a better copy of another at any level', () => {
+  for (const [a, A] of Object.entries(D.POWERS)) for (const [b, B] of Object.entries(D.POWERS)) if (a !== b) for (let lv = 0; lv < 5; lv += 1) { // pierce is attack that armor cannot stop
+    const worth = (P) => { const { pierce = 0, atk = 0, ...rest } = P.pay[lv]; return { hit: atk + pierce, pierce, ...rest, ...(P.counter ? { counter: 1 } : {}) }; }; const x = worth(A); const y = worth(B);
+    assert.ok(A.cost[lv] > B.cost[lv] || Object.entries(y).some(([k, n]) => n > (x[k] || 0)), `${a} does everything ${b} does at level ${lv + 1}, for no more magic`); }
+});
+
 // ------------------------------------------------------------------ beating the game
 test('four acts, one for each monster deck, and the last round is the finale', () => {
   assert.equal(D.RUN.levelAt.length, 4); assert.deepEqual([1, 7, 8, 13, 14, 19, 20, 29, 30].map(E.actName), ['Act 1', 'Act 1', 'Act 2', 'Act 2', 'Act 3', 'Act 3', 'Act 4', 'Act 4', 'Finale']);

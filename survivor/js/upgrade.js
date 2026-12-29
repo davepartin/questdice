@@ -113,7 +113,7 @@ function gives(run, c, step, side) {
   if (c.swap && vague(run, c, side)) return h('i.up-vague', ['Same level', '1 level up', '2 levels up'][step]);
   if (c.needsSide) return vague(run, c, side) ? h('i.up-vague', ['1 size up', '2 sizes up', '3 sizes up'][step]) : `d${diceOf(run, c, step, side).after.size}`;
   if (S.size) return `d${S.size}`; if (S.metal != null) return METALS[S.metal];
-  if (lv != null) { const pay = POWERS[c.id].pay[lv]; return pay.all ? [String(pay.all), ' to all'] : pay.reroll ? [`+${pay.reroll} `, icon('reroll')] : paySyms(pay); }
+  if (lv != null) { const pay = POWERS[c.id].pay[lv]; return pay.all ? [String(pay.all), ' to all'] : [...paySyms(pay), ...(pay.reroll ? [h('span.amt', `+${pay.reroll}`, icon('reroll'))] : [])]; }
   return c.id === 'rest' && S.n >= run.maxHp ? 'Full' : c.id === 'heart' || c.id === 'quick' ? '+1' : `+${S.n}`;
 }
 // A metal is only a word until you see it: how many of its numbers will carry the symbol
