@@ -4,6 +4,8 @@
 //   const s = newRun({ name, look, seed })
 //   s.phase: 'roll' -> roll(s) -> 'shape' -> reroll / usePower / setTarget -> lockIn(s) -> 'deck' (an upgrade is waiting) or 'roll' -> ... -> 'over'
 //   'over': s.won says which way. The Ember Queen comes in round s.finish, nobody comes after her, and when she falls the run is won.
+//   Her battle has three parts (her f.part): she fights alone; from two thirds of her health her eggs hatch (s.egg says what comes next); in her last third she
+//   draws a breath of fire (f.breathIn) and every die on your grid strikes too. s.met: the monsters this run has met, which is what her eggs are made of.
 //   s.score is the gold made so far: spending never lowers it.
 //   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
 import { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, FIRST, WEAPONS, TALENTS, BASIC, WHITE, whiteSym, strengthOf, sideOf, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, ROLLS, POWER_MAX, POWERS, BASICS, BOONS, DECKS, PRICE, OFFER, RUN, MONSTERS, TRAITS, METALS, powerName } from './data.js';
@@ -24,8 +26,8 @@ export function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floo
     dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } },
     heart: 1, powers: HERO.powers.map((id) => ({ id, lv: 0 })), basics: Object.keys(BASICS).filter((k) => RUN.opens[k] <= 1), boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
     board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
-    foes: [], uid: 0, decks: [[], [], [], []], next: null, picks: [], offer: null, killer: null,
-    stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0 }, taken: [],
+    foes: [], uid: 0, decks: [[], [], [], []], next: null, met: [], egg: null, picks: [], offer: null, killer: null,
+    stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0, by: {}, low: null }, taken: [],
   };
   s.round = 1; s.foes.push(makeFoe(s, RUN.first)); s.next = drawFoe(s, 2); // no clock: you have all the time you need for the first one
   startTurn(s);
@@ -38,6 +40,7 @@ export function carryOn(s) {
   if (!s.finish) { // begun when a run had no end and was scored in points: it ends in the same round as everyone's, and its score is the gold it has made
     s.score = goldMade(s); s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
   }
+  s.met ||= s.foes.filter((f) => !f.helper).map((f) => f.id); s.stats.by ||= {}; if (s.finish > RUN.finish && !bossOf(s)) { s.finish = Math.max(RUN.finish, s.round + 1); lastCall(s); } // she used to come later than she does now
   const base = s.magicBase || 10; if (base !== HERO.maxMagic) { s.maxMagic += HERO.maxMagic - base; s.magicBase = HERO.maxMagic; } // room for more magic reaches a run that has already begun
   return s;
 }
@@ -63,23 +66,27 @@ function drawFoe(s, round) {
   return deck.pop();
 }
 export const healthOf = (id, round) => Math.round(MONSTERS[id].hp * (MONSTERS[id].solo ? 1 : RUN.young[round] || 1)); // the first few come young
-function makeFoe(s, id, { helper = false } = {}) {
-  const M = MONSTERS[id]; const T = M.traits; const hp = helper ? Math.ceil(M.hp * 0.6) : healthOf(id, s.round);
-  return { uid: ++s.uid, id, name: M.name, lv: M.lv, hp, maxHp: hp, die: M.die, bonus: hitPlus(id, s.round), traits: { ...T }, helper, gold: helper ? 0 : M.gold,
-    roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0, ...(id === RUN.boss ? { last: true } : {}) };
+function makeFoe(s, id, { helper = false, young = false } = {}) { // young: one of the Queen's, small whatever it copies
+  const M = MONSTERS[id]; const T = M.traits; const hp = T.flee ? M.hp : young ? Math.ceil(M.hp * RUN.brood.size) : helper ? Math.ceil(M.hp * 0.6) : healthOf(id, s.round);
+  return { uid: ++s.uid, id, name: M.name, lv: M.lv, hp, maxHp: hp, die: M.die, bonus: T.flee ? 0 : young ? RUN.brood.hit : hitPlus(id, s.round), traits: { ...T, ...(T.fuse ? { fuse: T.fuse + (young ? RUN.brood.fuse : 2 * meanerBy(s.round)) } : {}) }, helper, ...(young ? { young } : {}), gold: helper ? 0 : M.gold,
+    roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0, ...(T.fuse ? { fuseIn: 3 } : {}), ...(T.flee ? { fleeIn: 2 } : {}), ...(T.web ? { webs: [] } : {}), ...(id === RUN.boss ? { last: true, part: 1 } : {}) };
 }
 // the last round is always hers: whoever was still waiting for room at a full table gives up the place
 const lastCall = (s) => { if (s.round + 1 >= s.finish && !bossOf(s)) s.next = RUN.boss; };
 function arrive(s, ev) {
   lastCall(s); const id = s.next; if (!id) return; const last = id === RUN.boss; s.round = Math.min(s.round + 1, Math.max(s.finish, s.round)); s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
-  const flat = last ? s.foes.map((f) => f.uid) : []; if (last) s.foes = []; // she lands on whoever is still there, and then it is only you and her. They pay nothing
+  const flat = last ? s.foes.map((f) => f.uid) : []; if (last) { s.foes = []; s.hp = s.maxHp; s.magic = s.maxMagic; s.egg = null; s.brood = []; } // she lands on whoever is still there, and then it is only you and her. They pay nothing. A new battle, so you meet her fresh: what counts is the hero you made (Dave)
   if (s.foes.length >= RUN.cap) { lastCall(s); if (s.round < RUN.angryFrom) { ev.push({ t: 'full' }); return; } for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
-  const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) });
+  const f = makeFoe(s, id); s.foes.push(f); if (!s.met.includes(id)) s.met.push(id); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) });
 }
 export const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.traits.howl || 0 : 0), 0);
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
-export const hitOf = (s, f) => (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1);
+export const isRock = (f) => !!(f.faded && f.traits.stone); // solid stone this turn: nothing hurts it, and it hurts nobody
+export const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
+export const lastStand = (s) => !!s.foes?.some((f) => f.part === 3); // the Queen's last third: every die on the grid strikes
+// What her next egg holds: a little one like a monster this run has met, never the same one twice until all have come. The second is always the gold one
+const eggOf = (s) => { if (s.brood.length === 1) return 'goldbelly'; const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
 export const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
 const nextAim = (s) => { const g = mustHit(s); return [...(g.length ? g : s.foes.filter((f) => f.hp > 0))].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0] || null; };
 function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = nextAim(s)?.uid ?? null; } // never left on one that attack passes through this turn, if there is another; and never started on a helper, which pays nothing, while a real one stands
@@ -89,7 +96,8 @@ export const springOf = (s) => HERO.spring + s.spring; // magic that comes back 
 function startTurn(s) {
   s.board = null; s.used = []; s.mods = {}; s.freeLeft = ROLLS.free + s.quick; s.paidLeft = ROLLS.paid;
   for (const f of s.foes) f.roll = die(s, f.die);
-  const webs = s.foes.filter((f) => f.traits.web).length; const slots = shuffle(s, slotsOn(s)); s.webbed = webs ? slots.slice(0, webs) : null;
+  for (const f of s.foes) if (f.traits.web) { f.webs ||= []; const free = slotsOn(s).filter((k) => !s.foes.some((x) => x.webs?.includes(k))); if (f.webs.length < RUN.webs && free.length) f.webs.push(free[Math.floor(rand(s) * free.length)]); } // one more die every turn, and they stay stuck until it falls (Dave)
+  const stuck = s.foes.flatMap((f) => f.webs || []); s.webbed = stuck.length ? stuck : null;
   if (s.turn > 1) s.magic = Math.min(s.maxMagic, s.magic + springOf(s));
   pickTarget(s);
 }
@@ -143,6 +151,7 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
   if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, heartAdds(s.heart, board.C), k, 'heart'); }
+  if (lastStand(s)) for (const k of SLOTS) add('atk', num(k), k, 'last'); // her last stand: whatever a die shows, it strikes as well
   if (s.edge) add('atk', s.edge, null, 'Keen Edge'); if (s.skin) add('block', s.skin, null, 'Thick Skin');
   for (const [set, sym] of LINES) for (const l of set) { const a = l.map(num); if (a[0] && a[0] === a[1] && a[1] === a[2]) { combos.push({ kind: 'triple', sym, n: TRIPLE, slots: l, of: a[0] }); add(sym, TRIPLE, null, 'triple'); } }
   const seen = new Map(); for (const k of SLOTS) { const v = num(k); if (v && !seen.has(v)) seen.set(v, k); }
@@ -190,11 +199,11 @@ function clash(s, ev) {
   const hurt = (f, n, how) => { const d = Math.min(f.hp, Math.max(0, n)); f.hp -= d; s.stats.dealt += d; ev.push({ t: how, uid: f.uid, n: d, left: f.hp }); return d; };
   if (tgt && T.atk + T.pierce > 0) {
     const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1;
-    if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: tgt.faded ? 'faded' : 'armour' });
-    const d = hurt(tgt, T.atk - stop + T.pierce, 'hit');
+    if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: isRock(tgt) ? 'stone' : tgt.faded ? 'faded' : 'armour' });
+    const through = isRock(tgt) ? 0 : T.pierce; const d = hurt(tgt, T.atk - stop + through, 'hit');
     if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
     // What the target did not need is lost: that is the choice. But a straight carries it on, all of it, to the one monster you would aim at next, and there it stops (Dave)
-    const over = T.atk - stop + T.pierce - d; const next = tgt.hp <= 0 && over > 0 && T.combos.some((c) => c.kind === 'straight') ? nextAim(s) : null;
+    const over = T.atk - stop + through - d; const next = tgt.hp <= 0 && over > 0 && T.combos.some((c) => c.kind === 'straight') ? nextAim(s) : null;
     if (next && !next.faded) { const n = hurt(next, over - Math.min(T.atk, next.traits.armour || 0), 'spill'); if (n) { spill = { uid: next.uid, from: tgt.uid, n }; Object.assign(ev[ev.length - 1], { from: tgt.uid }); } else ev.pop(); }
     s.stats.best = Math.max(s.stats.best, d + (spill?.n || 0));
   }
@@ -209,9 +218,9 @@ function clash(s, ev) {
   // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
   let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
   for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
-    const n = hitOf(s, f); const stop = f.traits.pierce ? 0 : Math.min(shields, n); shields -= stop; const net = n - stop; taken += net; s.stats.blocked += stop;
+    const n = hitOf(s, f); const stop = f.traits.pierce ? 0 : Math.min(shields, n); shields -= stop; const net = n - stop; taken += net; s.stats.blocked += stop; if (net > 0) (s.stats.by ||= {})[f.id] = (s.stats.by[f.id] || 0) + net; if (isRock(f)) continue;
     if (net > 0 && (!worst || net > worst.net)) worst = { net, uid: f.uid, id: f.id, name: f.name };
-    if (net > 0) steal.push(f); ev.push({ t: 'foe', uid: f.uid, n, blocked: stop, hurt: net, slam: f.slamIn === 1 });
+    if (net > 0) steal.push(f); ev.push({ t: 'foe', uid: f.uid, n, blocked: stop, hurt: net, slam: f.slamIn === 1, ...(f.fuseIn === 1 ? { burst: 1 } : {}), ...(f.breathIn === 1 ? { fire: 1 } : {}) });
   }
   for (const f of steal) {
     if (f.traits.thief) { const g = Math.min(s.gold, f.traits.thief); s.gold -= g; f.carried += g; if (g) ev.push({ t: 'steal', uid: f.uid, n: g }); }
@@ -234,26 +243,38 @@ export function lockIn(s) {
   const ev = []; const { T } = clash(s, ev);
   for (const c of T.combos) { s.stats[c.kind === 'triple' ? 'triples' : 'straights'] += 1; }
   if (s.hp <= 0) { s.phase = 'over'; ev.push({ t: 'over', killer: s.killer }); return ev; }
+  if (s.hp < s.maxHp / 2 && (!s.stats.low || s.hp < s.stats.low.hp)) s.stats.low = { hp: s.hp, round: s.round };
   const many = ev.find((e) => e.t === 'multi'); if (many) { s.stats.multis = (s.stats.multis || 0) + 1; }
   for (const f of s.foes.filter((x) => x.hp <= 0)) {
-    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = f.helper ? 0 : f.gold + bounty + s.purse; earn(s, g); s.gold += f.carried;
+    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = f.helper ? f.traits.flee || 0 : f.gold + bounty + s.purse; earn(s, g); s.gold += f.carried;
     if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
     ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g + f.carried, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] });
   }
   const won = bossOf(s)?.hp <= 0; const room = s.foes.length >= RUN.cap; s.foes = s.foes.filter((f) => f.hp > 0); const rest = room && s.foes.length > 0 && s.foes.length < RUN.cap && s.clock != null && breathes(s);
-  if (won) { s.won = true; s.phase = 'over'; s.picks = []; ev.push({ t: 'won', id: RUN.boss }); return ev; }
+  if (won) { const row = T.combos.find((c) => c.kind === 'straight'); s.stats.last = { n: T.atk + T.pierce + T.all, row: row?.length || 0 }; s.won = true; s.phase = 'over'; s.picks = []; ev.push({ t: 'won', id: RUN.boss }); return ev; }
   // the monsters' own upkeep
   for (const f of [...s.foes]) {
     f.age += 1; if (f.bountyLeft) f.bountyLeft -= 1;
     if (f.traits.rage) f.bonus += f.traits.rage;
     if (f.traits.regrow && f.hp < f.maxHp) { const n = Math.min(f.traits.regrow, f.maxHp - f.hp); f.hp += n; ev.push({ t: 'regrow', uid: f.uid, n, left: f.hp }); }
-    if (f.traits.fade) f.faded = !f.faded;
+    if (f.traits.fade || f.traits.stone) f.faded = !f.faded;
+    if (f.fuseIn) { f.fuseIn -= 1; if (!f.fuseIn) { s.foes.splice(s.foes.indexOf(f), 1); ev.push({ t: 'gone', uid: f.uid, id: f.id, why: 'burst' }); continue; } }
+    if (f.fleeIn) { f.fleeIn -= 1; if (!f.fleeIn) { s.foes.splice(s.foes.indexOf(f), 1); ev.push({ t: 'gone', uid: f.uid, id: f.id, why: 'flee' }); continue; } }
     if (f.slamIn) f.slamIn = f.slamIn === 1 ? 3 : f.slamIn - 1;
     if (f.callIn) { f.callIn -= 1; if (!f.callIn) { f.callIn = 3; if (s.foes.length < RUN.cap) { const h = makeFoe(s, MONSTERS[f.id].helper, { helper: true }); s.foes.push(h); ev.push({ t: 'call', uid: f.uid, helper: h.uid, id: h.id }); } } }
   }
+  for (const f of s.foes) if (f.traits.tend) for (const x of s.foes) if (x !== f && x.hp < x.maxHp) { const n = Math.min(f.traits.tend, x.maxHp - x.hp); x.hp += n; ev.push({ t: 'regrow', uid: x.uid, n, left: x.hp, by: f.uid }); }
+  const q = bossOf(s); if (q?.part) {
+    const part = q.hp > q.maxHp * 2 / 3 ? 1 : q.hp > q.maxHp / 3 ? 2 : 3;
+    if (part > q.part) { q.part = part; s.egg = null; if (part === 3) q.breathIn = RUN.fire; ev.push({ t: 'part', uid: q.uid, n: part }); } else if (q.breathIn) q.breathIn = q.breathIn === 1 ? RUN.fire : q.breathIn - 1;
+    if (q.part === 2) {
+      if (!s.egg) s.egg = { id: eggOf(s), in: 1 }; else if (--s.egg.in <= 0) {
+        if (s.foes.length < RUN.cap) { const h = makeFoe(s, s.egg.id, { helper: true, young: true }); s.foes.push(h); s.brood.push(s.egg.id); ev.push({ t: 'hatch', uid: q.uid, helper: h.uid, id: h.id }); } s.egg = { id: eggOf(s), in: RUN.brood.every }; }
+    }
+  }
   s.turn += 1; if (rest) { s.clock = RUN.clock; ev.push({ t: 'breather', turns: s.clock }); } else if (s.clock != null) s.clock -= 1;
   // clear the table and the next comes at once, two of them from round 8 on; but never one that comes only for the Queen to land on
-  if (!s.foes.length) { earn(s, RUN.clearGold); s.stats.clears += 1; const two = s.round + 1 >= RUN.pair && s.round + 2 < s.finish; ev.push({ t: 'clear', gold: RUN.clearGold, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
+  if (!s.foes.length) { const mine = ev.some((e) => e.t === 'fall'); if (mine) { earn(s, RUN.clearGold); s.stats.clears += 1; } const two = s.round + 1 >= RUN.pair && s.round + 2 < s.finish; ev.push({ t: 'clear', gold: mine ? RUN.clearGold : 0, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
   return ev;
@@ -333,13 +354,19 @@ export function takeCard(s, i, step = 0, side = null) {
 }
 
 // what a monster's traits are doing right now, in words, for the card that opens when you touch it: only the traits it really has
-export function foeNow(f) {
+export function foeNow(f, s) {
   const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`; const helper = MONSTERS[MONSTERS[f.id].helper]?.name;
   const say = {
     slam: () => (f.slamIn === 1 ? 'It slams this turn.' : `Next slam in ${turns(f.slamIn - 1)}.`),
     call: () => (f.callIn === 1 ? `It spawns a ${helper} at the end of this turn.` : `It spawns a ${helper} in ${turns(f.callIn - 1)}.`),
     bounty: () => (f.bountyLeft ? `${turns(f.bountyLeft)} left.` : 'Too late now.'),
     fade: () => (f.faded ? 'Faded this turn.' : 'It fades next turn.'),
+    stone: () => (f.faded ? 'It is solid rock this turn.' : 'It turns to rock next turn.'),
+    fuse: () => (f.fuseIn === 1 ? 'It bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'It bursts next turn.' : `It bursts in ${turns(f.fuseIn - 1)}.`) : ''),
+    flee: () => (f.fleeIn === 1 ? 'It flies off after this turn.' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
+    web: () => (f.webs?.length ? `${f.webs.length} of your dice ${f.webs.length === 1 ? 'is' : 'are'} stuck.` : ''),
+    brood: () => (s?.egg ? `Next egg: ${MONSTERS[s.egg.id].name}, in ${turns(s.egg.in)}.` : ''),
+    breath: () => (f.breathIn === 1 ? 'The fire comes this turn!' : f.breathIn ? 'The fire comes next turn.' : ''),
     thief: () => (f.carried ? `It is holding ${f.carried} of your gold.` : ''),
   };
   return Object.fromEntries(Object.keys(f.traits).filter((t) => say[t]).map((t) => [t, say[t]()]));
@@ -361,8 +388,8 @@ export function tipFor(s) {
   if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. You had some left, and Heal turns every ${BASICS.mend.cost} into ${BASICS.mend.heal} health.`;
   if (s.freeLeft > 1) return `Use your free rerolls. You had ${s.freeLeft} left on your last turn.`;
   if (s.foes.length >= RUN.cap && breathes(s)) return 'Beat one when the table is full, and you get a breather.';
-  if (s.killer?.id === RUN.boss) return 'Meet the Queen with full health and full magic, then spend it all on her.';
+  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save your Shields and health for the turn the fire comes.' : s.foes.some((f) => f.part === 2) ? 'Clear her little ones with splash, or push on to her last stand, where every die strikes.' : 'You met the Queen! Bigger dice and more health will carry you further into her battle.';
   const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can. A beaten monster never hits back.';
 }
-export const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
+export const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 export { SLOT_NAME, ROLE };

@@ -1,6 +1,6 @@
 # QuestDice
 
-**The game now is [QuestDice Survivor](https://davepartin.github.io/questdice/):** one Knight, nine dice, and the monsters keep coming. Hold out to round 30, beat the Ember Queen, and see how much gold you can make. It lives in [`survivor/`](survivor/DESIGN.md), and [`docs/PLAYTESTERS.md`](docs/PLAYTESTERS.md) tells how playtest runs are saved and read. After changing anything it loads, run `node survivor/tools/stamp.mjs <version>`.
+**The game now is [QuestDice Survivor](https://davepartin.github.io/questdice/):** one Knight, nine dice, and the monsters keep coming. Hold out to round 25, beat the Ember Queen, and see how much gold you can make. It lives in [`survivor/`](survivor/DESIGN.md), and [`docs/PLAYTESTERS.md`](docs/PLAYTESTERS.md) tells how playtest runs are saved and read. After changing anything it loads, run `node survivor/tools/stamp.mjs <version>`.
 
 What follows describes the first QuestDice, a co-op campaign. It is no longer on the site, but its code is still here because Survivor borrows its dice, sounds and pictures.
 

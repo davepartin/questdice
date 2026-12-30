@@ -155,3 +155,14 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .reads b.in.s-block { color: #3aa4ff; } .reads b.in.s-atk { color: #ff4a4a; }
 .reads.tight { gap: clamp(5px, 1.2cqh, 14px); } .reads.tight > div { padding: 4px 10px; gap: 10px; }
 .reads img.foe { width: 58px; height: 58px; object-fit: contain; }
+
+/* the homecoming: one long table in the town square */
+.ho.won .ho-head h1 { font-size: min(14cqw, 66px, 9.5cqh); }
+.ho-feast { position: relative; flex: 1 1 0; min-height: 150px; max-height: 340px; margin: 0 -14px; overflow: hidden; } .ho-feast > div { position: absolute; left: 0; right: 0; } .ho-feast svg { display: block; width: 100%; height: 100%; }
+.ho-feast .homes { top: 0; bottom: 40%; } .ho-feast .string { top: 1%; } .ho-feast .string svg { height: auto; } .ho-feast .lamps { animation: lamps 2.4s ease-in-out infinite alternate; filter: drop-shadow(0 0 5px #ffd98a); } @keyframes lamps { from { opacity: .72; } }
+.ho-feast .row { bottom: 21%; height: 62%; display: flex; justify-content: center; align-items: flex-end; } .ho-feast .row i { position: relative; flex: 0 1 17%; height: 76%; margin: 0 -1.2%; } .ho-feast .row i.foe { height: 88%; flex-basis: 19%; } .ho-feast .row i.you { height: 100%; flex-basis: 25%; z-index: 2; }
+.ho-feast .row img { position: absolute; left: 50%; bottom: 0; width: 128%; height: 100%; margin-left: -64%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .6)); animation: cheers 1.5s ease-in-out infinite alternate; transform-origin: 50% 100%; } .ho-feast .row i:nth-child(2n) img { animation-delay: -.7s; } .ho-feast .row i:nth-child(3n) img { animation-delay: -1.1s; } @keyframes cheers { from { transform: none; } to { transform: translateY(-3.500%) rotate(1.200deg); } }
+.ho-feast .spread { bottom: 0; height: 30%; z-index: 3; } .ho-feast .treats { bottom: 20%; height: 20%; z-index: 4; }
+.ho-tale { margin: 8px 0 10px; display: grid; gap: 5px; text-align: center; font-size: 16px; line-height: 1.3; text-wrap: balance; } .ho-tale b { color: var(--gold-hi); } .ho.won .ho-last { display: none; } @media (min-height: 780px) { .ho.won .ho-last { display: flex; } .ho-tale { font-size: 17px; } }
+@media (max-height: 600px) { .ho.won .ho-rank { padding: 3px 14px; font-size: 15px; } .ho-feast { min-height: 128px; } .ho-tale { font-size: 15px; gap: 3px; margin: 5px 0 7px; } .ho-tale p:nth-child(3):not(:last-child) { display: none; } .ho.won .ho-btns { margin-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .ho-feast .lamps, .ho-feast .row img { animation: none; } }

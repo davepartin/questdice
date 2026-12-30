@@ -1,6 +1,6 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, matEl, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
-import { BASICS, POWERS, POWER_MAX, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, TRAITS, whiteSym } from './data.js';
+import { BASICS, POWERS, POWER_MAX, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, AT_THE_TABLE, whiteSym } from './data.js';
 import { VERSION, actName, endOf, facesOf, goldMade } from './engine.js';
 import { dieEl, faceStrip } from './dice.js'; import { sending, atOnce, answer } from './send.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
@@ -22,7 +22,7 @@ const looks = (look) => (HERO_LOOKS.includes(look) ? look : HERO_LOOKS[0]);
 const tidy = (s) => Array.from(String(s || '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('') || NAMELESS;
 const callHim = (name) => (name === NAMELESS ? 'Your Knight' : name);
 // "the Hill Ogre", "The Wrath-Oak", "Big Muriel": names that are already a person's take no "the"
-const theFoe = (name, start = false) => (/^The /.test(name) ? (start ? name : `the ${name.slice(4)}`) : /^(Sir|Big) |,/.test(name) ? name : `${start ? 'The' : 'the'} ${name}`);
+const theFoe = (name, start = false) => (/^The /.test(name) ? (start ? name : `the ${name.slice(4)}`) : /^(Sir|Big|Little) |,/.test(name) ? name : `${start ? 'The' : 'the'} ${name}`);
 const when = (at) => { if (!at) return ''; const d = new Date(at); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
 const tap = (fn, sound = 'click') => (e) => { play(sound); fn(e); };
 const fit = (name) => ({ '--len': Math.max(8, Array.from(name).length) });
@@ -98,7 +98,7 @@ export function mountHome(root, ctx) {
       live ? h('div.hm-gap') : h('div.hm-band', { 'aria-hidden': 'true' }, HERO_LOOKS.slice(0, SLOTS_MAX).map((k) => pic(heroArt(k), 'stand'))),
       best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', 'Best'), h('b', best.won ? `${n0(best.made)} gold` : `Round ${best.round}`), h('i', best.name)),
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
-        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'Can you beat the Ember Queen?')]),
+        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'The Ember Queen has the town’s gold. Go and get it back.')]),
       h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
       sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, 'This is a test version. ', h('u', 'Dave can see how your runs go.')),
     ].filter(Boolean));
@@ -157,7 +157,7 @@ const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].ma
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['The Dice Grid', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `Four acts, each one tougher. In round ${RUN.finish} the `, h('em', 'Ember Queen'), ' squishes everyone else, and it is just you and her.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `Four acts, each one tougher. In round ${RUN.finish} the `, h('em', 'Ember Queen'), ' squishes everyone else, and it is just you, her, and her eggs.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'before they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A bare hand punches. A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each one pays ', h('em', 'the number it shows'), ' in the symbol under it.'), faceStrip(demo(SIZES[2]), { slot: 'N' }),
@@ -172,7 +172,7 @@ const HOW = [
       h('div.row5', Array.from({ length: n }, (_, i) => dieEl(demo(SIZES[1]), i + 1, { px: px(46), slot: 'C' }))), h('p.big', 'Numbers in a row, ', h('em', 'anywhere on the dice grid')), h('div.ladder', steps.map((k) => h('div', h('span', String(k)), h('b', `+${STRAIGHT[k]}`))))]; },
   () => ['They keep coming', h('div.pack', ['goblin', 'wolf', 'ogre'].filter((k) => MONSTERS[k]).map((k) => pic(foeArt(k), 'stand'))), h('p.big', 'A new monster ', h('em', RUN.clock === 1 ? 'every turn' : `every ${RUN.clock} turns`), ', ready or not.'),
     h('p.big', 'Clear the table: ', h('em', `+${RUN.clearGold} gold`), ', and the next comes at once. ', `From round ${RUN.pair}, `, h('em', 'two come.')), h('p.big', 'Beat two in one turn for a ', h('em', 'double kill:'), ' your magic fills to the top.'), h('p.big', `The table holds ${RUN.cap}. Full? Beat one for a `, h('em', 'breather'), `. From round ${RUN.angryFrom}, they get `, h('em', 'angry'), '.')],
-  () => ['Who to hit first', h('p.big', 'Finish one if you can. ', h('em', 'It never hits back,'), ' but extra damage is lost, unless you rolled a straight.'), h('div.reads', ['wolf', 'hedgeboar', 'puffball'].map((id) => { const [t, n] = Object.entries(MONSTERS[id].traits)[0]; return h('div', h('img.foe', { src: foeArt(id), alt: '' }), h('p', h('b', MONSTERS[id].name), `${TRAITS[t].text(n)} `, h('b.in', TRAITS[t].aim))); })), h('p.big', 'Hold one to ', h('em', 'read about it.'))],
+  () => ['Who to hit first', h('p.big', 'Finish one if you can. ', h('em', 'It never hits back,'), ' but extra damage is lost, unless you rolled a straight.'), h('div.reads', [['wolf', 'Makes all the others hit harder.', 'Beat it first.'], ['gargoyle', 'Solid rock every other turn.', 'Hit someone else then.'], ['moonjelly', 'Heals all the others.', 'Leave it, and nobody falls.']].map(([id, text, aim]) => h('div', h('img.foe', { src: foeArt(id), alt: '' }), h('p', h('b', MONSTERS[id].name.split(',')[0]), `${text} `, h('b.in', aim))))), h('p.big', 'Each has its own trick. Hold one to ', h('em', 'read it.'))],
   () => ['Grow', h('p.big', 'Beat a monster, ', h('em', `see ${OFFER} cards, keep one.`)), h('p.big', 'Gold makes it ', h('em', 'bigger.')),
     h('div.sizes', STEP_NAME.map((name, i) => h('div', dieEl(demo(SIZES[i + 1]), null, { px: px(48 + i * 9), slot: 'W' }), h('b', name), PRICE[i] ? amount('gold', PRICE[i]) : h('span.amt.free', 'Free')))), h('p.big', 'Spending gold ', h('em', 'never lowers your score.'))],
 ];
@@ -200,16 +200,41 @@ function openRecords(root) {
   })) : h('div.none', pic(heroArt(looks(loadPrefs().look)), 'stand'), h('h3', 'No records yet'), h('p', 'Your first Knight sets the mark to beat.')), h('p.kept', 'Kept on this phone only. A shared list for friends comes later.')]);
 }
 
+// ------------------------------------------------------------------ the homecoming
+// The Queen's embers are out, and everyone she sent is free. The town lays one long table, and the creatures you met this run sit down at it with you.
+const HOMES = '<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice"><g fill="#2b2338" stroke="#4a3b52" stroke-width="1.500"><path d="M-4 150V88l34-30 34 30v62zM58 150V74l26-34 26 34v76zM106 150V96l30-24 30 24v54zM232 150V92l32-26 32 26v58zM290 150V70l28-36 28 36v80zM340 150V90l34-28 34 28v60z"/><path d="M44 62h9v20h-9zM326 40h9v24h-9z"/></g><g fill="#ffc861"><path d="M16 100h11v14H16zM36 100h11v14H36zM76 82h15v18H76zM76 114h15v16H76zM120 106h11v13h-11zM140 106h11v13h-11zM248 104h11v14h-11zM268 104h11v14h-11zM310 80h15v18h-15zM310 112h15v16h-15zM358 102h11v14h-11zM378 102h11v14h-11z"/></g></svg>';
+const LAMPS = '<svg viewBox="0 26 400 42"><path d="M-4 34Q48 62 100 36T200 34T300 36T404 32" fill="none" stroke="#3b2c22" stroke-width="2.500"/><g class="lamps">' + [[22, 46], [58, 48], [96, 38], [128, 40], [164, 44], [200, 34], [236, 26], [270, 28], [304, 37], [338, 46], [376, 44]].map(([x, y], i) => `<circle cx="${x}" cy="${y + 6}" r="6.500" fill="${['#ffd35c', '#ff8b4d', '#8fd3ff', '#b7f07a'][i % 4]}"/>`).join('') + '</g></svg>';
+const SPREAD = '<svg viewBox="0 0 400 96" preserveAspectRatio="none"><path d="M0 26h400v70H0z" fill="#5a2c14"/><path d="M0 26h400v8H0z" fill="#8a4a22"/><path d="M0 34h400l-14 26-22-18-26 22-28-22-28 24-28-24-28 22-26-20-26 20-28-22-28 24-28-24-28 22-26-22-22 18z" fill="#f3e6cc"/></svg>';
+const TREATS = '<svg viewBox="0 0 400 60" preserveAspectRatio="xMidYMax meet"><g stroke="#2a1408" stroke-width="2.200" stroke-linejoin="round"><path d="M22 54c-6-22 48-24 46 0z" fill="#d98b3f"/><path d="M33 43l5 6M44 40l5 7" fill="none"/><path d="M84 28h20v26H84zM104 34c10-2 10 14 0 13" fill="#b9753a"/><path d="M82 30c0-9 24-9 24 0z" fill="#fff6e0"/><path d="M126 54c0-16 34-16 34 0z" fill="#c0392b"/><path d="M143 38l3-7" fill="none"/><path d="M246 54c0-20 40-20 40 0z" fill="#b5612c"/><path d="M284 48l16-8" fill="none" stroke-width="5"/><path d="M308 28h20v26h-20zM328 34c10-2 10 14 0 13" fill="#b9753a"/><path d="M306 30c0-9 24-9 24 0z" fill="#fff6e0"/><path d="M342 54c-4-22 42-22 38 0z" fill="#8e5bbf"/></g><g fill="#ffcf3f" stroke="#7a4a05" stroke-width="1.800"><ellipse cx="176" cy="51" rx="11" ry="5"/><ellipse cx="198" cy="51" rx="11" ry="5"/><ellipse cx="220" cy="51" rx="11" ry="5"/><ellipse cx="186" cy="43" rx="11" ry="5"/><ellipse cx="209" cy="43" rx="11" ry="5"/><ellipse cx="198" cy="35" rx="11" ry="5"/><ellipse cx="198" cy="28" rx="10" ry="4.500"/></g></svg>';
+const svg = (cls, code) => { const el = h(`div.${cls}`); el.innerHTML = code; return el; };
+const worst = (end) => Object.entries(end.stats?.by || {}).filter(([id]) => id !== RUN.boss && AT_THE_TABLE[id]).sort((a, b) => b[1] - a[1])[0] || null;
+function guests(end) { // the one that gave you the most trouble sits next to you, then the biggest and the strangest
+  const first = worst(end)?.[0]; const met = [...new Set(end.met || [])].filter((id) => AT_THE_TABLE[id] && id !== first && id !== RUN.first); const fun = ['mungo', 'spider', 'moonjelly', 'gargoyle', 'bonfire', 'wolf', 'foxrogue', 'yeti'];
+  met.sort((a, b) => (fun.includes(b) ? 5 : MONSTERS[b].lv) - (fun.includes(a) ? 5 : MONSTERS[a].lv)); return [first, ...met].filter(Boolean).slice(0, 4);
+}
+function feast(end, look) {
+  const [a, b, c, d] = guests(end); const seat = (id, cls = '') => (id ? h(`i.${cls || 'foe'}`, pic(cls === 'folk' ? heroArt(id) : foeArt(id), 'stand')) : null);
+  return h('div.ho-feast', { 'aria-hidden': 'true' }, svg('homes', HOMES), svg('string', LAMPS), h('div.row', seat(c), seat('bard', 'folk'), seat(a), h('i.you', pic(heroArt(look), 'stand')), seat(b), seat('dwarf-green', 'folk'), seat(d)), svg('spread', SPREAD), svg('treats', TREATS));
+}
+// The story you tell at the table, out of what really happened
+function tale(end) {
+  const S = end.stats || {}; const w = worst(end); const others = guests(end).filter((id) => id !== w?.[0]); const the = (id) => { const { name } = MONSTERS[id]; return name.includes(',') ? name.split(',')[0] : theFoe(name, true); };
+  return [[h('b', n0(end.made)), ' gold is home again. And look who came with it: they are all free.'],
+    w && [h('b', the(w[0])), ` gave you the most trouble: ${n0(w[1])} damage. Tonight it `, AT_THE_TABLE[w[0]]],
+    S.low && S.low.hp <= 25 ? `In round ${S.low.round} you were down to ${S.low.hp} health. You tell that part twice.` : others[0] ? [h('b', the(others[0])), ` ${AT_THE_TABLE[others[0]]}`] : null,
+    S.last && (S.last.row ? `And the last blow? ${S.last.row} in a row, for ${n0(S.last.n)}.` : `And the last blow? ${n0(S.last.n)}, with every die you built.`)].filter(Boolean);
+}
+
 // ------------------------------------------------------------------ the ending
 export function mountOver(root, ctx, { slot, end, place, tip }) {
   const all = loadRecords(); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
   const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? (best.won ? `Your best: won with ${n0(best.made)} gold` : `Your best is round ${best.round}`) : '';
   const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
   const el = h('div', { class: `screen ho${top ? ' top' : ''}${end.won ? ' won' : ''}` },
-    h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt('the-glass-fields'), 'sky')),
-    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'beat the game' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
-    h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
-    h('p.ho-fell', end.won ? [h('b', 'The Ember Queen'), ` fell in ${end.turns} turns`] : end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'), tip && h('p.ho-tip', h('b', 'Next time: '), tip),
+    h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt(end.won ? 'camp' : 'the-glass-fields'), 'sky')),
+    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'is home' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
+    end.won ? feast(end, look) : h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
+    end.won ? h('div.ho-tale', tale(end).map((t) => h('p', t))) : h('p.ho-fell', end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'), tip && h('p.ho-tip', h('b', 'Next time: '), tip),
     h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.made), 'Gold made', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
     h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
   root.append(el); if (!isMuted()) music.start(end.won ? 'victory' : 'camp'); const cheer = top && setTimeout(() => play('level'), 900);

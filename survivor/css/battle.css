@@ -209,3 +209,14 @@
 .bt .bt-combos .short { background: #2a1420; color: #ffd9d9; box-shadow: 0 0 0 2px #15111a, inset 0 0 0 1.5px rgba(255, 90, 100, .75); } /* one number short: not won yet, so not lit */
 .bt-combos.wide { right: auto; min-width: 100%; width: max-content; } @media (max-width: 345px) { .bt .bt-combos.wide button { padding: 0 8px; font-size: 13px; } } /* a long one starts at the board's edge, never off the screen */
 :is(.bt-combos.wide, .bt-combos.many) button:first-child { transform-origin: 0 50%; }
+
+/* monsters with a trick you can see, and the Queen's battle */
+.bt-hurt.fire { background: radial-gradient(90% 75% at 50% 18%, rgba(255, 214, 90, .75), rgba(255, 110, 20, .6) 45%, rgba(150, 20, 0, .7)); }
+.bt-foe.stone .stand img { filter: grayscale(1) contrast(1.25) brightness(.62) drop-shadow(0 5px 5px rgba(0, 0, 0, .65)); } .bt-foe .hit.rock { background: linear-gradient(#777c88, #474b56); } .bt-foe .hit.rock::after { border-top-color: #474b56; } .bt-foe .hit.rock b { opacity: .55; }
+.bt-foe.little .stand img { filter: drop-shadow(0 0 6px rgba(255, 110, 30, .8)) drop-shadow(0 5px 5px rgba(0, 0, 0, .65)); }
+.bt-next.egg i { border-radius: 50% 50% 48% 48% / 62% 62% 40% 40%; height: 42px; width: 34px; background: radial-gradient(circle at 40% 30%, #ffe2ae, #d9642a 62%, #6d1c08); box-shadow: 0 0 10px rgba(255, 120, 40, .6); } .bt-next.egg img { width: 29px; height: 29px; }
+.bt-egg { display: block; width: 30px; height: 38px; border-radius: 50% 50% 48% 48% / 62% 62% 40% 40%; background: radial-gradient(circle at 38% 28%, #ffe2ae, #d9642a 60%, #6d1c08); box-shadow: 0 0 14px rgba(255, 120, 40, .8); } .bt-egg.gold { background: radial-gradient(circle at 38% 28%, #fffbe0, #ffcb3d 55%, #9a6108); box-shadow: 0 0 18px rgba(255, 210, 80, .95); }
+.bt-banner.queen small { display: block; margin-top: 4px; font: 700 18px/1.2 var(--body); color: #ffb08a; } .bt-banner.gold.queen b { color: #ffd76a; } .bt-banner.gold.queen span { color: #fff2cd; }
+.bt.laststand .bt-board { box-shadow: inset 0 0 0 2.5px #ff7a35, inset 0 0 26px rgba(255, 90, 20, .5), 0 0 20px rgba(255, 90, 20, .65), 0 8px 20px rgba(0, 0, 0, .5); animation: last-stand 1.1s ease-in-out infinite alternate; } @keyframes last-stand { to { box-shadow: inset 0 0 0 2.5px #ffc04d, inset 0 0 34px rgba(255, 130, 30, .72), 0 0 34px rgba(255, 120, 30, .9), 0 8px 20px rgba(0, 0, 0, .5); } }
+.bt-end.win .free { color: #ffe9b8; font-size: 21px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .bt.laststand .bt-board { animation: none; } }

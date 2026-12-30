@@ -532,3 +532,21 @@ Measured in a copy. "People" is a computer player that lands where real people d
 | The same with today's magic prices (136 runs) | 47%, 11% | 96%, 65% |
 
 The gentler climb: `levelAt [1,7,13,19]`, `angryFrom 13`, `breather 19`, `meaner.late 21`, `ease {13:4,14:3,15:3,16:2,17:1}`, `mild {2:2,3:1}`, health of levels 2 to 4 times 0.92, 0.86, 0.85. The Queen: full health and magic for the hero when she lands, a Cinderling at the end of her first turn and every second turn after, each hitting for a d6 and about 2. She lasts 7 or 8 turns. Magic: every power starts 1 cheaper, costs today's price from level 3 and 1 more at level 5 (Rally Cry stays at 3 until level 4, because at 2 it was a must-have). With those prices strong runs with Judgment win 54% and without it 55%.
+
+## 2026-12-30: round 25, monsters to read, and the Queen in three parts
+Built. Tuned to real people and not to the strongest computer player: `PLAY.real` in `tools/bot.mjs` lands where Dave and his friend do in the old game (17, 19 and 22 for a quarter, half and three quarters of its runs; theirs were 10, 19, 21, 21, 23). It looks briefly, throws twice, forgets a power now and then, and always hits the weakest. The others differ in one thing at a time. About 400 to 600 runs each, 60 for the strongest.
+
+| Who plays | Middle run | Reach the Queen | Beat her if they do | Win |
+|---|---|---|---|---|
+| As people play today | round 21 | 35% | 16% | 6% |
+| The same, but **reads the table** | round 25 | 59% | 26% | 15% |
+| Reads it, throws three times, never forgets a power | round 25 | 89% | 78% | 69% |
+| Weighs everything (nobody plays like this) | round 25 | 98% | 92% | 91% |
+
+People as they play today fall in acts two, three and four 18%, 19% and 28% of the time. Her battle takes 11 turns for them and 8 or 9 for the strong. The bear, the stinger and the boar are what catch those who always hit the weakest.
+
+**It took two tries to make reading worth it.** With louder tricks alone, reading the table reached her more often (46% against 38%) and won no more (10% and 10%), because the weakest was nearly always a fair one to hit. Making the small ones harmless and the troublemakers healthier did it. A first version went too far (always hitting the weakest: 22% and 3%).
+
+**No hero is shut out.** Of those who reach her, every weapon and talent wins between 27% and 43%, but for the starting shield (15%) and the gold talent (16%); every power between 31% and 45%. Judgment 40%, Power Strike 39%.
+
+If people beat it too often, look at the Queen first: 950 health took the strongest from 94% to 77% and people from 9% to 6%.

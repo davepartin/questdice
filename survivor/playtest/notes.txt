@@ -11,7 +11,7 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   roll                         throw all your dice
   reroll NW,W                  throw up to three dice again: 2 times free, then up to 3 times for 1 magic a die
   target 3                     aim at monster #3
-  power strike                 use a power you have, once a turn. You begin with Power Strike: 4 magic for 8 Attack
+  power strike                 use a power you have, once a turn. You begin with Power Strike: 3 magic for 8 Attack
   heal                         2 magic for 3 health, as often as you can pay
   heart up | heart down        3 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
@@ -35,11 +35,14 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - Damage left over when your target falls is lost. That is on purpose: who to hit is the choice. Only a straight carries it on, all of it, to the one monster you would aim at next. There it stops.
 - Splash hits every monster but your target. Beat two or more in one turn and your magic fills to the top.
 - A new monster comes every 2 turns. Clear the table and the next comes at once; from round 8 on, two come.
-- The table holds four. If it is full the next monster waits outside; from round 14 a full table also gets angry, and all of them hit 1 harder from then on.
-- Before round 20, beat a monster at a full table and you get a breather: the next one is two whole turns away.
+- The table holds four. If it is full the next monster waits outside; from round 13 a full table also gets angry, and all of them hit 1 harder from then on.
+- Before round 19, beat a monster at a full table and you get a breather: the next one is two whole turns away.
 - Your dice do most of the work and powers help. They cost enough that you will press one or two a turn, not all three.
-- The run has four acts: rounds 1 to 7, 8 to 13, 14 to 19 and 20 to 29. Each one brings tougher monsters. Act three starts gently: new monsters hit a little softer in rounds 14, 15 and 16.
-- Round 30 is the last. The Ember Queen comes and squishes every other monster (they pay nothing), so it is just you and her. When she falls you have beaten the game.
+- The run has four acts of six rounds: 1 to 6, 7 to 12, 13 to 18 and 19 to 24. Each one brings tougher monsters. Act three starts gently: new monsters hit a little softer in rounds 13 to 16.
+- Powers start cheap and cost more as they grow: 1 magic less than their full price at levels 1 and 2, 1 more at level 5.
+- Every monster has its own trick, and who to hit first is the puzzle. A few to know: the Crypt Spider webs one more die every turn (three at most) until it falls. The Vault Sentinel is solid rock every other turn. Wildfire bursts on its third turn. The Moon-Jelly mends all the others. Big Mungo is only a huge heap of health.
+- Round 25 is the last. The Ember Queen lands on every other monster (they pay nothing), and you meet her with full health and magic. Her battle has three parts. First it is only you and her. Below two thirds of her health her eggs hatch small copies of monsters you met this run, each one shown a turn ahead; one of them is Little Goldbelly, worth 40 gold if you catch it within two turns. In her last third she breathes fire every second turn, but every die on your grid strikes for its number too. When she falls you have beaten the game.
+- The story: the Queen cannot make anything of her own. She puts an ember in good creatures and twists them. When she falls every ember goes out, and they are free.
 - Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
 
 PART 1: REALLY PLAY (this matters most)
@@ -59,7 +62,7 @@ Fast, cool and loose, with the freedom to slash away without overthinking. Not t
 Favorite parts: straights, talent dice, picking upgrades, levelling up powers.
 
 ALREADY DECIDED OR TRIED (please do not suggest these again)
-Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now. No new monsters or items yet.
+Straights are always Attack. You hold three powers at most, and each stops at level 5. With three, a new one takes the place of one of yours, at that one's level. Knight only and solo only for now.
 Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes hit double, blocked damage striking back,
 every blow's leftover damage carrying on (it makes all the monsters one big pile of health; only straights do it).
 
