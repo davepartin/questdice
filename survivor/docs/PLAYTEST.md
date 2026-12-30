@@ -500,3 +500,19 @@ SurvivorDiceBot's runs 9 and 10 took only dice cards (24 of 24) and fell in roun
 The first 80 strong runs said 49% and 46%, no change. The bigger sample says the hill helps strong players a little too. If real people beat the game too often, the Queen is the place to look: a strong player who reaches her loses only one time in twenty.
 
 Tried and left out: thinner monsters in those rounds as well (average 20.5), a rest of 25 health and 10 more max health as acts three and four begin (20.0), both the hill and the rest (21.0). The strong player's wins looked higher with each, on 40 to 80 runs. **None of them made a fall less sudden:** a healthy Knight goes down in two or three turns in every version, because late in a run the table hits for half his health. Worth another look if real players say so. Dice cards only: a strong player reaches 20.9 and never wins; mixed, 25.8 and 43% (28 runs each).
+
+## 2026-12-30: the monster card, and which monster to attack
+**A bug.** Dave played to round 19 and said touching or holding a monster did nothing. He was right. The words "Spawn" and "Minion" (2026-12-29) looked up the name of a monster's minion even for monsters that have none, and that stopped the card from opening: 64 of 70 holds failed, and only the spawners worked. The words now come from `foeNow` in `js/engine.js`, which speaks only for the traits a monster really has, and a test asks it about every monster in the game. After the fix, 70 of 70 open at 375x636 and at 411x748.
+
+**Which monster to attack?** Dave always goes for the lowest health and wondered whether it matters. The computer player played the same runs, aimed different ways:
+
+| Aim at | Round (49 runs) | Wins (49 runs) | Round (64 more) | Wins (64 more) |
+| --- | --- | --- | --- | --- |
+| whatever looks best this turn | 26.3 | 41% | 27.6 | 47% |
+| always the lowest health | 27.2 | 57% | 27.1 | 42% |
+| most trouble for its health | 26.3 | 51% | | |
+| the worst trait first | | | 26.0 | 36% |
+| the hardest hitter | 20.9 | 10% | | |
+| the most health | 15.6 | 0% | | |
+
+So "always the lowest" is as good as anything we know how to do, and that is the trouble with it as a decision: one answer is nearly always right. The howls, rage and spawns do not yet cost enough to pull you off the weakest one.

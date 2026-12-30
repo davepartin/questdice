@@ -287,3 +287,8 @@ test('until you hold a talent, one of the three dice cards is always a talent', 
   for (let seed = 1; seed < 120; seed++) for (const hand of [false, true]) { const s = E.newRun({ seed }); s.dice.NW = { size: 4, weapon: 'sword', metal: -1 }; if (hand) s.dice.NE = { size: 6, weapon: 'shield', metal: -1 }; s.phase = 'deck'; s.round = 3; s.picks = [{ from: 1 }]; const { cards } = E.chooseDeck(s, 'dice'); assert.equal(cards.length, D.OFFER); assert.ok(cards.some((c) => c.kind === 'talent')); if (!hand) assert.ok(cards.some((c) => c.kind === 'weapon')); }
   let without = 0; for (let seed = 1; seed < 120; seed++) { const s = armed(seed); s.dice.SW = { size: 4, talent: 'magic' }; delete s.dice.SE; s.phase = 'deck'; s.picks = [{ from: 1 }]; if (!E.chooseDeck(s, 'dice').cards.some((c) => c.kind === 'talent')) without += 1; } assert.ok(without > 10, 'after the first it is luck again');
 });
+test('touching any monster in the game has something true to say, whatever its traits are doing', () => {
+  for (const id of Object.keys(D.MONSTERS)) for (const n of [1, 2, 3]) { const s = E.newRun({ seed: 9 }); const M = D.MONSTERS[id]; const T = M.traits; const f = { ...s.foes[0], id, name: M.name, traits: T, slamIn: T.slam ? n : 0, callIn: T.call ? n : 0, bountyLeft: T.bounty ? n - 1 : 0, carried: T.thief ? n - 1 : 0, faded: n === 1 };
+    const now = E.foeNow(f); for (const [t, words] of Object.entries(now)) { assert.ok(t in T, `${id}: ${t}`); assert.equal(typeof words, 'string'); assert.doesNotMatch(words, /undefined|NaN/, `${id}: ${words}`); }
+    if (T.call) assert.match(now.call, new RegExp(D.MONSTERS[M.helper].name)); if (T.slam) assert.match(now.slam, n === 1 ? /this turn/ : /Next slam in/); }
+});

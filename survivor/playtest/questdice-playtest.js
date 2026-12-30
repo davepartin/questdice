@@ -622,6 +622,19 @@ function takeCard(s, i, step = 0, side = null) {
   return true;
 }
 
+// what a monster's traits are doing right now, in words, for the card that opens when you touch it: only the traits it really has
+function foeNow(f) {
+  const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`; const helper = MONSTERS[MONSTERS[f.id].helper]?.name;
+  const say = {
+    slam: () => (f.slamIn === 1 ? 'It slams this turn.' : `Next slam in ${turns(f.slamIn - 1)}.`),
+    call: () => (f.callIn === 1 ? `It spawns a ${helper} at the end of this turn.` : `It spawns a ${helper} in ${turns(f.callIn - 1)}.`),
+    bounty: () => (f.bountyLeft ? `${turns(f.bountyLeft)} left.` : 'Too late now.'),
+    fade: () => (f.faded ? 'Faded this turn.' : 'It fades next turn.'),
+    thief: () => (f.carried ? `It is holding ${f.carried} of your gold.` : ''),
+  };
+  return Object.fromEntries(Object.keys(f.traits).filter((t) => say[t]).map((t) => [t, say[t]()]));
+}
+
 // ------------------------------------------------------------------ the end
 // One thing to try next time, out of this very run: the first of these that fits. Worked out from the run as it ended; nothing is saved or sent for it.
 const DECK_OF = { weapon: 'dice', grow: 'dice', metal: 'dice', talent: 'dice', learn: 'power', level: 'power', boon: 'hero' };
@@ -644,7 +657,7 @@ function tipFor(s) {
 const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, goldMade, actName, levelOf, hitPlus, breathes, angerNext, meanerBy, bossOf, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, tipFor, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, goldMade, actName, levelOf, hitPlus, breathes, angerNext, meanerBy, bossOf, healthOf, howlOn, hitOf, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
 })();
 
 // ==================== playing by hand ====================
