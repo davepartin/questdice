@@ -330,7 +330,7 @@ export function mountBattle(root, ctx) {
     if (pv.dies) return [h('b.bad', 'You fall. '), `You have ${run.hp} health and take ${pv.taken}.`];
     if (fallen.length > 1) return [h('b.good', MANY[Math.min(4, fallen.length)]), brief ? ' You ' : ' Magic fills up. You ', net < 0 ? 'gain ' : 'lose ', net ? h(net > 0 ? 'b.bad' : 'b.good', `${Math.abs(net)} health`) : 'nothing', '.'];
     if (fallen.length && fallen.length === run.foes.length) out.push('You ', h('b.good', 'clear the table')); else if (fallen.length === 1) out.push('You ', h('b.good', 'beat '), brief ? 'it' : theName(fallen[0])); else if (hurtTgt) out.push('You hit ', brief ? 'it' : theName(tgt), ' for ', h('b', String(hurtTgt)));
-    const did = out.length > 0; if (!did) out.push(ev.some((e) => e.t === 'stopped') ? (tgt.faded ? 'Attack passes through it now.' : 'Its armor stops your blow.') : hitAny ? 'Only your splash hits.' : 'You do no harm.');
+    const did = out.length > 0; if (!did) out.push(ev.some((e) => e.t === 'stopped') ? (E.isRock(tgt) ? 'It is solid rock. Hit someone else.' : tgt.faded ? 'Attack passes through it now.' : 'Its armor stops your blow.') : hitAny ? 'Only your splash hits.' : 'You do no harm.');
     out.push(did ? ' and ' : ' You ', net < 0 ? 'gain ' : 'lose ', net ? h(net > 0 ? 'b.bad' : 'b.good', `${Math.abs(net)} health`) : 'nothing', '.'); return out;
   }
   function paintSay() { // as big as it fits on one line; a long name gives way to "it" before the words get small
