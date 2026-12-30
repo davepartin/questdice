@@ -24,13 +24,13 @@
 /* the crowd */
 .bt-foes { flex: 1 1 0 !important; min-height: 0; display: flex; justify-content: center; align-items: stretch; padding: 0 6px; position: relative; z-index: 2; }
 .bt-foe { position: relative; flex: 1 1 0; min-width: 0; max-width: 62%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 3px; border: 0; background: none; cursor: pointer; }
-.bt-foe .hit { position: relative; flex: none; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 58px; height: 36px; padding: 0 10px 0 7px; border-radius: 11px; background: linear-gradient(#d32a35, #8f0f1c); box-shadow: 0 0 0 2px #2a0509, inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 10px rgba(0, 0, 0, .6); color: #fff; font: 400 25px/1 var(--num); transition: opacity .15s, background .2s; }
-.bt-foe .hit::after { content: ''; position: absolute; bottom: -7px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-bottom-width: 0; border-top-color: #8f0f1c; }
-.bt-foe .hit b { font-weight: 400; } .bt-foe .hit .ico { width: 17px; height: 17px; color: rgba(255, 255, 255, .85); } .bt-foe .hit .ic { display: flex; font-style: normal; }
-.bt-foe .hit.slam { outline: 3px solid #ffd45e; outline-offset: 1px; } /* the number is already doubled */
-.bt-foe .hit.prc { background: linear-gradient(#f0812a, #a53f06); } .bt-foe .hit.prc::after { border-top-color: #a53f06; }
-.bt-foe .hit.held { background: linear-gradient(#3f7fd0, #1c447f); } .bt-foe .hit.held::after { border-top-color: #1c447f; }
-.bt-foe .hit.off { background: #2a2c3a; color: #9a9eb4; text-decoration: line-through; text-decoration-thickness: 3px; box-shadow: 0 0 0 2px #0c0d14; opacity: .85; } .bt-foe .hit.off::after { border-top-color: #2a2c3a; } .bt-foe .hit.off u { display: none; }
+.bt-foe .hit { --pip: 31px; --r1: #f0525a; --r2: #a3121f; position: relative; flex: none; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 1px; min-height: 36px; transition: opacity .15s, filter .2s; } /* what it always adds, what it rolled, and how much of it you stop */
+.pip { flex: none; display: block; width: var(--pip); height: var(--pip); font-style: normal; } .pip[hidden], .twice[hidden] { display: none; } .pip svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .75)); } .pip .edge { fill: #d3202d; stroke: #2a0509; stroke-width: 2; stroke-linejoin: round; } .pip.die .edge { fill: var(--r1); } .hit.prc .pip.star .edge, .hits.prc .pip.star .edge { fill: var(--r2); } .pip .line { fill: none; stroke: rgba(60, 0, 8, .5); stroke-width: 1.3; stroke-linejoin: round; } .pip text { fill: #fff; stroke: #1c0206; stroke-width: 3; paint-order: stroke; stroke-linejoin: round; font: 400 16px/1 var(--num); text-anchor: middle; } .pip text.long { font-size: 13px; letter-spacing: -.05em; }
+.pip.d4 { width: calc(var(--pip) * .98); height: calc(var(--pip) * .98); } .pip.d8 { width: calc(var(--pip) * 1.12); height: calc(var(--pip) * 1.12); } .pip.d10 { width: calc(var(--pip) * 1.24); height: calc(var(--pip) * 1.24); } .pip.star { width: calc(var(--pip) * 1.12); height: calc(var(--pip) * 1.12); } /* a bigger die looks bigger */
+.pip.mine { width: calc(var(--pip) * .92); height: calc(var(--pip) * .92); } .pip.mine .edge { fill: #2f80e0; stroke: #061a38; } .pip.mine text { stroke: #04142c; }
+.hit .twice { padding: 2px 4px; border-radius: 7px; background: #ffcf5a; color: #331700; font: 400 15px/1 var(--num); box-shadow: 0 0 0 1.5px #6b3300; }
+.hit.prc, .hits.prc { --r1: #ff9a45; --r2: #c55508; } .bt-foe .hit.slam .pip.star { filter: drop-shadow(0 0 5px #ffd45e) drop-shadow(0 0 9px #ff9d00); }
+.bt-foe .hit.held .pip:not(.mine) { opacity: .7; } .bt-foe .hit.off { opacity: .7; filter: grayscale(1); } .bt-foe .hit.off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 60px; height: 3px; margin: -1.5px 0 0 -30px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px #0a0b12; transform: rotate(-24deg); } .bt-foe .hit.rock { visibility: hidden; }
 .bt-foe .hit.spent { opacity: .25; } .bt-foe .hit.gone { opacity: 0; }
 .bt-foe .stand { position: relative; flex: 0 1 calc(min(520px, 100vw) / var(--n) * 1.42); min-height: 0; width: 100%; margin-top: -1px; }
 .bt-foe .stand img { position: absolute; left: 50%; bottom: 0; width: 124%; margin-left: -62%; height: min(100%, calc(100% * var(--big))); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .65)); transform-origin: 50% 92%; -webkit-user-drag: none; pointer-events: none; transition: opacity .25s; }
@@ -50,10 +50,10 @@
 .bt-foe .nm { max-width: 100%; margin-top: 3px; font: 700 15px/19px var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 .bt-foes[data-n="3"] .nm { font-size: 14px; } .bt-foes[data-n="4"] .nm { font-size: 13px; letter-spacing: -.02em; } .bt:not(.short) .bt-foes[data-n="4"] .nm { height: 30px; line-height: 15px; white-space: normal; text-wrap: balance; }
 .bt.short .bt-foes[data-n="4"] .nm, .bt.short .bt-foes[data-n="3"] .nm { display: none; }
-.bt.short .bt-foe .stand img { height: min(100%, calc(100% * (var(--big) + .08))); } .bt.short .bt-foe .hit { height: 32px; min-width: 52px; font-size: 23px; } .bt.short .bt-foes:is([data-n="3"], [data-n="4"]) .stand { margin-top: 0; }
-.bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit { position: absolute; top: 12px; left: 2px; } .bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit::after { bottom: 50%; left: auto; right: -13px; margin: 0 0 -7px; border: 7px solid transparent; border-left-color: #a3121f; } .bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .stand { margin-top: 2px; }
-.bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit.held::after { border-left-color: #2a5a9c; } .bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit.off::after { border-left-color: #2a2c3a; } .bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit.prc::after { border-left-color: #c05510; } .bt.short .bt-foes[data-n="1"] .hit { left: -8%; }
-.bt-foes[data-n="4"] .hit { min-width: 54px; } .bt-foes[data-n="4"] .marks { gap: 2px; } .bt-foes[data-n="4"] .mk { padding: 0 4px; gap: 2px; height: 20px; font-size: 12px; letter-spacing: -.03em; } .bt-foes[data-n="4"] .mk .ico { width: 13px; height: 13px; }
+.bt.short .bt-foe .stand img { height: min(100%, calc(100% * (var(--big) + .08))); } .bt.short .bt-foe .hit { --pip: 28px; min-height: 33px; } .bt.short .bt-foes:is([data-n="3"], [data-n="4"]) .stand { margin-top: 0; }
+.bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit { --pip: 31px; position: absolute; top: 8px; left: 2px; width: 76px; flex-wrap: wrap; gap: 0 1px; } .bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .stand { margin-top: 2px; }
+.bt.short .bt-foes[data-n="1"] .hit { left: -6%; } @media (max-height: 600px) { .bt.short .bt-foes:is([data-n="1"], [data-n="2"]) .hit { --pip: 25px; top: 4px; left: 0; width: 62px; min-height: 0; } }
+.bt-foes[data-n="4"] .hit { --pip: 27px; gap: 0; } .bt-foes[data-n="4"] .pip.mine { margin-left: -3px; } .bt-foes[data-n="4"] .marks { gap: 2px; } .bt-foes[data-n="4"] .mk { padding: 0 4px; gap: 2px; height: 20px; font-size: 12px; letter-spacing: -.03em; } .bt-foes[data-n="4"] .mk .ico { width: 13px; height: 13px; }
 .bt-foe.down .marks, .bt-foe.down .life, .bt-foe.down .nm, .bt-foe.down .spot { opacity: 0; transition: opacity .2s; }
 
 /* the table */
@@ -212,7 +212,7 @@
 
 /* monsters with a trick you can see, and the Queen's battle */
 .bt-hurt.fire { background: radial-gradient(90% 75% at 50% 18%, rgba(255, 214, 90, .75), rgba(255, 110, 20, .6) 45%, rgba(150, 20, 0, .7)); }
-.bt-foe.stone .stand img { filter: grayscale(1) contrast(1.25) brightness(.62) drop-shadow(0 5px 5px rgba(0, 0, 0, .65)); } .bt-foe .hit.rock { background: linear-gradient(#777c88, #474b56); } .bt-foe .hit.rock::after { border-top-color: #474b56; } .bt-foe .hit.rock b { opacity: .55; }
+.bt-foe.stone .stand img { filter: grayscale(1) contrast(1.25) brightness(.62) drop-shadow(0 5px 5px rgba(0, 0, 0, .65)); }
 .bt-foe.little .stand img { filter: drop-shadow(0 0 6px rgba(255, 110, 30, .8)) drop-shadow(0 5px 5px rgba(0, 0, 0, .65)); }
 .bt-next.egg i { border-radius: 50% 50% 48% 48% / 62% 62% 40% 40%; height: 42px; width: 34px; background: radial-gradient(circle at 40% 30%, #ffe2ae, #d9642a 62%, #6d1c08); box-shadow: 0 0 10px rgba(255, 120, 40, .6); } .bt-next.egg img { width: 29px; height: 29px; }
 .bt-egg { display: block; width: 30px; height: 38px; border-radius: 50% 50% 48% 48% / 62% 62% 40% 40%; background: radial-gradient(circle at 38% 28%, #ffe2ae, #d9642a 60%, #6d1c08); box-shadow: 0 0 14px rgba(255, 120, 40, .8); } .bt-egg.gold { background: radial-gradient(circle at 38% 28%, #fffbe0, #ffcb3d 55%, #9a6108); box-shadow: 0 0 18px rgba(255, 210, 80, .95); }
@@ -220,3 +220,4 @@
 .bt.laststand .bt-board { box-shadow: inset 0 0 0 2.5px #ff7a35, inset 0 0 26px rgba(255, 90, 20, .5), 0 0 20px rgba(255, 90, 20, .65), 0 8px 20px rgba(0, 0, 0, .5); animation: last-stand 1.1s ease-in-out infinite alternate; } @keyframes last-stand { to { box-shadow: inset 0 0 0 2.5px #ffc04d, inset 0 0 34px rgba(255, 130, 30, .72), 0 0 34px rgba(255, 120, 30, .9), 0 8px 20px rgba(0, 0, 0, .5); } }
 .bt-end.win .free { color: #ffe9b8; font-size: 21px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .bt.laststand .bt-board { animation: none; } }
+.bt-sheet .hits { --pip: 38px; --r1: #f0525a; --r2: #a3121f; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0; font-size: 16px; } .bt-sheet .hits b { font: 400 20px/1 var(--num); } .bt-sheet .hits .all { font-size: 28px; color: #ff8d86; } .bt-sheet .hits.prc { --r1: #ff9a45; --r2: #c55508; }

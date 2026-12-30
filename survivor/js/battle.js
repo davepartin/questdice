@@ -36,6 +36,15 @@ const MARK = {
 };
 const mark = (id) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = MARK[id] || ''; return s; };
 
+// A monster's hit is what it rolled and what it always adds, so that is what you see: the attack star, and beside it its own little red die in its true shape. Red is always theirs and blue is always yours (Dave: "I had no idea why it would change from red to blue")
+const PIP = { 4: ['M16 2.500 30.500 28.500H1.500z', 'M16 2.500 21 28.500', 23.5], 6: ['M6 2.500h20a3.500 3.500 0 0 1 3.500 3.500v20a3.500 3.500 0 0 1-3.500 3.500H6A3.500 3.500 0 0 1 2.500 26V6A3.500 3.500 0 0 1 6 2.500z', '', 21.8], 8: ['M16 1 31 16 16 31 1 16z', 'M1 16 16 21.500 31 16', 21.3], 10: ['M16 1 30.500 12.500 28.500 20 16 31 3.500 20 1.500 12.500z', 'M1.500 12.500 7.500 21 16 31 24.500 21 30.500 12.500', 20.6] };
+const STAR = 'M16 .5l3.400 7.300 7.600-2.800-2.800 7.600L31.500 16l-7.300 3.400 2.800 7.600-7.600-2.800L16 31.500l-3.400-7.300-7.600 2.800 2.800-7.600L.5 16l7.300-3.400L5 5l7.600 2.800z';
+const chip = (cls, art, n, y) => { const el = h(`i.pip.${cls}`); el.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${art}<text x="16" y="${y}" class="${String(n).length > 2 ? 'long' : ''}">${n}</text></svg>`; el.set = (v) => { const t = el.querySelector('text'); t.textContent = v; t.setAttribute('class', String(v).length > 2 ? 'long' : ''); }; return el; };
+const redDie = (size, n) => { const [edge, line, y] = PIP[size] || PIP[6]; return chip(`die.d${size}`, `<path class="edge" d="${edge}"/><path class="line" d="${line}"/>`, n, y); };
+const redStar = (n) => chip('star', `<path class="edge" d="${STAR}"/>`, n, 21);
+const myShield = (n) => chip('mine', '<path class="edge" d="M16 1 29 5.500V15c0 8.500-6 14-13 16.500C9 29 3 23.500 3 15V5.500z"/>', n, 21);
+const always = (f, n) => n / (f.slamIn === 1 ? 2 : 1) - f.roll; // everything in this hit that is not the die
+
 const MANY = [null, null, 'Double kill!', 'Triple kill!', 'Quadruple kill!'];
 const TOTALS = ['atk', 'pierce', 'splash', 'block', 'heal', 'magic', 'gold']; // hurt them, keep yourself, get richer
 const PLACES = ['wolfwood-edge', 'burnt-orchard', 'the-drowned-crypt', 'oathbreak-keep', 'the-ember-throne']; // one for each monster deck, and one for the end
@@ -117,8 +126,8 @@ export function mountBattle(root, ctx) {
   // ---------------------------------------------------------------- the monsters
   const footing = { 1: 0.86, 2: 0.92, 3: 1, 4: 1.1 }; // bigger monsters stand bigger
   function makeCard(f) {
-    const c = { uid: f.uid, id: f.id, hit: h('b'), hitIcon: h('i.ic'), fill: h('i.fill'), loss: h('i.loss'), hp: h('b'), marks: h('span.marks'), name: h('span.nm'), img: h('img', { src: foeArt(f.id), alt: '', draggable: 'false' }) };
-    c.badge = h('span.hit', c.hitIcon, c.hit); c.stand = h('span.stand', { style: { '--big': (footing[f.lv] || 1) * (f.helper ? 0.8 : 1) } }, h('i.spot'), c.img); c.life = h('span.life', c.fill, c.loss, c.hp);
+    const c = { uid: f.uid, id: f.id, die: redDie(f.die, f.roll), star: redStar(0), twice: h('b.twice', '×2'), shield: myShield(0), fill: h('i.fill'), loss: h('i.loss'), hp: h('b'), marks: h('span.marks'), name: h('span.nm'), img: h('img', { src: foeArt(f.id), alt: '', draggable: 'false' }) };
+    c.badge = h('span.hit', c.star, c.die, c.twice, c.shield); c.stand = h('span.stand', { style: { '--big': (footing[f.lv] || 1) * (f.helper ? 0.8 : 1) } }, h('i.spot'), c.img); c.life = h('span.life', c.fill, c.loss, c.hp);
     c.el = h(`button.bt-foe${f.last ? '.last' : ''}`, { type: 'button' }, c.badge, c.stand, c.marks, c.life, c.name); press(c.el, () => tapFoe(f.uid), () => !busy && foeSheet(f.uid)); return c;
   }
   function syncFoes(list, { stride = null } = {}) {
@@ -128,14 +137,19 @@ export function mountBattle(root, ctx) {
     stage.dataset.n = list.length; stage.style.setProperty('--n', list.length);
     for (const [uid, c] of cards) { if (was.has(uid)) { const dx = was.get(uid) - box(c.el).x; if (Math.abs(dx) > 2) move(c.el, [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 300 }); } else if (uid === stride) move(c.el, [{ transform: 'translateX(110%)', opacity: 0 }, { transform: 'translateX(60%) translateY(-7px) rotate(2deg)', opacity: 1, offset: 0.35 }, { transform: 'translateX(24%) rotate(-2deg)', offset: 0.65 }, { transform: 'translateX(5%) translateY(-4px)', offset: 0.85 }, { transform: 'none' }], { duration: 460 }); }
   }
+  function rethrow(c) { // a new turn: it rolls again
+    pop(c.badge, 1.15); if (calm()) return; const f = V.foes.find((x) => x.uid === c.uid); if (!f || c.badge.classList.contains('rock')) return; const end = f.roll; [70, 150, 240].forEach((t, i) => later(t, () => { if (c.rolled === end) c.die.set(1 + ((end + 1 + i * 2) % f.die)); })); later(340, () => { if (c.rolled === end) c.die.set(end); });
+    move(c.die, [{ transform: 'rotate(-300deg) scale(.6)' }, { transform: 'rotate(-60deg) translateY(-7px) scale(1.25)', offset: 0.6 }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+  }
   function markList(f) {
-    const T = f.traits; const out = []; const add = (id, text, hot) => out.push({ id, text, hot }); if (f.helper && !T.flee) add('minion', f.young ? 'Little' : 'Minion'); // on its badge, because the names are hidden on a small phone with a full table
+    const T = f.traits; const out = []; const room = V.foes.length < 4 && Object.keys(T).length + (f.helper ? 1 : 0) < 2; const say = (long, short) => (room ? long : short); const add = (id, text, hot) => out.push({ id, text, hot }); if (f.helper && !T.flee) add('minion', f.young ? 'Little' : 'Minion'); // on its badge, because the names are hidden on a small phone with a full table
     for (const id of Object.keys(T)) {
       if (id === 'slam') add(id, f.slamIn === 1 ? 'Slam!' : `in ${f.slamIn - 1}`, f.slamIn === 1); else if (id === 'call') add(id, f.callIn === 1 ? 'Spawn!' : `Spawn in ${f.callIn - 1}`, f.callIn === 1); // the word, not only its picture (Dave)
-      else if (id === 'bounty') { if (f.bountyLeft > 0) add(id, `${f.bountyLeft} left`, f.bountyLeft === 1); } else if (id === 'fade') add(id, f.faded ? 'now' : '', f.faded); else if (id === 'stone') add(id, f.faded ? 'Rock!' : 'Rock next', f.faded);
+      else if (id === 'bounty') { if (f.bountyLeft > 0) add(id, `${f.bountyLeft} left`, f.bountyLeft === 1); } else if (id === 'fade') add(id, f.faded ? 'Faded!' : say('fades next', ''), f.faded); else if (id === 'stone') add(id, f.faded ? 'Rock!' : 'Rock next', f.faded);
       else if (id === 'fuse') add(id, f.fuseIn === 1 ? 'Bursts!' : `in ${f.fuseIn - 1}`, f.fuseIn === 1); else if (id === 'flee') add(id, f.fleeIn === 1 ? 'Last chance' : `${f.fleeIn} turns`, f.fleeIn === 1); else if (id === 'breath') { if (f.breathIn) add(id, f.breathIn === 1 ? 'Fire!' : 'Fire next', f.breathIn === 1); }
-      else if (id === 'brood') { if (f.part === 2) add(id, ''); } else if (id === 'web') add(id, f.webs?.length ? String(f.webs.length) : ''); else if (id === 'tend') add(id, `+${T[id]}`);
-      else if (id === 'howl' || id === 'rage' || id === 'regrow') add(id, `+${T[id]}`); else if (id === 'thief' || id === 'drain') add(id, `−${T[id]}`); else add(id, id === 'armour' || id === 'thorns' ? String(T[id]) : '');
+      else if (id === 'brood') { if (f.part === 2) add(id, ''); } else if (id === 'web') add(id, f.webs?.length ? say(`${f.webs.length} stuck`, String(f.webs.length)) : say('webs your dice', '')); else if (id === 'tend') add(id, say(`heals others ${T[id]}`, `+${T[id]}`));
+      else if (id === 'howl') add(id, say(`others +${T[id]}`, `+${T[id]}`)); else if (id === 'rage') add(id, say(`+${T[id]} each turn`, `+${T[id]}`)); else if (id === 'regrow') add(id, say(`heals ${T[id]}`, `+${T[id]}`));
+      else if (id === 'thief') add(id, say(`steals ${T[id]}`, `−${T[id]}`)); else if (id === 'drain') add(id, say(`drains ${T[id]}`, `−${T[id]}`)); else if (id === 'armour') add(id, say(`blocks ${T[id]}`, String(T[id]))); else if (id === 'thorns') add(id, say(`pricks ${T[id]}`, String(T[id]))); else if (id === 'pierce') add(id, say('beats Shields', '')); else if (id === 'taunt') add(id, say('hit it first', '')); else if (id === 'lump') add(id, say('just big', '')); else add(id, '');
     }
     return out;
   }
@@ -143,10 +157,10 @@ export function mountBattle(root, ctx) {
     const must = E.mustHit(V); const falls = plan?.pv.falls || [];
     for (const f of V.foes) {
       const c = cards.get(f.uid); if (!c) continue; const left = plan ? plan.pv.foes[f.uid] : f.hp; const blow = plan?.blows.get(f.uid); const falling = falls.includes(f.uid); const rock = E.isRock(f); const big = f.slamIn === 1 || f.fuseIn === 1 || f.breathIn === 1;
-      const n = blow ? blow.n : E.hitOf(V, f); const held = !!blow && blow.hurt === 0;
-      if (c.shown !== n) { if (c.shown != null && !c.badge.classList.contains('spent')) pop(c.badge); c.shown = n; c.hit.textContent = n; }
+      const n = blow ? blow.n : E.hitOf(V, f); const plus = rock ? 0 : always(f, n); if (plan) c.stops = blow?.blocked || 0; else if (!busy) c.stops = 0; const held = !!c.stops && c.stops >= n;
+      if (c.rolled !== f.roll) { c.rolled = f.roll; c.die.set(f.roll); } if (c.plus !== plus) { if (c.plus != null && plus > c.plus && !c.badge.classList.contains('spent')) pop(c.star); c.plus = plus; c.star.set(plus); }
+      if (c.shows !== c.stops) { if (c.stops) { c.shield.set(c.stops); pop(c.shield, 1.25); } c.shows = c.stops; } c.star.hidden = !plus; c.twice.hidden = f.slamIn !== 1; c.shield.hidden = !c.stops || falling;
       c.badge.className = `hit${big && !falling ? ' slam' : ''}${rock ? ' rock' : ''}${f.traits.pierce ? ' prc' : ''}${held && !falling ? ' held' : ''}${falling && !blow ? ' off' : ''}${c.badge.classList.contains('spent') ? ' spent' : ''}${c.el.classList.contains('down') ? ' gone' : ''}`;
-      const ic = held && !falling ? 'block' : f.traits.pierce ? 'pierce' : 'atk'; if (c.ic !== ic) { c.ic = ic; c.hitIcon.replaceChildren(icon(ic)); }
       const pc = (v) => `${Math.max(0, Math.min(100, (v / f.maxHp) * 100))}%`; c.fill.style.width = pc(left); c.loss.style.left = pc(left); c.loss.style.width = pc(f.hp - left);
       c.hp.replaceChildren(...(falling ? [icon('skull'), ' Falls'] : left !== f.hp ? [`${f.hp}`, h('s', '→'), h('em', `${left}`)] : [`${f.hp}`]));
       const key = JSON.stringify(markList(f)); if (c.key !== key) { c.key = key; c.marks.replaceChildren(...markList(f).map((m) => h(`span.mk${m.hot ? '.hot' : ''}${m.id === 'minion' ? '.minion' : ''}`, ['call', 'minion'].includes(m.id) ? null : mark(m.id), m.text ? h('b', m.text) : null))); }
@@ -354,7 +368,7 @@ export function mountBattle(root, ctx) {
     const had = V.magic; const back = () => { const n = Math.min(E.springOf(run), run.magic - had); if (n > 0) float(box(mpBar.el), amount('magic', `+${n}`), 'gain'); }; // the magic that comes back every turn is seen coming back
     if (run.phase === 'over') { await (run.won ? triumph() : fall()); return; }
     if (run.phase === 'deck' || run.phase === 'card') { V = run; syncFoes(V.foes); paintTop(); paintFoes(); paintHero(); await wait(calm() ? 200 : 260); if (dead) return; screen.classList.remove('playing'); await openUpgrade(root, run, { save: ctx.save }); if (dead) return; }
-    busy = false; screen.classList.remove('playing'); V = run; const fresh = [...cards.values()].filter((c) => c.badge.classList.contains('spent')); refresh(); for (const c of fresh) pop(c.badge, 1.3); back(); mood();
+    busy = false; screen.classList.remove('playing'); V = run; const fresh = [...cards.values()].filter((c) => c.badge.classList.contains('spent')); refresh(); for (const c of fresh) rethrow(c); back(); mood();
   }
   async function replay(T, ev) {
     const foe = (uid) => V.foes.find((f) => f.uid === uid); const heroAt = () => { const b = box(hpBar.el); return { x: b.x, y: b.top }; }; const boardAt = () => { const b = box(board); return { x: b.x, y: b.top + b.h * 0.4 }; }; const crowd = V.foes.length;
@@ -444,9 +458,10 @@ export function mountBattle(root, ctx) {
   const traitRows = (traits, extra = {}, part = 1) => Object.entries(traits).filter(([id]) => (id === 'breath' ? part === 3 : id === 'brood' ? part < 3 : true)).map(([id, n]) => h('li', h('i', mark(id)), h('div', h('b', TRAITS[id].name), h('p', TRAITS[id].text(n)), h('p.why', TRAITS[id].aim), extra[id] ? h('p.hot', extra[id]) : null)));
   function foeSheet(uid) {
     const f = run.foes.find((x) => x.uid === uid); if (!f) return; const howl = E.howlOn(run, f); const n = E.hitOf(run, f); const allowed = !E.mustHit(run).length || E.mustHit(run).includes(f);
-    const extra = E.foeNow(f, run);
+    const extra = E.foeNow(f, run); const stops = plan?.blows.get(uid)?.blocked || 0; const grew = Math.min(f.bonus, (f.traits.rage || 0) * f.age);
+    const from = [`It rolls a d${f.die} every turn: ${f.roll} now.`, f.bonus - grew ? `It always adds ${f.bonus - grew}.` : '', grew ? `Rage has added ${grew}.` : '', howl ? `The howling adds ${howl}.` : '', f.fuseIn === 1 ? `Bursting adds ${f.traits.fuse}.` : '', f.breathIn === 1 ? `Her fire adds ${f.traits.breath}.` : '', f.slamIn === 1 ? 'A slam doubles it.' : ''].filter(Boolean);
     const pays = f.last ? h('b', 'Just you and her. Beat her and you win!') : f.traits.flee ? [`Beat it for `, amount('gold', f.traits.flee), '. No upgrade.'] : f.helper ? (f.young ? 'Hatched just now. It gives no gold and no upgrade.' : 'A minion. It gives no gold and no upgrade.') : [`Beat it for `, amount('gold', f.gold + f.carried + run.purse + (f.bountyLeft ? f.traits.bounty || 0 : 0)), ` and ${plural(RUN.picks[f.lv - 1], 'upgrade')}.`];
-    open((close) => [h('div.head', h('img', { src: foeArt(f.id), alt: '' }), h('div', h('h2', `${f.young && !f.traits.flee ? 'Little ' : ''}${f.name.replace(/^The /, f.young ? '' : 'The ')}`), h('p.big', h('span.s-heal', icon('heal'), ` ${f.hp}`), h('small', `/${f.maxHp}`), h('span.s-atk', icon('atk'), ` ${n}`)), h('p.sum.rolled', dieEl({ size: f.die }, f.roll, { px: 34, slot: 'foe' }), h('span', `Rolled ${f.roll} on its d${f.die}`, f.bonus ? `, +${f.bonus}` : '', howl ? `, +${howl} howl` : '', f.slamIn === 1 ? ', doubled' : '', f.fuseIn === 1 ? `, +${f.traits.fuse} burst` : '', f.breathIn === 1 ? `, +${f.traits.breath} fire` : '', E.isRock(f) ? ', but rock does not hit' : '', '.')))), h('ul.traits', traitRows(f.traits, extra, f.part)), h('p.pays', pays),
+    open((close) => [h('div.head', h('img', { src: foeArt(f.id), alt: '' }), h('div', h('h2', `${f.young && !f.traits.flee ? 'Little ' : ''}${f.name.replace(/^The /, f.young ? '' : 'The ')}`), h('p.big', h('span.s-heal', icon('heal'), ` ${f.hp}`), h('small', `/${f.maxHp}`), ), h('p.hits', { class: f.traits.pierce ? 'prc' : '' }, E.isRock(f) ? 'Solid rock: it does not hit this turn.' : [always(f, n) ? [redStar(always(f, n)), h('b', '+')] : null, redDie(f.die, f.roll), f.slamIn === 1 ? h('b', '×2') : null, h('b', '='), h('b.all', n), stops ? [myShield(stops), h('span', stops >= n ? 'all blocked' : `${n - stops} gets through`)] : null]))), E.isRock(f) ? null : h('p.sum', from.join(' ')), h('ul.traits', traitRows(f.traits, extra, f.part)), h('p.pays', pays),
       run.target !== uid && allowed ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapFoe(uid); } }, 'Attack this one') : h('button.btn', { type: 'button', onclick: close }, run.target === uid ? 'You are attacking it' : 'Back')]);
   }
   const ladder = (now) => h('div.bt-ladder', Object.entries(STRAIGHT).map(([k, n]) => h('div', { class: +k === now ? 'on' : '' }, h('span', k), h('b', `+${n}`))));
@@ -493,10 +508,12 @@ export function mountBattle(root, ctx) {
     const line = [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE'], ['NW', 'W', 'SW'], ['N', 'C', 'S'], ['NE', 'E', 'SE']].map((l, i) => ({ l, across: i < 3 })).find(({ l }) => { if (!l.every((k) => run.dice[k])) return false; const odd = l.find((k) => l.filter((x) => B[x] === B[k]).length === 1); const v = B[l.find((k) => k !== odd)]; return new Set(l.map((k) => B[k])).size === 2 && run.dice[odd].size >= v && !E.isWebbed(run, odd); }); const twin = line && line.l.map((k) => B[k]).sort((a, b) => a - b)[1];
     const seen = prefs.tips || []; const wide = [...new Set(T.from.filter((x) => x.sym === 'splash' && x.slot).map((x) => x.slot))]; const row = T.combos.find((x) => x.kind === 'straight'); const same = T.combos.find((x) => x.kind === 'triple'); const total = (sym) => WHITE.reduce((a, k) => a + (whiteSym(B[k]) === sym ? B[k] : 0), 0);
     const about = (f) => Object.keys(f.traits).find((id) => !seen.includes(`foe-${id}`) && !(id === 'breath' && f.part !== 3)); const why = (f) => { const [id, n] = Object.entries(f.traits)[0] || []; return id ? [`${TRAITS[id].text(n)} `, h('em', TRAITS[id].aim)] : 'A plain fighter.'; }; const crowd = [...new Map(run.foes.map((f) => [f.id, f])).values()].slice(0, 3); const fresh = run.foes.find(about); const news = fresh && about(fresh);
+    const hitter = run.foes.filter((f) => f.bonus > 0 && !E.isRock(f)).map((f) => cards.get(f.uid)).find((c) => c && !c.badge.classList.contains('off')); // one that will really hit you
     const tip = [
       { id: `run${row?.length}`, when: !!row, at: row?.slots, name: `${row?.length} in a row!`, say: [`Numbers in a row, anywhere on the dice grid, are extra Attack. ${STRAIGHT[row?.length + 1] ? 'The more the better:' : 'It gets no better than this:'}`], more: () => ladder(row.length) },
       { id: 'spill', when: !!plan.pv.spill, at: [cards.get(plan.pv.spill?.uid)?.el], name: 'It carries on!', say: ['Your straight beats your target with some to spare, so ', amount('atk', plan.pv.spill?.n || 0), ' hits this one too. ', h('em', 'Only a straight does that.')] },
       { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Your goal', say: [`Hold out to round ${run.finish} and beat the Ember Queen. The number by the cup is your score: `, h('em', 'all the gold you make.'), ' Spending never lowers it.'] },
+      { id: 'hits', when: !!hitter, at: [hitter?.badge], name: 'How hard it hits', say: ['The red star is what it always hits for. The little red die is what it rolled on top of that. A ', h('em', 'blue shield is yours:'), ' it shows how much of the hit you stop.'] },
       { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Put up your fists', say: ['No weapon yet, so your hands punch: ', h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Tap up to ${ROLLS.most} dice to roll them again.`] },
       { id: 'same', when: !!same, at: same?.slots, name: `Three ${same?.of}s!`, say: ['Three the same across is ', amount('atk', TRIPLE), ' more. Three down is ', amount('block', TRIPLE), ' more.'] },
       { id: 'light', when: lit.length && B.C <= 4, at: ['C', ...lit], name: 'Your heart boosts', say: [`It has no power of its own. It shows ${word(hs)}, so it boosts every die showing ${word(hs)}: `, amount(hs, `+${adds}`), ' each.'] },
