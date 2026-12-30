@@ -360,11 +360,13 @@ function makeFoe(s, id, { helper = false } = {}) {
   return { uid: ++s.uid, id, name: M.name, lv: M.lv, hp, maxHp: hp, die: M.die, bonus: hitPlus(id, s.round), traits: { ...T }, helper, gold: helper ? 0 : M.gold,
     roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0, ...(id === RUN.boss ? { last: true } : {}) };
 }
+// the last round is always hers: whoever was still waiting for room at a full table gives up the place
+const lastCall = (s) => { if (s.round + 1 >= s.finish && !bossOf(s)) s.next = RUN.boss; };
 function arrive(s, ev) {
-  const id = s.next; if (!id) return; const last = id === RUN.boss; s.round += 1; s.clock = last ? null : RUN.clock;
+  lastCall(s); const id = s.next; if (!id) return; const last = id === RUN.boss; s.round = Math.min(s.round + 1, Math.max(s.finish, s.round)); s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
   const flat = last ? s.foes.map((f) => f.uid) : []; if (last) s.foes = []; // she lands on whoever is still there, and then it is only you and her. They pay nothing
-  if (s.foes.length >= RUN.cap) { if (s.round < RUN.angryFrom) { ev.push({ t: 'full' }); return; } for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
+  if (s.foes.length >= RUN.cap) { lastCall(s); if (s.round < RUN.angryFrom) { ev.push({ t: 'full' }); return; } for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
   const f = makeFoe(s, id); s.foes.push(f); s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) });
 }
 const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.traits.howl || 0 : 0), 0);

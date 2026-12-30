@@ -516,3 +516,19 @@ Tried and left out: thinner monsters in those rounds as well (average 20.5), a r
 | the most health | 15.6 | 0% | | |
 
 So "always the lowest" is as good as anything we know how to do, and that is the trouble with it as a decision: one answer is nearly always right. The howls, rage and spawns do not yet cost enough to pull you off the weakest one.
+
+## 2026-12-30: the Queen who did not come, and an idea for a boss at 25
+**A bug.** If the table was full when the next-to-last round came, the monster waiting for room took the last round and the Ember Queen never arrived: an empty table and a run nobody could win. No real player has got that far. Now the last round is always hers (`lastCall` in `js/engine.js`), a run saved while stuck gets her too, and a test covers it.
+
+**The idea (Dave and a friend, not built yet).** Four acts of six rounds, the boss in round 25, a new battle with her young, then home with the gold. The friend's round 21 run: 47 turns, 11 kills, about 26 damage a turn from round 14 on against 32 coming in. All guard, and no red weapon at the end; Judgment bought at level 3 and used once, because Power Strike and Showboat kept the magic near 0.
+
+Measured in a copy. "People" is a computer player that lands where real people do in today's game; "strong" weighs everything.
+
+| | People: reach the boss, win | Strong: reach, win |
+|---|---|---|
+| Today, boss at 30 | 3%, 1% | 45%, 42% |
+| Boss at 25, acts of six, nothing else changed (cheap-start magic) | 7%, 3% | |
+| **And a gentler climb, a fresh hero, a 750-health Queen with young** (195 runs) | **47%, 15%** | **96%, 54%** |
+| The same with today's magic prices (136 runs) | 47%, 11% | 96%, 65% |
+
+The gentler climb: `levelAt [1,7,13,19]`, `angryFrom 13`, `breather 19`, `meaner.late 21`, `ease {13:4,14:3,15:3,16:2,17:1}`, `mild {2:2,3:1}`, health of levels 2 to 4 times 0.92, 0.86, 0.85. The Queen: full health and magic for the hero when she lands, a Cinderling at the end of her first turn and every second turn after, each hitting for a d6 and about 2. She lasts 7 or 8 turns. Magic: every power starts 1 cheaper, costs today's price from level 3 and 1 more at level 5 (Rally Cry stays at 3 until level 4, because at 2 it was a must-have). With those prices strong runs with Judgment win 54% and without it 55%.

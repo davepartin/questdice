@@ -292,3 +292,10 @@ test('touching any monster in the game has something true to say, whatever its t
     const now = E.foeNow(f); for (const [t, words] of Object.entries(now)) { assert.ok(t in T, `${id}: ${t}`); assert.equal(typeof words, 'string'); assert.doesNotMatch(words, /undefined|NaN/, `${id}: ${words}`); }
     if (T.call) assert.match(now.call, new RegExp(D.MONSTERS[M.helper].name)); if (T.slam) assert.match(now.slam, n === 1 ? /this turn/ : /Next slam in/); }
 });
+test('the Queen always comes in the last round, even when the table was full just before it', () => {
+  for (const back of [1, 2, 3]) { const s = armed(5); s.round = s.finish - 1 - back; s.hp = s.maxHp = 9999; s.uid = 90; s.clock = 1; s.next = 'lampsnuffer'; s.target = 50;
+    s.foes = ['ogre', 'treant', 'yeti', 'direbear'].map((id, k) => ({ ...structuredClone(s.foes[0]), uid: 50 + k, id, lv: 3, hp: 900, maxHp: 900, traits: {}, helper: false })); let g = 0;
+    while (!s.foes.some((f) => f.last) && g++ < 14) { s.picks = []; s.phase = 'roll'; E.roll(s); E.lockIn(s); if (s.round === s.finish - 1) assert.equal(s.next, D.RUN.boss, 'the next box promises her'); }
+    assert.equal(s.round, s.finish); assert.deepEqual(s.foes.map((f) => f.id), [D.RUN.boss]); }
+  const stuck = armed(5); stuck.round = stuck.finish; stuck.next = null; stuck.foes = []; stuck.clock = 0; stuck.phase = 'roll'; E.roll(stuck); E.lockIn(stuck); assert.deepEqual([stuck.round, stuck.foes.map((f) => f.id)], [stuck.finish, [D.RUN.boss]]); // a run saved while it was stuck gets her too
+});
