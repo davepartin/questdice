@@ -14,3 +14,13 @@ test('the phone writes exactly the fields the database rules allow', async () =>
   const S = await import('../js/send.js'); const T = await import('../js/track.js'); globalThis.innerWidth ??= 375; globalThis.innerHeight ??= 636; const s = T.newRun({ seed: 3 }); T.begin(s); T.roll(s); T.lockIn(s); const d = S.sheetOf(s); const rules = read('firestore.rules'); const list = rules.match(/function goodRun\(\)[\s\S]*?hasOnly\(\[([^\]]+)\]/)[1].match(/\w+/g);
   assert.deepEqual(Object.keys(d).sort(), [...list].sort()); assert.ok(rules.includes(`keys().size() == ${list.length}`)); for (const [k, v] of Object.entries(d)) { if (new RegExp(`count\\('${k}'\\)`).test(rules)) assert.ok(typeof v === 'number' && v >= 0, k); if (new RegExp(`text\\('${k}'`).test(rules)) assert.equal(typeof v, 'string', k); } assert.match(s.id, /^[a-z0-9-]{3,40}$/); assert.equal(S.sending, false, 'nothing is ever sent from a test');
 });
+test('an old page finds the newer game, loads it once, and leaves things alone when it is not all there', async () => {
+  const was = { fetch: globalThis.fetch, location: globalThis.location, sessionStorage: globalThis.sessionStorage }; const kept = new Map(); let loads = 0; let build = 'new1'; let html = 'x.js?v=old1'; const put = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+  try {
+    put('sessionStorage', { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) }); put('location', { href: 'https://x.test/questdice/#a', reload: () => { loads += 1; } });
+    put('fetch', async (u) => ({ ok: true, json: async () => ({ build }), text: async () => html })); const F = await import('../js/fresh.js?v=old1');
+    assert.equal(F.reload(), false, 'nothing to load yet'); assert.equal(await F.look(), false, 'the number is new but the page is still the old one'); build = 'old1'; assert.equal(await F.look(), false, 'the same game');
+    build = 'new1'; html = 'x.js?v=new1'; assert.equal(await F.look(), true); assert.equal(F.reload({ resume: 2 }), true); assert.equal(loads, 1); assert.equal(F.reload(), false, 'only once: never round and round'); assert.equal(loads, 1); assert.deepEqual(F.takeUp(), { resume: 2 }); assert.equal(F.takeUp(), null, 'once');
+    put('fetch', async () => { throw new Error('no signal'); }); const G = await import('../js/fresh.js?v=old2'); assert.equal(await G.look(), false);
+  } finally { for (const [k, v] of Object.entries(was)) put(k, v); }
+});
