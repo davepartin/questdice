@@ -550,3 +550,21 @@ People as they play today fall in acts two, three and four 18%, 19% and 28% of t
 **No hero is shut out.** Of those who reach her, every weapon and talent wins between 27% and 43%, but for the starting shield (15%) and the gold talent (16%); every power between 31% and 45%. Judgment 40%, Power Strike 39%.
 
 If people beat it too often, look at the Queen first: 950 health took the strongest from 94% to 77% and people from 9% to 6%.
+
+## A shorter, fairer Queen (2026-12-31)
+
+A real player reached her for the first time, with 102 health, and fell on the 16th turn of the battle with 175 of her 850 left: "It was too hard and too long." The replay shows why. That hero did about 50 a turn. She hits 2 harder every turn, so 21 became 53, and from her second third an egg came nearly every turn, so the last ten turns went to staying alive. Set back at her door, that hero won **none of 196 battles**. A run could carry you to her with no chance of beating her.
+
+She now has **600 health** (it was 850) and lays an egg **every other turn** (it was every turn). Her claws, her rage, her fire and your last stand are as they were. The same heroes, set at her door again and again:
+
+| Who | Beat her before | Beat her now | Turns before | Turns now |
+| --- | --- | --- | --- | --- |
+| That player's own hero | 0% | 38% | 13 | 12 |
+| As people play today | 16% | 80 to 86% | 11 | 8 |
+| Weighs everything | 91% | 100% | 8 | 6 |
+
+Whole runs: as people play today they still meet her in only 35% of 813 runs, and now win 28% of them (it was 6%). Reading the table: 55% and 47%. So the road is as hard as it was, and it is her door that opened.
+
+Halving her rage alone (that hero 1%, people 33%) or fewer eggs alone (0% and 39%) was not enough; her health is what makes it long. The same hero with a d8 head, hand and feet in place of d4s beats her 77% of the time, so the small white dice were half of the trouble.
+
+If people beat her too often, give her back some health: at 650 that hero won 19% and people 78%, at 700, 7% and 66%.

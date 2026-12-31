@@ -17,10 +17,10 @@ Dave: "maybe the game should max out at a level and then you beat the game and g
 
 **Round 25 is the last** (`RUN.finish`). It was 30; Dave and a friend, both good players, kept falling around 21: "We need to tune the game where we can get there." The Ember Queen, seen nowhere before then, drops out of the sky onto every monster still standing. Dave: "when the queen comes in she squishes the other monsters and then you are just fighting the boss." Squished monsters pay nothing, so there is a reason to finish them first, and clearing the table in round 23 brings one monster, not two, so none comes only to be landed on.
 
-**It is a new battle, and you meet her with full health and magic.** Dave: "you have to use what ever hero that you have made." So what counts is the hero, not how battered they arrived. It has three parts (`part` on her), about ten turns in all:
+**It is a new battle, and you meet her with full health and magic.** Dave: "you have to use what ever hero that you have made." So what counts is the hero, not how battered they arrived. It has three parts (`part` on her), about eight turns in all:
 
 1. **Only you and her**, down to two thirds of her health. Shields stop her claws. She hits 2 harder every turn, so nobody waits her out for gold.
-2. **Her eggs.** Every turn one hatches a small copy of a monster this run has met (`eggOf`), shown a turn ahead in the "next" box. The second is always **Little Goldbelly**: 40 gold if you catch it in two turns, and then it flies off. More gold, or stay on her? Always hitting the smallest one is a trap here, because she never stops laying. Clear them with splash (two at once still fills your magic), or race her.
+2. **Her eggs.** Every other turn one hatches a small copy of a monster this run has met (`eggOf`), shown a turn ahead in the "next" box. The second is always **Little Goldbelly**: 40 gold if you catch it in two turns, and then it flies off. More gold, or stay on her? Always hitting the smallest one is a trap here, because she never stops laying. Clear them with splash (two at once still fills your magic), or race her.
 3. **Your last stand**, in her last third. She breathes fire every second turn (75 more damage; you get one turn to get ready), and **every die on your grid strikes for its number**, whatever it shows. All the dice you built, at once. It is not told anywhere before it happens.
 
 **When she falls you have won, at once**, and the line above the buttons says so before you lock in.

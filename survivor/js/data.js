@@ -138,7 +138,7 @@ export const RUN = {
   finish: 25,        // the last round. The Ember Queen comes, nobody comes after her, and when she falls you have won (Dave: beat the game, then see who made the most gold)
   boss: 'vharaxis',  // seen nowhere before then. She lands on every other monster still standing, and then it is only you and her (Dave: "she squishes the other monsters")
   webs: 3,           // the most dice one spider can hold
-  brood: { size: 0.42, hit: 2, fuse: 10, every: 1 }, // the Queen's little ones: their share of the health of the monster they copy, what they add to their die, what a little Wildfire's burst adds, and the turns between eggs
+  brood: { size: 0.42, hit: 2, fuse: 10, every: 2 }, // the Queen's little ones: their share of the health of the monster they copy, what they add to their die, what a little Wildfire's burst adds, and the turns between eggs
   fire: 2,           // in her last stand, the Queen's breath of fire comes every this many turns
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
@@ -214,7 +214,7 @@ export const MONSTERS = Object.fromEntries([
   m('fallenchampion', 'The Fallen Champion', 4, 205, 8, 0, 36, { armour: 8, slam: 1 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  { ...m('vharaxis', 'The Ember Queen', 4, 850, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold
+  { ...m('vharaxis', 'The Ember Queen', 4, 600, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 600 health, not 850: at 850 a low-damage hero had no chance at all (Dave: "too hard and too long")
   { ...m('goldbelly', 'Little Goldbelly', 1, 70, 4, 0, 0, { flee: 40 }), solo: true }, // hatches once in her battle: the temptation
   m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 262, 10, 2, 36, { howl: 5, rage: 2 }),
   m('lich', 'The Hollow Lich', 4, 268, 10, 6, 36, { drain: 6, fade: 1 }),
