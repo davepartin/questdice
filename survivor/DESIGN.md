@@ -151,6 +151,12 @@ Dave wanted to "keep track of all the activity of the game" for his playtesters.
 
 `node --test survivor/test/*.test.mjs` for the rules; `node survivor/tools/sim.mjs 60` for balance; `node dev/serve.mjs <port>` then `/?debug&seed=5` to look (`window.QDS.ctx` is there with `?debug`). After changing any file a phone loads: `node survivor/tools/stamp.mjs`.
 
+## A run must never be cut short
+
+A phone shuts a page that holds too much, in the middle of a battle: the screen goes black, the game starts again, and the run waits on the title screen. Every solid die is a picture of about 3 MB, and as many again on the graphics chip. So each stage in `dice3d.js` (the tray, and the one that makes pictures for cards) has its own `shelf`: a die nobody uses is let go, but for the last few, and when a stage closes nothing of it is left. Never keep dice in a list that outlives its stage.
+
+A restart shows in a recorded run as a `B` with no `Z` before it (`track.js`).
+
 ## Everyone on the newest game
 
 A page left open on a phone keeps running the game it was opened with; a friend was still playing one three days old. So whenever no battle is on the screen (`js/fresh.js`), the game asks which version is the newest and loads itself again if it is behind. On the bare title screen that happens by itself. If the player is typing a name or looking at how a run ended, it waits for the button that begins the next battle and then goes straight into it. Never in a battle, no button, no question. Heroes and records are untouched.

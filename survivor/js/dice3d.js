@@ -91,14 +91,13 @@ function paint(g, spec, f, R, pts) { // one face, its middle at 0, 0 and R the r
   }
 }
 
-// Every face of a die on one picture, wrapped round its solid shape. Kept, because the same die is drawn again and again.
-const made = new Map(); const keyOf = (spec) => JSON.stringify(spec);
+// Every face of a die on one picture, wrapped round its solid shape.
+const keyOf = (spec) => JSON.stringify(spec); const FLAT = 4; // the second picture holds two flat colours, so it can be this many times smaller
 function body(spec) {
-  const key = keyOf(spec); if (made.has(key)) return made.get(key);
   const poly = makePoly(spec.size); const n = poly.faces.length; const cols = n <= 8 ? 3 : 4; const rows = Math.ceil((n + 1) / cols); const S = spec.size > 6 ? 272 : 320; const W = cols * S; const H = rows * S;
   let half = 0; for (const f of poly.faces) for (const p of f.local) half = Math.max(half, Math.abs(p[0]), Math.abs(p[1])); half *= 1.1; const k = S / 2 / half;
-  const mid = (i) => [(i % cols + 0.5) * S, (Math.floor(i / cols) + 0.5) * S]; const sheet = (fill) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = fill; g.fillRect(0, 0, W, H); return [c, g]; };
-  const [art, g] = sheet('#000'); const [stuff, m] = sheet('rgb(0,150,0)'); const L = lookOf(spec); // stuff: how rough (green) and how metal (blue)
+  const mid = (i) => [(i % cols + 0.5) * S, (Math.floor(i / cols) + 0.5) * S]; const sheet = (fill, small = 1) => { const c = document.createElement('canvas'); c.width = W / small; c.height = H / small; const g = c.getContext('2d'); g.scale(1 / small, 1 / small); g.fillStyle = fill; g.fillRect(0, 0, W, H); return [c, g]; };
+  const [art, g] = sheet('#000'); const [stuff, m] = sheet('rgb(0,150,0)', FLAT); const L = lookOf(spec); // stuff: how rough (green) and how metal (blue)
   poly.faces.forEach((f, i) => {
     const [x, y] = mid(i); g.save(); g.beginPath(); g.rect(x - S / 2, y - S / 2, S, S); g.clip(); g.translate(x, y); g.fillStyle = L.edge; g.fillRect(-S / 2, -S / 2, S, S);
     paint(g, spec, spec.faces[poly.faceLabel[i] - 1], f.inR2 * k, f.local.map((p) => [p[0] * k, -p[1] * k])); g.restore();
@@ -106,8 +105,19 @@ function body(spec) {
   const [tx, ty] = mid(n); const run = g.createLinearGradient(tx - S / 2, ty - S / 2, tx + S / 2, ty + S / 2); L.trim.forEach((c, i) => run.addColorStop(i / 2, c)); g.fillStyle = run; g.fillRect(tx - S / 2, ty - S / 2, S, S); m.fillStyle = 'rgb(0,74,190)'; m.fillRect(tx - S / 2, ty - S / 2, S, S);
   const wrap = (c, colour) => { const t = new THREE.CanvasTexture(c); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; };
   const geo = roundedGeometry(poly, { r: ROUND[spec.size], seg: 3, trimUV: [tx / W, 1 - ty / H], uvOf: (fi, x, y) => { const [cx, cy] = mid(fi); return [(cx + x * k) / W, 1 - (cy - y * k) / H]; } });
-  const out = { poly, geo, map: wrap(art, true), stuff: wrap(stuff, false), inR: poly.inR, radius: ROUND[spec.size], sides: spec.size, physVerts: poly.verts.map((v) => v.clone().multiplyScalar((poly.inR - ROUND[spec.size]) / poly.inR)) };
-  made.set(key, out); return out;
+  return { poly, geo, map: wrap(art, true), stuff: wrap(stuff, false), inR: poly.inR, radius: ROUND[spec.size], sides: spec.size, physVerts: poly.verts.map((v) => v.clone().multiplyScalar((poly.inR - ROUND[spec.size]) / poly.inR)) };
+}
+// The bodies one stage has in hand. Each is several megabytes, and a phone that is asked to hold too much shuts the page, in the middle of a battle.
+// So a body nobody uses is let go: picture, shape and all, but for the last few, because the heart lights the same dice again and again.
+const SPARE = 4;
+function shelf(spare = SPARE) {
+  const all = new Map(); const drop = (key, e) => { all.delete(key); e.b.geo.dispose(); for (const t of [e.b.map, e.b.stuff]) { t.dispose(); t.image.width = t.image.height = 0; } }; // an iPhone keeps a canvas's memory until its size is nothing
+  return {
+    take(spec) { const key = keyOf(spec); const e = all.get(key) || { b: body(spec), users: 0 }; all.delete(key); all.set(key, e); e.users++; return e.b; }, // the newest last
+    give(b) { for (const e of all.values()) if (e.b === b) e.users--; let idle = [...all].filter(([, e]) => !e.users); for (const [key, e] of idle.slice(0, Math.max(0, idle.length - spare))) drop(key, e); },
+    clear() { for (const [key, e] of [...all]) drop(key, e); },
+    get size() { return all.size; }, bytes() { let n = 0; for (const { b } of all.values()) for (const t of [b.map, b.stuff]) n += t.image.width * t.image.height * 4; return n; },
+  };
 }
 // The face you read stays bright and the others fall into shade, so a die says one number at a glance (but still looks solid).
 function skin(b) {
@@ -124,12 +134,12 @@ function skin(b) {
 }
 
 // ------------------------------------------------------------------ light, table and camera, the same for the fight and for a picture
-let blob = null; const shadowMap = () => { if (blob) return blob; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.45, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return (blob = new THREE.CanvasTexture(c)); };
+const shadowMap = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.45, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
 function stageFor(canvas) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' }); R.setClearColor(0, 0); R.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(); scene.environment = makeEnvironment(R, { top: 0x5a6890, horizon: 0xffd9a8, ground: 0x2a2230, lights: [{ color: 0xfff2dc, intensity: 9, pos: [-5, 6, 1], size: 4 }, { color: 0xbcd2ff, intensity: 4, pos: [6, 5, 3], size: 4 }] });
   const sun = new THREE.DirectionalLight(0xffffff, 0.52); sun.position.set(-3, 7, 3.4); scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x4a4250, 0.3));
-  const cam = new THREE.PerspectiveCamera(FOV, 1, 0.5, 60); return { R, scene, cam };
+  const cam = new THREE.PerspectiveCamera(FOV, 1, 0.5, 60); const bodies = shelf(); const shadow = shadowMap(); return { R, scene, cam, bodies, shadow, close() { bodies.clear(); shadow.dispose(); scene.environment?.dispose(); R.dispose(); R.forceContextLoss(); } }; // each stage has its own of everything, so that nothing is left of it when it closes
 }
 // Look at the middle of the board from the front and above, so that `high` metres fill the picture from top to bottom.
 function aim(cam, wide, high) { const d = high / 2 / Math.tan(FOV * Math.PI / 360); cam.aspect = wide / high; cam.position.set(0, Math.sin(TILT) * d, Math.cos(TILT) * d); cam.lookAt(0, 0, 0); cam.near = d * 0.3; cam.far = d * 2.5; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); }
@@ -138,11 +148,11 @@ const toward = new THREE.Vector3(0, Math.sin(TILT), Math.cos(TILT));
 function pose(b, v, turn = 0, out = new THREE.Quaternion()) { return leanQuat(b.poly, restQuat(b.poly, v, 0, -1, turn), v, out); }
 const topFace = (spec) => spec.faces.reduce((a, f, i) => (f.blank ? a : i + 1), 1); // a die that has not been rolled shows its best number
 
-function dress(spec) {
-  const b = body(spec); const mat = skin(b); const mesh = new THREE.Mesh(b.geo, mat); mesh.scale.setScalar(GROW[spec.size]); const u = mat.userData.u;
+function dress(spec, { bodies, shadow }) {
+  const b = bodies.take(spec); const mat = skin(b); const mesh = new THREE.Mesh(b.geo, mat); mesh.scale.setScalar(GROW[spec.size]); const u = mat.userData.u;
   if (spec.size === 4) { u.uLook.value.copy(toward); u.uRange.value.set(0.55, 0.8); }
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowMap(), transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.renderOrder = -1;
-  return { b, spec, grow: GROW[spec.size], mesh, shade, u, rest: { 4: 0.3, 6: 0.32, 8: 0.24, 10: 0.24 }[spec.size], free() { mat.dispose(); shade.material.dispose(); shade.geometry.dispose(); } };
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.renderOrder = -1;
+  return { b, spec, grow: GROW[spec.size], mesh, shade, u, rest: { 4: 0.3, 6: 0.32, 8: 0.24, 10: 0.24 }[spec.size], free() { mat.dispose(); shade.material.dispose(); shade.geometry.dispose(); bodies.give(b); if (this.glow) bodies.give(this.glow); this.glow = null; } }; // glow: the same die in the heart's colours, while it wears them
 }
 function settle(d, x, z, y, lift = 0) { d.mesh.position.set(x, y * d.grow + lift, z); const up = Math.max(0, (y - seatY(d.b)) * d.grow + lift); d.shade.position.set(x + up * 0.1, 0.004, z + 0.05 + up * 0.12); d.shade.scale.setScalar(1.36 + up * 0.55); d.shade.material.opacity = Math.max(0.14, 0.95 - up * 0.42); d.mesh.scale.setScalar(d.grow * (1 - lift * 0.4)); } // a die you pick up draws in a little, so its bright square shows all round
 
@@ -152,8 +162,8 @@ let closing = 0; const shots = new Map();
 export function picture(spec, v, px) {
   const size = Math.round(px * Math.min(3, window.devicePixelRatio || 1)); const key = `${keyOf(spec)}|${v}|${size}`; let shot = shots.get(key);
   if (!shot) {
-    clearTimeout(closing); studio ||= stageFor(document.createElement('canvas')); closing = setTimeout(() => { studio?.R.dispose(); studio?.R.forceContextLoss(); studio = null; }, 5000);
-    const { R, scene, cam } = studio; R.setPixelRatio(1); R.setSize(size, size, false); aim(cam, VIEW, VIEW); const d = dress(spec); const val = v || topFace(spec);
+    clearTimeout(closing); studio ||= stageFor(document.createElement('canvas')); closing = setTimeout(() => { studio?.close(); studio = null; }, 5000);
+    const { R, scene, cam } = studio; R.setPixelRatio(1); R.setSize(size, size, false); aim(cam, VIEW, VIEW); const d = dress(spec, studio); const val = v || topFace(spec);
     pose(d.b, val, -0.1, d.mesh.quaternion); settle(d, 0, 0, seatY(d.b)); d.u.uSide.value = d.rest;
     const mid = new THREE.Vector3(0, seatY(d.b) * d.grow, 0); const off = mid.clone().sub(toward.clone().multiplyScalar(mid.dot(toward))); cam.position.add(off); cam.updateMatrixWorld(true); // its middle in the middle
     scene.add(d.shade, d.mesh); R.render(scene, cam); scene.remove(d.shade, d.mesh); d.free();
@@ -169,7 +179,7 @@ export async function boot() {
 
 // ------------------------------------------------------------------ the nine dice of the fight
 export function createTray(canvas, { onLand } = {}) {
-  const { R, scene, cam } = stageFor(canvas); const dice = {}; let place = null; let frame = 0; let last = 0; let roll = null; let dimTo = 0; let awayTo = 0; let dead = false; let rate = 1;
+  const stage = stageFor(canvas); const { R, scene, cam, bodies } = stage; const dice = {}; let place = null; let frame = 0; let last = 0; let roll = null; let dimTo = 0; let awayTo = 0; let dead = false; let rate = 1;
   const ray = new THREE.Raycaster(); const flat = new THREE.Plane(new THREE.Vector3(0, 1, 0)); const spot = new THREE.Vector3(); const pos = new THREE.Vector3(); const quat = new THREE.Quaternion();
   const wake = () => { if (!frame && !dead) { last ||= performance.now(); frame = requestAnimationFrame(tick); } };
   function home(d) { // where on the table this die must lie for its middle to sit in the middle of its square on the screen
@@ -207,12 +217,12 @@ export function createTray(canvas, { onLand } = {}) {
   const seen = () => { if (!document.hidden) wake(); }; document.addEventListener('visibilitychange', seen); // a phone may drop the picture while you are away
   const T = {
     layout(p) { place = p; R.setPixelRatio(Math.min(2.5, window.devicePixelRatio || 1)); R.setSize(p.w, p.h, false); canvas.style.width = `${p.w}px`; canvas.style.height = `${p.h}px`; const u = PITCH / p.pitch; aim(cam, p.w * u, p.h * u); if (!roll) for (const d of Object.values(dice)) lie(d); wake(); },
-    put(slot, spec, v) { const old = dice[slot]; if (old) { scene.remove(old.mesh, old.shade); old.free(); delete dice[slot]; } if (spec) { const d = dice[slot] = Object.assign(dress(spec), { slot, v, turn: (Math.random() - 0.5) * 0.3, up: 0, lifted: false, gone: awayTo }); d.u.uDim.value = dimTo; scene.add(d.shade, d.mesh); lie(d); } wake(); },
+    put(slot, spec, v) { const old = dice[slot]; if (old) { scene.remove(old.mesh, old.shade); old.free(); delete dice[slot]; } if (spec) { const d = dice[slot] = Object.assign(dress(spec, stage), { slot, v, turn: (Math.random() - 0.5) * 0.3, up: 0, lifted: false, gone: awayTo }); d.u.uDim.value = dimTo; scene.add(d.shade, d.mesh); lie(d); } wake(); },
     show(slot, v) { const d = dice[slot]; if (!d || roll?.dice.includes(d) || !v || d.v === v) return; land(d); d.v = v; d.q = null; lie(d); wake(); },
     lift(slot, on) { const d = dice[slot]; if (d && d.lifted !== on) { d.lifted = on; wake(); } },
     leap(slot, { high = 0.8, spin = 1, ms = 420 } = {}) { const d = dice[slot]; if (!d || !place || roll?.dice.includes(d)) return; land(d); lie(d); d.leap = { t: 0, high, spin, long: ms / 1000, q: d.mesh.quaternion.clone() }; wake(); }, // a die that is part of a straight
     hop(slot) { T.lift(slot, true); setTimeout(() => T.lift(slot, false), 130); },
-    light(slot, sym) { const d = dice[slot]; if (!d || (d.lit || null) === (sym || null)) return; d.lit = sym || null; const b = sym ? body({ ...d.spec, lit: sym }) : d.b; const m = d.mesh.material; m.map = m.emissiveMap = b.map; m.emissiveIntensity = sym ? 0.58 : 0.42; wake(); }, // the same shape in other colours
+    light(slot, sym) { const d = dice[slot]; if (!d || (d.lit || null) === (sym || null)) return; d.lit = sym || null; const was = d.glow; d.glow = sym ? bodies.take({ ...d.spec, lit: sym }) : null; const b = d.glow || d.b; const m = d.mesh.material; m.map = m.emissiveMap = b.map; if (was) bodies.give(was); m.emissiveIntensity = sym ? 0.58 : 0.42; wake(); }, // the same shape in other colours
     idle(slot, on) { const d = dice[slot]; if (d && !!d.idle !== on) { d.idle = on; wake(); } }, // it pays nothing as things stand
     away(on, now = false) { const to = on ? 1 : 0; if (now) for (const d of Object.values(dice)) { d.gone = to; lie(d); } if (awayTo !== to || now) { awayTo = to; wake(); } }, // off the table, or back on it
     dim(on) { const to = on ? 1 : 0; if (dimTo !== to) { dimTo = to; wake(); } },
@@ -225,7 +235,8 @@ export function createTray(canvas, { onLand } = {}) {
       return new Promise((done) => { roll = { t: 0, dice: list, done }; wake(); });
     },
     hurry() { if (roll) rate = 4; },
-    destroy() { dead = true; cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', seen); canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', back); const r = roll; roll = null; r?.done(); for (const d of Object.values(dice)) d.free(); scene.environment?.dispose?.(); R.dispose(); R.forceContextLoss(); },
+    destroy() { dead = true; cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', seen); canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', back); const r = roll; roll = null; r?.done(); for (const d of Object.values(dice)) d.free(); stage.close(); },
+    get holding() { return { pictures: bodies.size, bytes: bodies.bytes() }; },
   };
   return T;
 }

@@ -24,3 +24,12 @@ test('an old page finds the newer game, loads it once, and leaves things alone w
     put('fetch', async () => { throw new Error('no signal'); }); const G = await import('../js/fresh.js?v=old2'); assert.equal(await G.look(), false);
   } finally { for (const [k, v] of Object.entries(was)) put(k, v); }
 });
+test('a die nobody uses is let go, so a long run cannot fill the phone', () => {
+  const src = read('survivor/js/dice3d.js'); const at = src.indexOf('const SPARE ='); const code = src.slice(at, src.indexOf('\n}\n', at) + 3); let gone = 0; let made = 0;
+  const pic = () => ({ image: { width: 100, height: 100 }, dispose() { gone++; } }); const body = (spec) => { made++; return { spec, geo: { dispose() {} }, map: pic(), stuff: pic() }; };
+  const { shelf, SPARE } = new Function('body', 'keyOf', `${code}; return { shelf, SPARE };`)(body, JSON.stringify); const S = shelf(); const held = [1, 2, 3].map((n) => S.take({ n }));
+  assert.equal(S.take({ n: 1 }), held[0], 'the same die is painted once'); S.give(held[0]);
+  for (let n = 10; n < 60; n++) S.give(S.take({ n })); assert.equal(S.size, 3 + SPARE); assert.equal(gone, 2 * (50 - SPARE)); assert.ok(held.every((b) => b.map.image.width === 100), 'what is in use is never touched');
+  const lately = S.take({ n: 59 }); assert.equal(made, 53, 'one used a moment ago is still there'); S.give(lately); S.clear(); assert.equal(S.size, 0); assert.equal(S.bytes(), 0); assert.equal(held[0].map.image.width, 0);
+  assert.doesNotMatch(src, /^const made = new Map/m); // no list of dice that outlives the stage they lie on
+});

@@ -568,3 +568,19 @@ Whole runs: as people play today they still meet her in only 35% of 813 runs, an
 Halving her rage alone (that hero 1%, people 33%) or fewer eggs alone (0% and 39%) was not enough; her health is what makes it long. The same hero with a d8 head, hand and feet in place of d4s beats her 77% of the time, so the small white dice were half of the trouble.
 
 If people beat her too often, give her back some health: at 650 that hero won 19% and people 78%, at 700, 7% and 66%.
+
+## The black screen (2026-12-31)
+
+A winning run went black and started again the moment a Staff was taken, on an iPhone. The record shows it: a `B` with no `Z` before it, right after the card. Looking back, nine of the runs on record had one or more of these restarts, and eight of the nine were on iPhones (some may only be a phone that was put down).
+
+The cause was the solid dice. Every new die, and every white die in each colour the heart can give it, was painted once and then kept for as long as the page was open, even from one run to the next. Measured with the dice of two real runs played one after the other on one open page:
+
+| | before | after |
+|---|---|---|
+| the end of the first run | 243 MB | 54 MB |
+| the moment the Staff was taken | 274 MB | 46 MB |
+| the end of the second run | 358 MB | 66 MB |
+
+The dice look the same, to the pixel. The second picture each die carries (how rough, how metal) is two flat colours, so it is now a sixteenth of the size.
+
+The restart also loaded newer rules into that run: the old page's addresses now held the new files. Pages from 20261231c on look for a newer game themselves and take all of it at once.
