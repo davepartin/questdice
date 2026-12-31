@@ -34,6 +34,8 @@ export const foeArt = (id) => `${A}miniatures/${id}.webp`;
 export const heroArt = (look = 'knight-blue') => `${A}miniatures/${look}.webp`;
 export const HERO_LOOKS = ['knight-blue', 'knight-crimson', 'knight-green', 'knight'];
 export const weaponArt = (id, metal = 0) => (id === 'staff' ? `${A}cards/weapons/staff-wide.webp` : `${A}cards/weapons/${WEAPONS[id].art}-${METALS[Math.max(0, metal)].toLowerCase()}-512.webp`); // the staff picture is wide (960 x 420) with its own dark background
+// ... so on the dice grid, where it is thumbnail size, the staff is drawn
+const STAFF = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 93 58 41" stroke="#2a1a10" stroke-width="11"/><path d="M14 93 58 41" stroke="#9b7450" stroke-width="7"/><path d="M58 41C48 30 52 12 68 7M58 41c13 8 30 2 34-14" stroke="#2a1a10" stroke-width="10"/><path d="M58 41C48 30 52 12 68 7M58 41c13 8 30 2 34-14" stroke="#9b7450" stroke-width="6"/><path d="M33 64l9 7M38 58l9 7" stroke="#2a1a10" stroke-width="3"/></g><path d="M82 9 86 24 73 36 63 28 68 15z" fill="#8fd0ff" stroke="#10233c" stroke-width="3" stroke-linejoin="round"/><path d="M82 9 73 23 63 28M73 23 86 24M73 23v13" fill="none" stroke="#eaf7ff" stroke-width="2"/></svg>')}`;
 export const powerArt = (id) => `${A}cards/magic/${POWERS[id].art}.webp`;
 export const bgArt = (name) => `${A}bg/${name}.webp`;
 
@@ -44,7 +46,7 @@ const PART = { N: ['head', 'Head'], W: ['left-hand', 'Hand'], E: ['right-hand', 
 const art = (src) => h('img', { src, alt: '', draggable: 'false' }); const short = { tower: 'Tower', axe: 'Axe' };
 export function matEl(slot, d) {
   const role = ROLE[slot]; const weapon = role === 'weapon' && (d?.weapon || (slot === 'NW' ? 'sword' : 'shield'));
-  const [pic, word] = weapon ? [art(weaponArt(weapon, d?.metal ?? 0)), d ? short[weapon] || WEAPONS[weapon].name : 'Weapon'] : role === 'talent' ? [icon(d ? TALENTS[d.talent].sym : 'star'), d ? TALENTS[d.talent].name.replace(' Die', '') : 'Talent'] : role === 'heart' ? [icon('heart'), 'Heart'] : [art(`${A}dice/mat/${PART[slot][0]}.webp`), PART[slot][1]];
+  const [pic, word] = weapon ? [art(weapon === 'staff' ? STAFF : weaponArt(weapon, d?.metal ?? 0)), d ? short[weapon] || WEAPONS[weapon].name : 'Weapon'] : role === 'talent' ? [icon(d ? TALENTS[d.talent].sym : 'star'), d ? TALENTS[d.talent].name.replace(' Die', '') : 'Talent'] : role === 'heart' ? [icon('heart'), 'Heart'] : [art(`${A}dice/mat/${PART[slot][0]}.webp`), PART[slot][1]];
   return h('span', { class: `mat ${role}${d ? '' : ' empty'}` }, pic, h('small', word), d && d.size > 4 && role !== 'heart' ? h('i.sz', `d${d.size}`) : null);
 }
 
