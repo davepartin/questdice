@@ -311,6 +311,18 @@ test('the Vault Sentinel is solid rock every other turn: nothing hurts it, not e
   const [s, uid] = meetOne('gargoyle'); const f = () => s.foes.find((x) => x.uid === uid); const hurt = []; for (let i = 0; i < 4; i++) { s.phase = 'roll'; s.picks = []; s.clock = 99; E.roll(s); E.setTarget(s, uid); Object.assign(s.mods, { atk: 20, pierce: 30, all: 10 }); const rock = E.isRock(f()); const was = f().hp; const hits = E.hitOf(s, f()); assert.equal(hits === 0, rock); E.lockIn(s); hurt.push([rock, was - f().hp > 0]); }
   assert.deepEqual(hurt, [[false, true], [true, false], [false, true], [true, false]]);
 });
+test('fresh out of the rock the Sentinel is cracked, and everything hurts it double until it is rock again', () => {
+  const [s, uid] = meetOne('gargoyle', { hp: 900, maxHp: 900 }); const f = () => s.foes.find((x) => x.uid === uid); const seen = []; for (let i = 0; i < 5; i++) { s.phase = 'roll'; s.picks = []; s.clock = 99; s.hp = s.maxHp; E.roll(s); E.setTarget(s, uid); const T = E.tally(s); const was = f().hp; const pv = E.preview(s).foes[uid]; E.lockIn(s); seen.push((was - f().hp) / (T.atk + T.pierce)); assert.equal(pv, f().hp, 'and you are told before you lock in'); }
+  assert.deepEqual(seen, [1, 0, 2, 0, 2]);
+});
+test('three of a kind knocks the armor off everyone who wears it, before your blow lands, and for good', () => {
+  const s = armed(5); const base = { ...structuredClone(s.foes[0]), hp: 200, maxHp: 200, bonus: 0 }; s.foes = [{ ...base, uid: 50, traits: { armour: 8 } }, { ...structuredClone(base), uid: 51, traits: { armour: 6, slam: 1 } }]; s.target = 50; s.clock = 99; s.hp = s.maxHp = 999; s.phase = 'shape';
+  for (const k of ['W', 'C', 'E', 'N', 'S']) s.dice[k] ||= { size: 4 }; s.board = Object.fromEntries(E.slotsOn(s).map((k) => [k, 1])); Object.assign(s.board, { W: 2, C: 2, E: 2 }); const T = E.tally(s); assert.ok(T.combos.some((c) => c.kind === 'triple')); const ev = E.lockIn(s);
+  assert.deepEqual(ev[0], { t: 'bare', uids: [50, 51] }); assert.equal(s.foes[0].hp, 200 - T.atk - T.pierce); assert.ok(!ev.some((e) => e.t === 'stopped')); s.phase = 'shape'; s.picks = []; s.board = { ...s.board, W: 1, C: 3, E: 2, N: 4, S: 1 }; assert.ok(!E.lockIn(s).some((e) => ['bare', 'stopped'].includes(e.t)), 'it stays off'); assert.ok(D.MONSTERS.ironwarden.traits.armour > 0, 'and the next one wears its own');
+});
+test('the Lamp-Snuffer puts your heart out: it boosts nothing until he falls, and it still counts for a straight', () => {
+  const [s, uid] = meetOne('lampsnuffer'); s.phase = 'shape'; s.picks = []; s.board = Object.fromEntries(E.slotsOn(s).map((k) => [k, 1])); const hearts = () => E.tally(s).from.filter((x) => x.why === 'heart').length; assert.ok(E.snuffed(s)); assert.equal(hearts(), 0); const f = s.foes.find((x) => x.uid === uid); f.hp = 0; assert.ok(!E.snuffed(s)); assert.ok(hearts() > 0);
+});
 test('Wildfire bursts on its third turn and pays nothing; beat it in time and it pays like the rest', () => {
   const [s, uid] = meetOne('bonfire', {}, 3); const n = s.foes.find((f) => f.uid === uid).traits.fuse; pass(s); pass(s); s.phase = 'roll'; s.picks = []; s.clock = 99; E.roll(s); const f = s.foes.find((x) => x.uid === uid); assert.equal(f.fuseIn, 1); assert.equal(E.hitOf(s, f), f.roll + f.bonus + n); const kills = s.stats.kills; const ev = E.lockIn(s);
   assert.ok(ev.some((e) => e.t === 'foe' && e.burst)); assert.ok(ev.some((e) => e.t === 'gone' && e.why === 'burst')); assert.ok(!s.foes.some((x) => x.uid === uid)); assert.equal(s.stats.kills, kills);

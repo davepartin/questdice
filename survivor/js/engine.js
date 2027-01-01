@@ -93,6 +93,7 @@ function arrive(s, ev) {
 }
 export const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.traits.howl || 0 : 0), 0);
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
+export const snuffed = (s) => !!s.foes?.some((f) => f.hp > 0 && f.traits.snuff); // the Lamp-Snuffer is here: the heart is out, and boosts nothing
 export const isRock = (f) => !!(f.faded && f.traits.stone); // solid stone this turn: nothing hurts it, and it hurts nobody
 export const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
 export const lastStand = (s) => !!s.foes?.some((f) => f.part === 3); // the Queen's last third: every die on the grid strikes
@@ -161,7 +162,7 @@ export function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) 
     add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); show(f.sym, L.weapon); }
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
-  if (board.C) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, heartAdds(s.heart, board.C), k, 'heart'); }
+  if (board.C && !snuffed(s)) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, heartAdds(s.heart, board.C), k, 'heart'); }
   if (lastStand(s)) for (const k of SLOTS) add('atk', num(k), k, 'last'); // her last stand: whatever a die shows, it strikes as well
   if (s.edge) add('atk', s.edge, null, 'Keen Edge'); if (s.skin) add('block', s.skin, null, 'Thick Skin');
   for (const [set, sym] of LINES) for (const l of set) { const a = l.map(num); if (a[0] && a[0] === a[1] && a[1] === a[2]) { combos.push({ kind: 'triple', sym, n: TRIPLE, slots: l, of: a[0] }); add(sym, TRIPLE, null, 'triple'); } }
@@ -207,14 +208,16 @@ export function turnHeart(s, dir) { const v = heartTo(s, dir); if (v == null || 
 // Your blow lands first, then every monster still standing hits back. Nothing here is random, so preview() can say exactly what will happen.
 function clash(s, ev) {
   const T = tally(s); const tgt = s.foes.find((f) => f.uid === s.target); let thorn = 0; let spill = null;
-  const hurt = (f, n, how) => { const d = Math.min(f.hp, Math.max(0, n)); f.hp -= d; s.stats.dealt += d; ev.push({ t: how, uid: f.uid, n: d, left: f.hp }); return d; };
+  if (T.combos.some((c) => c.kind === 'triple')) { const off = s.foes.filter((f) => f.hp > 0 && f.traits.armour); for (const f of off) f.traits.armour = 0; if (off.length) ev.push({ t: 'bare', uids: off.map((f) => f.uid) }); } // three of a kind knocks off every armor on the table before your blow lands, and it stays off
+  const twice = (f) => (f.cracked ? 2 : 1); // fresh out of the rock, everything hurts it double
+  const hurt = (f, n, how) => { const d = Math.min(f.hp, Math.max(0, n) * twice(f)); f.hp -= d; s.stats.dealt += d; ev.push({ t: how, uid: f.uid, n: d, left: f.hp }); return d; };
   if (tgt && T.atk + T.pierce > 0) {
     const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1;
     if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: isRock(tgt) ? 'stone' : tgt.faded ? 'faded' : 'armour' });
     const through = isRock(tgt) ? 0 : T.pierce; const d = hurt(tgt, T.atk - stop + through, 'hit');
     if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
     // What the target did not need is lost: that is the choice. But a straight carries it on, all of it, to the one monster you would aim at next, and there it stops (Dave)
-    const over = T.atk - stop + through - d; const next = tgt.hp <= 0 && over > 0 && T.combos.some((c) => c.kind === 'straight') ? nextAim(s) : null;
+    const over = T.atk - stop + through - Math.ceil(d / twice(tgt)); const next = tgt.hp <= 0 && over > 0 && T.combos.some((c) => c.kind === 'straight') ? nextAim(s) : null;
     if (next && !next.faded) { const n = hurt(next, over - Math.min(T.atk, next.traits.armour || 0), 'spill'); if (n) { spill = { uid: next.uid, from: tgt.uid, n }; Object.assign(ev[ev.length - 1], { from: tgt.uid }); } else ev.pop(); }
     s.stats.best = Math.max(s.stats.best, d + (spill?.n || 0));
   }
@@ -269,7 +272,7 @@ export function lockIn(s) {
     f.age += 1; if (f.bountyLeft) f.bountyLeft -= 1;
     if (f.traits.rage) f.bonus += f.traits.rage;
     if (f.traits.regrow && f.hp < f.maxHp) { const n = Math.min(f.traits.regrow, f.maxHp - f.hp); f.hp += n; ev.push({ t: 'regrow', uid: f.uid, n, left: f.hp }); }
-    if (f.traits.fade || f.traits.stone) f.faded = !f.faded;
+    if (f.traits.fade || f.traits.stone) f.faded = !f.faded; if (f.traits.stone) f.cracked = !f.faded;
     if (f.fuseIn) { f.fuseIn -= 1; if (!f.fuseIn) { s.foes.splice(s.foes.indexOf(f), 1); ev.push({ t: 'gone', uid: f.uid, id: f.id, why: 'burst' }); continue; } }
     if (f.fleeIn) { f.fleeIn -= 1; if (!f.fleeIn) { s.foes.splice(s.foes.indexOf(f), 1); ev.push({ t: 'gone', uid: f.uid, id: f.id, why: 'flee' }); continue; } }
     if (f.slamIn) f.slamIn = f.slamIn === 1 ? 3 : f.slamIn - 1;
@@ -374,7 +377,7 @@ export function foeNow(f, s) {
     call: () => (f.callIn === 1 ? `A ${helper} this turn.` : `A ${helper} in ${turns(f.callIn - 1)}.`),
     bounty: () => (f.bountyLeft ? `${turns(f.bountyLeft)} left.` : 'Too late now.'),
     fade: () => (f.faded ? 'Faded this turn.' : 'Fades next turn.'),
-    stone: () => (f.faded ? 'Rock this turn.' : 'Rock next turn.'),
+    stone: () => (f.faded ? 'Rock this turn.' : f.cracked ? 'Cracked now!' : 'Rock next turn.'),
     fuse: () => (f.fuseIn === 1 ? 'Bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'Bursts next turn.' : `Bursts in ${turns(f.fuseIn - 1)}.`) : ''),
     flee: () => (f.fleeIn === 1 ? 'Last chance!' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
     web: () => (f.webs?.length ? `${f.webs.length} stuck now.` : ''),

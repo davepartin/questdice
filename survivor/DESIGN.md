@@ -165,6 +165,15 @@ A restart shows in a recorded run as a `B` with no `Z` before it (`track.js`). I
 
 **The screen never stands still.** A turn is worked out and saved before any of it is shown, so if showing it ever goes wrong, `doLock` shows how things stand and the battle goes on. And the rules never tell of a monster that is already gone.
 
+## Four monsters with a better reason
+
+From 52 real games: ragers struck the last blow in 16 of the 34 falls before the Queen; the Vault Sentinel was aimed at 9% of the time, and stood at more falls than any other; the Lamp-Snuffer hurt a third as much as the Razorback two acts earlier, with the Wraith's trick.
+
+- **Armor: three of a kind knocks it off**, every armor on the table, before your blow lands, and for good (`bare`). The dice are the answer to the monster. It comes off in about 85% of meetings, so it is thick until then (14 in acts three and four).
+- **Ragers grow.** `--grow` in `battle.css`: small when it arrives, a third bigger after six turns. No rule, no words.
+- **The Vault Sentinel cracks.** The turn after the rock everything hurts it double (`cracked`).
+- **The Lamp-Snuffer puts out the heart** (`snuff`, `snuffed`): it boosts nothing while he stands, and still counts for a straight.
+
 ## Say less
 
 If a picture or a number already shows it, the words go. A tip is two short lines at most, a monster's card has no full explanation (its health, its hit, its trick, what it pays), and the ending leads with the score. The one rule worth a tip of its own is that a straight's extra damage hits the next monster: it shows the first time it happens (`spill` in `battle.js`), pointing at the monster it reaches.

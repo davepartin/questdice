@@ -629,3 +629,24 @@ One that reads the table goes from 51% to 44%. A newcomer sees no difference in 
 (About 50 to 110 meetings each; ten for the last, because a boss is usually on the table already.) Left out because it hardly mattered: Ironclad Warden with a Stinger, Vault Sentinel with Gravelhide. Left out because the better choice went against the hint on the card: Lamp-Snuffer with Crypt Spider, Hill Ogre with Peepers.
 
 **Showboat**, given in round 4 to a player who forgets few powers: it won 85% before, and 66% now; Judgment 61% and no extra power 39%, measured the same way.
+
+## Four monster ideas (2027-01-01)
+
+Measured against the live game, the same computer players on the same seeds:
+
+| | live | new |
+|---|---|---|
+| plays like most people (about 1,600 runs each) | won 19% | won 19% |
+| reads the table (about 1,100 runs each) | won 45% | won 45% |
+
+Does the better choice pay? The same meeting, seven turns on, by what you do with it (health left):
+
+| | leave it till last | go for it | strike only when cracked |
+|---|---|---|---|
+| Vault Sentinel, live | 66% | 61% | 60% |
+| Vault Sentinel, new | 62% | 66% | 70% |
+| Lamp-Snuffer, live | 51% | 55% | |
+| Lamp-Snuffer, new, 140 health | 48% | 47% | |
+| Lamp-Snuffer, new, 108 health (kept) | 46% | 55% | |
+
+With armor at 8 the game got easier (23% and 51%), because three of a kind comes on about one turn in four; 14, a little more health, and a Sentinel of 104 put it back.
