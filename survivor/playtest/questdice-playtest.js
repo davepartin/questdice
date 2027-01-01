@@ -17,7 +17,7 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   heart up | heart down        3 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards. Opening it is the choice: you cannot look in another
-  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
+  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 90), then its side if it needs one,
                                or the power it takes the place of: take 2 better cleave
                                a Sword on a Sword makes that Sword bigger
   show                         look again
@@ -113,14 +113,15 @@ const SYMS = {
 const METALS = ['Bronze', 'Silver', 'Gold'];
 const BASIC = -1;
 const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
+// Gold comes from the Gold Die, not from a weapon (Dave): a Sword that paid gold made you rich and hit as hard as ever. So the Sword parries.
 // `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'gold', per: 8, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
+  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
   dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue: it slips in and slips away.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
   shield: { name: 'Shield', job: 'block', big: 1, turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
-  tower: { name: 'Tower Shield', job: 'block', big: 1, turns: [], sym: 'atk', per: 5, art: 'tower', line: 'All blue. A wall.' },
+  tower: { name: 'Tower Shield', job: 'block', big: 1, turns: [], sym: 'atk', per: 3, art: 'tower', line: 'All blue. A wall.' },
 };
 
 // Talent dice (the bottom corners): a normal die that pays its number in one symbol.
@@ -195,7 +196,7 @@ const BOONS = {
 
 const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
 const STEP_NAME = ['Basic', 'Better', 'Best'];
-const PRICE = [0, 30, 70];
+const PRICE = [0, 30, 90]; // Best is three times Better (Dave): it skips a step, and saves you the turns it would have taken
 const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.
@@ -485,7 +486,7 @@ function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) {
   for (const L of LANES) {
     const hand = board[L.hand]; if (!hand) continue; const d = s.dice[L.weapon]; const job = strengthOf(s.dice, L, board[L.weapon]); add(job, hand, L.hand, 'strength');
     const f = d && board[L.weapon] ? faceAt(d, board[L.weapon]) : null; lanes.push({ key: L.key, job, hand, bare: !d }); if (!f) continue; // a bare hand punches, but it is not an attack die: the heart's 6 does nothing for it
-    add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); show(f.sym, L.weapon); }
+    add(job, f.n, L.weapon, 'weapon'); show(job, L.weapon); if (f.sym) { add(f.sym, f.pays, L.weapon, 'symbol'); if (f.sym !== job) show(f.sym, L.weapon); } // one die, one boost
   }
   for (const k of ['SW', 'SE']) { const d = s.dice[k]; if (d && num(k)) { add(TALENTS[d.talent].sym, num(k), k, 'talent'); show(TALENTS[d.talent].sym, k); } }
   if (board.C && !snuffed(s)) { const sym = HEART_SYM[board.C]; for (const k of shown[sym] || []) add(sym, heartAdds(s.heart, board.C), k, 'heart'); }

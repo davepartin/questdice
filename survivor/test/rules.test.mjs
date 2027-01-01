@@ -54,6 +54,12 @@ test('the white dice show the same symbols as the heart, round and round, and th
   set(s, { NW: 1, W: 3, NE: 4, N: 1, C: 6, E: 1, S: 2 }); T = E.tally(s); assert.equal(T.atk, 1 + 3 + 4, 'a 6 is attack: once for the red weapon'); set(s, { NW: 1, W: 3, NE: 4, N: 1, C: 5, E: 1, S: 2 }); assert.equal(E.tally(s).block, 4 + 1 + 4);
   for (const x of E.slotsOn(s)) assert.equal(E.tally(s).from.filter((f) => f.slot === x && f.why === 'number' && f.sym === D.whiteSym(s.board[x])).length, D.WHITE.includes(x) ? 1 : 0, `${x} pays its symbol once`);
 });
+test('no weapon pays gold: the Sword parries, a side is boosted once, and Best is three times Better', () => {
+  assert.ok(Object.values(D.WEAPONS).every((W) => W.sym !== 'gold')); assert.deepEqual(D.PRICE, [0, 30, 90]);
+  const s = armed(1); delete s.dice.NE; s.dice.NW = { size: 6, weapon: 'sword', metal: 2 }; const per = D.WEAPONS.sword.per; const roll = (NW, C) => { set(s, { NW, W: 1, N: 2, E: 2, S: 1, C }); return E.tally(s); };
+  let T = roll(3, 1); assert.deepEqual([T.atk, T.block, T.gold], [3 + 1 + 2, per, 0], 'a red side hits and parries'); T = roll(6, 1); assert.equal(T.block, 2 * per, 'the top number twice');
+  T = roll(5, 5); assert.equal(T.block, 5 + 1 + per + D.HEART[1].colour, 'a blue side with a shield on it is one die, so the heart helps it once'); T = roll(3, 5); assert.equal(T.block, per + D.HEART[1].colour);
+});
 test('the heart adds 2 for every match on a 1 to 4, and 4 to every blue side on a 5 or red side on a 6', () => {
   const s = armed(1); const heart = (C, more = {}) => { set(s, { NW: 2, W: 1, NE: 3, E: 2, N: 1, C, S: 3, ...more }); const T = E.tally(s); return [T.from.filter((x) => x.why === 'heart').map((x) => [x.slot, x.n]), T.atk, T.block]; }; const { white, colour } = D.HEART[1]; assert.deepEqual([white, colour], [2, 4]);
   assert.deepEqual(heart(1)[0], [['N', 2], ['W', 2]]); assert.deepEqual(heart(6), [[['NW', 4]], 2 + 1 + 4, 3 + 2]); assert.deepEqual(heart(5), [[['NE', 4]], 2 + 1, 3 + 2 + 4]);

@@ -650,3 +650,26 @@ Does the better choice pay? The same meeting, seven turns on, by what you do wit
 | Lamp-Snuffer, new, 108 health (kept) | 46% | 55% | |
 
 With armor at 8 the game got easier (23% and 51%), because three of a kind comes on about one turn in four; 14, a little more health, and a Sentinel of 104 put it back.
+
+## Gold has one home (2027-01-01)
+
+One of the playtesters won twice by going for gold, and said he did not have to think very hard once it was flowing. So: is there one path that beats all the others?
+
+**No path dominates.** About 40 of them, one at a time, each by the same computer player (reads the table, looks no further ahead than most people): with no plan it won about 45%, and nearly every weapon, bottom die, power and hero card landed between 40% and 54%. The eight real wins so far came from eight different builds. Two things leaned: the Tower Shield was in every one of the strongest builds (won 63%), and the Sword paid gold while hitting as hard as ever, so gold cost nothing.
+
+**What changed.** The Sword's bonus is 4 Shields (it was 8 gold), so gold comes from the Gold Die, the white dice and the monsters. The Tower Shield's bonus Attack is 3 (it was 5). Best costs 90 (it was 70), three times Better: it skips a step and saves the turns.
+
+| same seeds | live | new |
+|---|---|---|
+| plays like most people (about 800 runs each) | won 21% | won 22% |
+| reads the table (about 490 runs each) | won 45% | won 49% |
+| sharp, goes all in on gold (about 175 runs each) | won 62%, 1,377 gold | won 73%, 1,049 gold |
+| sharp, no Gold Die, new rules | | won 91%, 765 gold |
+
+So gold is a real choice now: about a third more of it, for a good deal more risk. By weapon (about 360 runs each, ±2.6): Tower Shield 56%, Staff 52%, Sword 47%, Battle Axe 46%, Dagger 44%.
+
+**Why gold helps at all:** everyone gets about the same number of upgrades, and gold decides how big each one is. Four free gold a turn, and nothing else, took the same player from 48% to 69%; past sixteen a turn more gold stopped helping.
+
+**Tried and left out:** the Gold Die's number coming off your Attack (Dave did not like it), and the Sword's gold sides looting instead of hitting (all-in gold won 12%).
+
+**A trap in the testing:** a computer player told to want a Sword took every Sword it saw and ended with two and no shield, which made gold look twice as costly as it is. Tell it to want one, and keep it.

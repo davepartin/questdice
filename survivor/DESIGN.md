@@ -51,12 +51,14 @@ A run saved before any of this carries on: it gets the same last round, and its 
 
 | Weapon | Other colour on | d4 | d6 | d8 | d10 | Bonus icon |
 |---|---|---|---|---|---|---|
-| Sword | 5, 8 | 4 red | 5 red, 1 blue | 6 red, 2 blue | 8 red, 2 blue | Gold |
+| Sword | 5, 8 | 4 red | 5 red, 1 blue | 6 red, 2 blue | 8 red, 2 blue | Shields |
 | Dagger | 2, 5, 8 | 3 red, 1 blue | 4 red, 2 blue | 5 red, 3 blue | 7 red, 3 blue | Pierce |
 | Staff | 3, 6, 9 | 3 red, 1 blue | 4 red, 2 blue | 6 red, 2 blue | 7 red, 3 blue | Magic |
 | Battle Axe | none | all red | all red | all red | all red | Splash |
 | Shield | 6, 8 | 4 blue | 5 blue, 1 red | 6 blue, 2 red | 8 blue, 2 red | Heal |
 | Tower Shield | none | all blue | all blue | all blue | all blue | Attack |
+
+**No weapon pays gold.** The Sword used to, and it was the one way to get rich without giving anything up. Now gold has one home, the Gold Die, and taking it means a Healing Die or a Storm Die you do not have (Dave: "choosing the gold die is exactly the kind of choice"). The Tower Shield's Attack is small (3) because it was in every one of the strongest builds.
 
 **The game builds as you play it.**
 
@@ -101,7 +103,7 @@ A die chosen for a reroll turns its whole square bright, with a badge. Nothing e
 
 ## Growing
 
-Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **Basic is free, Better is 30 gold, Best is 70.** Kills decide how many upgrades you get; gold decides how big each one is. A new weapon or talent keeps the size and metal of the one it replaces and grows a size, so changing your style is always free.
+Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **Basic is free, Better is 30 gold, Best is 90.** Best is three times Better on purpose (Dave): it skips a step and saves you the turns, so it has to be a real choice. Kills decide how many upgrades you get; gold decides how big each one is. A new weapon or talent keeps the size and metal of the one it replaces and grows a size, so changing your style is always free.
 
 ## Monsters
 

@@ -16,7 +16,7 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   heart up | heart down        3 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards. Opening it is the choice: you cannot look in another
-  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 70), then its side if it needs one,
+  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 90), then its side if it needs one,
                                or the power it takes the place of: take 2 better cleave
                                a Sword on a Sword makes that Sword bigger
   show                         look again

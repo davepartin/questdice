@@ -31,14 +31,15 @@ export const SYMS = {
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const BASIC = -1;
 export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
+// Gold comes from the Gold Die, not from a weapon (Dave): a Sword that paid gold made you rich and hit as hard as ever. So the Sword parries.
 // `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 export const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'gold', per: 8, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
+  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
   dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue: it slips in and slips away.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
   shield: { name: 'Shield', job: 'block', big: 1, turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
-  tower: { name: 'Tower Shield', job: 'block', big: 1, turns: [], sym: 'atk', per: 5, art: 'tower', line: 'All blue. A wall.' },
+  tower: { name: 'Tower Shield', job: 'block', big: 1, turns: [], sym: 'atk', per: 3, art: 'tower', line: 'All blue. A wall.' },
 };
 
 // Talent dice (the bottom corners): a normal die that pays its number in one symbol.
@@ -113,7 +114,7 @@ export const BOONS = {
 
 export const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
 export const STEP_NAME = ['Basic', 'Better', 'Best'];
-export const PRICE = [0, 30, 70];
+export const PRICE = [0, 30, 90]; // Best is three times Better (Dave): it skips a step, and saves you the turns it would have taken
 export const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.
