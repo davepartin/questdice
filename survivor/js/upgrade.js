@@ -52,7 +52,7 @@ const keepWhat = (run) => (run.offer.deck === 'power' ? 'Keep my powers' : 'Keep
 // { art: [key, make], kick, name, lines, base }: the parts of a card at one size
 function say(run, c, step, side) {
   const S = c.steps[step]; const { before, after, slot } = diceOf(run, c, step, side); const strip = () => h('div.up-strip', faceStrip(after, { compare: c.needsSide ? null : before, slot: c.slot }), h('b', `d${after.size}`));
-  if (c.kind === 'keep') return { art: ['keep', () => { const pic = img(bgArt('hoardfall-mine')); pic.style.objectPosition = '82% 40%'; return h('div.up-pic', pic, h('span.up-badge', icon('gold'))); }], kick: 'No trade', name: keepWhat(run), lines: [how('Happy with what you hold? Change nothing, and take a little gold.')], base: h('div.up-big', `+${S.gold} gold`) };
+  if (c.kind === 'keep') return { art: ['keep', () => { const pic = img(bgArt('hoardfall-mine')); pic.style.objectPosition = '82% 40%'; return h('div.up-pic', pic, h('span.up-badge', icon('gold'))); }], kick: 'No trade', name: keepWhat(run), lines: [how('Change nothing. Take the gold.')], base: h('div.up-big', `+${S.gold} gold`) };
   if (c.kind === 'grow') {
     const was = live(before); const more = live(after).filter((n) => !was.includes(n)); const role = ROLE[c.slot]; // a bigger die never loses a number
     return {
@@ -73,7 +73,7 @@ function say(run, c, step, side) {
     if (c.kind === 'talent') { const T = TALENTS[c.id]; return { art: [`t${c.id}${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot }))], kick, name: T.name, lines: [grew, h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() }; }
     const W = WEAPONS[c.id]; const other = run.dice[SIDES.weapon.find((k) => k !== slot)]; const two = other && WEAPONS[other.weapon].job === W.job;
     return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: other?.weapon === c.id && !same ? `Second ${W.name}` : W.name,
-      lines: [grew, mixOf(after), after.metal >= 0 ? h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`) : before ? null : how(W.job === 'atk' ? 'Hits harder than a bare hand.' : 'Stops damage when they hit back.'), after.metal >= 0 && !before ? how(SYMS[W.sym].how) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
+      lines: [grew, mixOf(after), after.metal >= 0 ? h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`) : before ? null : how(W.job === 'atk' ? 'Roll red to hit.' : 'Roll blue to block.'), after.metal >= 0 && !before ? how(SYMS[W.sym].how) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
     const P = POWERS[c.id]; const old = c.kind === 'level' ? E_lv(run, c.id) : null; const lv = lvOf(run, c, step, side); const cost = P.cost[lv]; const gone = c.swap && side ? powerName(side, E_lv(run, side)) : null;
@@ -269,7 +269,7 @@ export function openUpgrade(root, run, { save } = {}) {
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
         ...on.filter((k) => !BODY_HOW[k] && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
         row(SLOT_NAME.C, `+${H.white}, or +${H.colour} on a 5 or 6`, strip('C')),
-        h('h3.up-sub', 'White dice'), h('p.up-how', 'The same die in all four places. Where it sits decides what it does.'), ...['W', 'E', 'N', 'S'].map((k) => row(SLOT_NAME[k], job(k), strip(k))),
+        h('h3.up-sub', 'White dice'), h('p.up-how', 'The same die in all four places.'), ...['W', 'E', 'N', 'S'].map((k) => row(SLOT_NAME[k], job(k), strip(k))),
         ...(run.basics.length ? [h('h3.up-sub', 'Always yours')] : []), run.basics.includes('mend') ? h('div.up-power', h('b', BASICS.mend.name), h('span', amount('magic', BASICS.mend.cost)), h('span.up-now', amount('heal', `+${BASICS.mend.heal}`)), how(BASICS.mend.how)) : '', run.basics.includes('heart') ? h('div.up-power', h('b', BASICS.heart.name), h('span', amount('magic', BASICS.heart.cost)), h('span.up-now', '±1'), how('One up or one down, once a turn.')) : '',
         ...(run.powers.length ? [h('h3.up-sub', 'My powers')] : []), ...run.powers.map((p) => h('div.up-power', h('b', powerName(p.id, p.lv)), h('span', amount('magic', POWERS[p.id].cost[p.lv])), h('span.up-now', powerDoes(p.id, p.lv)), how(POWERS[p.id].how))),
         ...['edge', 'skin', 'spring', 'purse', 'quick'].filter((id) => run[id]).map((id) => h('div.up-power', h('b', BOONS[id].name), h('span.up-boon', BOONS[id].text(run[id])))),

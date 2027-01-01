@@ -165,6 +165,10 @@ A restart shows in a recorded run as a `B` with no `Z` before it (`track.js`). I
 
 **The screen never stands still.** A turn is worked out and saved before any of it is shown, so if showing it ever goes wrong, `doLock` shows how things stand and the battle goes on. And the rules never tell of a monster that is already gone.
 
+## Say less
+
+If a picture or a number already shows it, the words go. A tip is two short lines at most, a monster's card has no full explanation (its health, its hit, its trick, what it pays), and the ending leads with the score. The one rule worth a tip of its own is that a straight's extra damage hits the next monster: it shows the first time it happens (`spill` in `battle.js`), pointing at the monster it reaches.
+
 ## Everyone on the newest game
 
 A page left open on a phone keeps running the game it was opened with; a friend was still playing one three days old. So whenever no battle is on the screen (`js/fresh.js`), the game asks which version is the newest and loads itself again if it is behind. On the bare title screen that happens by itself. If the player is typing a name or looking at how a run ended, it waits for the button that begins the next battle and then goes straight into it. Never in a battle, no button, no question. Heroes and records are untouched.

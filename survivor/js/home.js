@@ -1,7 +1,7 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, matEl, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
 import { BASICS, POWERS, POWER_MAX, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, AT_THE_TABLE, whiteSym } from './data.js';
-import { VERSION, actName, endOf, facesOf, goldMade } from './engine.js';
+import { VERSION, actName, endOf, facesOf, goldMade, levelOf } from './engine.js';
 import { dieEl, faceStrip } from './dice.js'; import { sending, atOnce, answer } from './send.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
 
@@ -76,9 +76,9 @@ function askHow(root) {
 // Once, before the first fight on a phone, and the first page of How to play.
 function meet(look) {
   const has = ['N', 'W', 'C', 'E', 'S'];
-  return [h('p.hm-lead', h('img', { src: heroArt(looks(look)), alt: '' }), h('span', 'Every turn you throw your dice onto ', h('em', 'the dice grid.'), ' It is your Knight, head to feet.')),
+  return [h('p.hm-lead', h('img', { src: heroArt(looks(look)), alt: '' }), h('span', h('em', 'The dice grid'), ' is your Knight, head to feet.')),
     h('div.hm-grid', SLOTS.map((k) => h('div', { class: `cell p-${k}` }, matEl(k, has.includes(k) ? demo(SIZES[0]) : null)))),
-    h('ul.hm-parts', [['Head and feet', 'pay the number you roll.'], ['Hands', 'pay it too, and they hit.'], ['The heart', 'boosts the dice that match it.'], ['Weapons and talents', 'come as you win.']].map(([b, t]) => h('li', h('b', b), ` ${t}`)))];
+    h('ul.hm-parts', [['Head and feet', 'pay what you roll.'], ['Hands', 'pay, and hit.'], ['Heart', 'boosts dice that match.'], ['Weapons and talents', 'come as you win.']].map(([b, t]) => h('li', h('b', b), ` ${t}`)))];
 }
 
 // ------------------------------------------------------------------ the title
@@ -124,7 +124,7 @@ export function mountHome(root, ctx) {
   function askRetire(r, i, name, old) {
     const counts = r.round > 1 || r.stats?.kills > 0;
     const close = sheet(el, (shut) => h('div.hm-ask', pic(heroArt(looks(r.look)), 'stand'), h('h2', `Retire ${name}?`),
-      h('p', old ? 'The rules have changed, so this hero cannot fight on. ' : '', counts ? `Round ${r.round} goes into your records. ` : '', old ? '' : 'Then this hero is gone for good.'),
+      h('p', old ? 'The rules have changed. ' : '', counts ? `Round ${r.round} goes into your records.` : old ? '' : 'This hero is gone for good.'),
       h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: goldMade(r), made: goldMade(r) }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
     return close;
   }
@@ -153,28 +153,28 @@ function scenery() {
 const demo = (size, weapon, metal = BASIC) => ({ size, ...(weapon ? { weapon, metal } : {}) });
 let U = 1; const px = (n) => Math.round(n * U); // tall phones get bigger dice
 const sum = (weapon, v, hand) => h('div.sum', weapon ? [dieEl(demo(SIZES[WEAPONS[weapon].big || 0], weapon), v, { px: px(58), slot: 'NW' }), h('b', '+')] : null, dieEl(demo(SIZES[0]), hand, { px: px(58), slot: 'W' }), h('b', '='), amount(weapon ? WEAPONS[weapon].job : 'atk', (weapon ? v : 0) + hand), amount(whiteSym(hand), hand));
-const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(44), slot })));
+const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(37), slot })));
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['The Dice Grid', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', `Four acts, each one tougher. In round ${RUN.finish} the `, h('em', 'Ember Queen'), ' squishes everyone else, and it is just you, her, and her eggs.'), h('p.big', h('em', 'Beat her and you win!')), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spend it freely: your score never goes down.')],
-  () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'before they hit back')),
-    h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A bare hand punches. A weapon and its hand ', h('em', 'add up.'))],
-  () => ['White dice', h('p.big', 'Each one pays ', h('em', 'the number it shows'), ' in the symbol under it.'), faceStrip(demo(SIZES[2]), { slot: 'N' }),
-    h('div.reads', [[['N', 3], 'All four', ['Pay their symbol. This is ', amount('magic', 3), '.']], [['W', 2], 'Hands hit too', ['Add to a weapon, or punch.']],
-      [['C', 3], 'The heart boosts', ['No power of its own. Dice that match get ', amount('magic', `+${HEART[1].white}`), ' each.']], [['N', 3, 'magic'], 'A boosted die', [h('b.in.s-block', '5'), ` boosts blue sides, `, h('b.in.s-atk', '6'), ` boosts red: +${HEART[1].colour}.`]]].map(([[slot, v, lit], name, text]) => h('div', dieEl(demo(SIZES[slot === 'C' ? 1 : 0]), v, { px: px(44), slot, lit }), h('p', h('b', name), text))))],
-  () => ['Weapons', h('p.big', 'You begin with ', h('em', 'bare hands.'), ' Your first card is a weapon.'), FIRST.map((id) => h('div.temper', h('h4', WEAPONS[id].name, h('span', WEAPONS[id].job === 'atk' ? 'More red, to hit' : 'More blue, to block')), faceStrip(demo(SIZES[2], id)))),
-    h('div.reads.tight', [[[demo(SIZES[1], FIRST[0]), 5], 'Roll blue and you block', 'The hand below blocks too.'], [[{ size: SIZES[0], talent: 'magic' }, 3], 'Talents', 'Two more, in the bottom corners.'], [[demo(SIZES[0], 'staff', 0), 4], 'Bonus icons', `They turn up from round ${RUN.specialAt}.`]].map(([[die, v], name, text]) => h('div', dieEl(die, v, { px: px(44), slot: 'NW' }), h('p', h('b', name), text))))],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', 'Beat the ', h('em', 'Ember Queen'), ` in round ${RUN.finish}.`), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spending never lowers it.')],
+  () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'then they hit back')),
+    h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A weapon and its hand ', h('em', 'add up.'))],
+  () => ['White dice', h('p.big', 'Each pays ', h('em', 'the number it shows.')), faceStrip(demo(SIZES[2]), { slot: 'N' }),
+    h('div.reads', [[['N', 3], 'All four', ['This pays ', amount('magic', 3), '.']], [['W', 2], 'Hands hit too', ['Add to a weapon, or punch.']],
+      [['C', 3], 'The heart boosts', ['Dice that match get ', amount('magic', `+${HEART[1].white}`), ' each.']], [['N', 3, 'magic'], 'A boosted die', [h('b.in.s-block', '5'), ` boosts blue sides, `, h('b.in.s-atk', '6'), ` boosts red: +${HEART[1].colour}.`]]].map(([[slot, v, lit], name, text]) => h('div', dieEl(demo(SIZES[slot === 'C' ? 1 : 0]), v, { px: px(44), slot, lit }), h('p', h('b', name), text))))],
+  () => ['Weapons', h('p.big', h('em', 'Red hits.'), ' ', h('em', 'Blue blocks.'), ' The hand below joins in.'), FIRST.map((id) => h('div.temper', h('h4', WEAPONS[id].name, h('span', WEAPONS[id].job === 'atk' ? 'More red, to hit' : 'More blue, to block')), faceStrip(demo(SIZES[2], id)))),
+    h('div.reads.tight', [[[demo(SIZES[1], FIRST[0]), 5], 'Rolled blue', 'So you and that hand both block.'], [[{ size: SIZES[0], talent: 'magic' }, 3], 'Talents', 'Two more, in the bottom corners.'], [[demo(SIZES[0], 'staff', 0), 4], 'Bonus icons', `They turn up from round ${RUN.specialAt}.`]].map(([[die, v], name, text]) => h('div', dieEl(die, v, { px: px(44), slot: 'NW' }), h('p', h('b', name), text))))],
   () => ['Seven symbols', h('ul.syms', Object.keys(SYMS).map((k) => h('li', icon(k), h('b', { class: `s-${k}` }, SYMS[k].name), SYM_LINE[k])))],
-  () => ['Magic', h('p.big', 'You start with none and ', h('em', 'build it up:'), ` ${HERO.spring} every turn, and more from your dice.`), h('div.reads', [[h('span.hm-base.strike', `+${POWERS.strike.pay[0].atk}`, icon('atk')), POWERS.strike.name, 'One mighty blow. Once a turn.', POWERS.strike.cost[0]], [h('span.hm-base.mend', `+${BASICS.mend.heal}`, icon('heal')), BASICS.mend.name, 'Magic into health, as often as you can pay.', BASICS.mend.cost], [h('span.hm-base.heart', icon('heart'), '±1'), BASICS.heart.name, 'One up or one down, to boost other dice.', BASICS.heart.cost]].map(([pic, name, text, cost]) => h('div', pic, h('p', h('b', name, ' ', amount('magic', cost)), text)))), h('p.big', 'Cards bring more. ', h('em', `You hold ${['', 'one', 'two', 'three', 'four'][POWER_MAX]},`), ' and can trade.')],
+  () => ['Magic', h('p.big', 'Magic pays for powers. You get ', h('em', `${HERO.spring} every turn`), ', and more from dice.'), h('div.reads', [[h('span.hm-base.strike', `+${POWERS.strike.pay[0].atk}`, icon('atk')), POWERS.strike.name, 'Once a turn.', POWERS.strike.cost[0]], [h('span.hm-base.mend', `+${BASICS.mend.heal}`, icon('heal')), BASICS.mend.name, 'As often as you can pay.', BASICS.mend.cost], [h('span.hm-base.heart', icon('heart'), '±1'), BASICS.heart.name, 'One up or one down.', BASICS.heart.cost]].map(([pic, name, text, cost]) => h('div', pic, h('p', h('b', name, ' ', amount('magic', cost)), text)))), h('p.big', 'You can hold ', h('em', `${['', 'one', 'two', 'three', 'four'][POWER_MAX]} powers.`))],
   () => { const steps = Object.keys(STRAIGHT).map(Number); const n = steps[0];
     return ['Combos', h('div.combo', h('div.pair', h('div', three(4, 'across'), h('p', 'Three across'), h('strong', '+', amount('atk', TRIPLE))), h('div', three(4, 'down'), h('p', 'Three down'), h('strong', '+', amount('block', TRIPLE))))),
-      h('div.row5', Array.from({ length: n }, (_, i) => dieEl(demo(SIZES[1]), i + 1, { px: px(46), slot: 'C' }))), h('p.big', 'Numbers in a row, ', h('em', 'anywhere on the dice grid')), h('div.ladder', steps.map((k) => h('div', h('span', String(k)), h('b', `+${STRAIGHT[k]}`))))]; },
-  () => ['They keep coming', h('div.pack', ['goblin', 'wolf', 'ogre'].filter((k) => MONSTERS[k]).map((k) => pic(foeArt(k), 'stand'))), h('p.big', 'A new monster ', h('em', RUN.clock === 1 ? 'every turn' : `every ${RUN.clock} turns`), ', ready or not.'),
-    h('p.big', 'Clear the table: ', h('em', `+${RUN.clearGold} gold`), ', and the next comes at once. ', `From round ${RUN.pair}, `, h('em', 'two come.')), h('p.big', 'Beat two in one turn for a ', h('em', 'double kill:'), ' your magic fills to the top.'), h('p.big', `The table holds ${RUN.cap}. Full? Beat one for a `, h('em', 'breather'), `. From round ${RUN.angryFrom}, they get `, h('em', 'angry'), '.')],
-  () => ['Who to hit first', h('p.big', 'Finish one if you can. ', h('em', 'It never hits back,'), ' but extra damage is lost, unless you rolled a straight.'), h('div.reads', [['wolf', 'Makes all the others hit harder.', 'Beat it first.'], ['gargoyle', 'Solid rock every other turn.', 'Hit someone else then.'], ['moonjelly', 'Heals all the others.', 'Leave it, and nobody falls.']].map(([id, text, aim]) => h('div', h('img.foe', { src: foeArt(id), alt: '' }), h('p', h('b', MONSTERS[id].name.split(',')[0]), `${text} `, h('b.in', aim))))), h('p.big', 'Each has its own trick. Hold one to ', h('em', 'read it.'))],
-  () => ['Grow', h('p.big', 'Beat a monster, ', h('em', `see ${OFFER} cards, keep one.`)), h('p.big', 'Gold makes it ', h('em', 'bigger.')),
-    h('div.sizes', STEP_NAME.map((name, i) => h('div', dieEl(demo(SIZES[i + 1]), null, { px: px(48 + i * 9), slot: 'W' }), h('b', name), PRICE[i] ? amount('gold', PRICE[i]) : h('span.amt.free', 'Free')))), h('p.big', 'Spending gold ', h('em', 'never lowers your score.'))],
+      h('div.row5', Array.from({ length: n }, (_, i) => dieEl(demo(SIZES[1]), i + 1, { px: px(46), slot: 'C' }))), h('p.big', h('em', 'A straight:'), ' numbers in a row, anywhere.'), h('div.ladder', steps.map((k) => h('div', h('span', String(k)), h('b', `+${STRAIGHT[k]}`)))), h('p.big', h('em', 'Extra damage'), ' hits the next monster.')]; },
+  () => ['They keep coming', h('div.pack', ['goblin', 'wolf', 'ogre'].filter((k) => MONSTERS[k]).map((k) => pic(foeArt(k), 'stand'))), h('p.big', 'A new monster ', h('em', RUN.clock === 1 ? 'every turn' : `every ${RUN.clock} turns`), '.'),
+    h('p.big', 'Clear the table: ', h('em', `+${RUN.clearGold} gold.`)), h('p.big', 'Beat two in one turn: ', h('em', 'full magic.')), h('p.big', `Let ${RUN.cap} pile up, and later they get `, h('em', 'angry.'))],
+  () => ['Who to hit first', h('p.big', h('em', 'Finish one if you can.'), ' Then it cannot hit you.'), h('div.reads', [['wolf', 'Others hit harder.', 'Beat it first.'], ['gargoyle', 'Rock every other turn.', 'Hit someone else then.'], ['moonjelly', 'Heals the others.', 'Beat it, or nobody falls.']].map(([id, text, aim]) => h('div', h('img.foe', { src: foeArt(id), alt: '' }), h('p', h('b', MONSTERS[id].name.split(',')[0]), `${text} `, h('b.in', aim))))), h('p.big', h('em', 'Hold a monster'), ' to read its card.')],
+  () => ['Grow', h('p.big', 'Beat a monster, ', h('em', 'keep a card.')), h('p.big', 'Gold makes it ', h('em', 'bigger.')),
+    h('div.sizes', STEP_NAME.map((name, i) => h('div', dieEl(demo(SIZES[i + 1]), null, { px: px(48 + i * 9), slot: 'W' }), h('b', name), PRICE[i] ? amount('gold', PRICE[i]) : h('span.amt.free', 'Free'))))],
 ];
 function openHow(root, then) {
   savePrefs({ seen: true }); let at = 0; U = Math.max(1, Math.min(1.3, root.clientHeight / 680));
@@ -216,14 +216,13 @@ function feast(end, look) {
   const [a, b, c, d] = guests(end); const seat = (id, cls = '') => (id ? h(`i.${cls || 'foe'}`, pic(cls === 'folk' ? heroArt(id) : foeArt(id), 'stand')) : null);
   return h('div.ho-feast', { 'aria-hidden': 'true' }, svg('homes', HOMES), svg('string', LAMPS), h('div.row', seat(c), seat('bard', 'folk'), seat(a), h('i.you', pic(heroArt(look), 'stand')), seat(b), seat('dwarf-green', 'folk'), seat(d)), svg('spread', SPREAD), svg('treats', TREATS));
 }
-// The story you tell at the table, out of what really happened
+// The story you tell at the table, out of what really happened: who gave you the most trouble, and what they are doing now
 function tale(end) {
-  const S = end.stats || {}; const w = worst(end); const others = guests(end).filter((id) => id !== w?.[0]); const the = (id) => { const { name } = MONSTERS[id]; return name.includes(',') ? name.split(',')[0] : theFoe(name, true); };
-  return [[h('b', n0(end.made)), ' gold is home again. And look who came with it: they are all free.'],
-    w && [h('b', the(w[0])), ` gave you the most trouble: ${n0(w[1])} damage. Tonight it `, AT_THE_TABLE[w[0]]],
-    S.low && S.low.hp <= 25 ? `In round ${S.low.round} you were down to ${S.low.hp} health. You tell that part twice.` : others[0] ? [h('b', the(others[0])), ` ${AT_THE_TABLE[others[0]]}`] : null,
-    S.last && (S.last.row ? `And the last blow? ${S.last.row} in a row, for ${n0(S.last.n)}.` : `And the last blow? ${n0(S.last.n)}, with every die you built.`)].filter(Boolean);
+  const w = worst(end); const id = w?.[0] || guests(end)[0]; if (!id) return null; const { name } = MONSTERS[id]; const who = name.includes(',') ? name.split(',')[0] : theFoe(name, true);
+  return h('p.ho-tale', w ? [h('span', h('b', who), ' hurt you the most.'), h('span', `Tonight it ${AT_THE_TABLE[id]}`)] : h('span', h('b', who), ` ${AT_THE_TABLE[id]}`));
 }
+// How far you got: one mark a round, act by act, and the Queen at the end of the road
+const road = (round) => h('div.ho-road', { role: 'img', 'aria-label': `Round ${round} of ${RUN.finish}` }, Array.from({ length: RUN.finish - 1 }, (_, i) => h('i', { class: `${i < round ? 'on' : ''}${i + 1 === round ? ' here' : ''}${i && levelOf(i + 1) !== levelOf(i) ? ' act' : ''}` })), h('span', { class: round >= RUN.finish ? 'on' : '' }, pic(foeArt(RUN.boss), '')));
 
 // ------------------------------------------------------------------ the ending
 export function mountOver(root, ctx, { slot, end, place, tip }) {
@@ -234,8 +233,10 @@ export function mountOver(root, ctx, { slot, end, place, tip }) {
     h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt(end.won ? 'camp' : 'the-glass-fields'), 'sky')),
     h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'is home' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
     end.won ? feast(end, look) : h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
-    end.won ? h('div.ho-tale', tale(end).map((t) => h('p', t))) : h('p.ho-fell', end.killer ? [h('b', theFoe(end.killer, true)), ' brought you down'] : 'You gave it everything'), tip && h('p.ho-tip', h('b', 'Next time: '), tip), end.won && h('p.ho-tip', h('b', 'Gold is your score. '), top || !best?.won ? `Can you win with more than ${n0(end.made)}?` : `The one to beat is ${n0(best.made)}.`), // a player: "What's the goal with more gold at the end?"
-    h('div.ho-last', board(end.dice, 46), h('div.facts', fact(n0(end.made), 'Gold made', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
+    end.won ? [h('div.ho-score', h('b', icon('gold'), n0(end.made)), h('span', top || !best?.won ? 'Your score. Can you win with more?' : `Your score. The one to beat is ${n0(best.made)}.`)), tale(end)] // a player: "What's the goal with more gold at the end?"
+      : [road(end.round), h('p.ho-fell', end.killer ? ['Felled by ', h('b', { style: { '--n': theFoe(end.killer).length } }, theFoe(end.killer))] : 'You gave it everything')], tip && h('p.ho-tip', h('b', 'Next time: '), tip),
+    end.won ? h('div.facts.four', fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.low?.hp ?? end.stats?.upgrades), end.stats?.low ? 'Low health' : 'Upgrades'))
+      : h('div.ho-last', board(end.dice, innerHeight < 660 ? 39 : 46), h('div.facts', fact(n0(end.made), 'Score, in gold', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
     h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
   root.append(el); if (!isMuted()) music.start(end.won ? 'victory' : 'camp'); const cheer = top && setTimeout(() => play('level'), 900);
   const runs = loadPrefs().runs || 1; const ask = sending && (runs === 1 || runs % 3 === 0) ? setTimeout(() => askHow(el), 2600) : 0; // comes up by itself after the first run and every third; the button is always there

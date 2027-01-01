@@ -370,17 +370,17 @@ export function takeCard(s, i, step = 0, side = null) {
 export function foeNow(f, s) {
   const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`; const helper = MONSTERS[MONSTERS[f.id].helper]?.name;
   const say = {
-    slam: () => (f.slamIn === 1 ? 'It slams this turn.' : `Next slam in ${turns(f.slamIn - 1)}.`),
-    call: () => (f.callIn === 1 ? `It spawns a ${helper} at the end of this turn.` : `It spawns a ${helper} in ${turns(f.callIn - 1)}.`),
+    slam: () => (f.slamIn === 1 ? 'Slams this turn.' : `Next slam in ${turns(f.slamIn - 1)}.`),
+    call: () => (f.callIn === 1 ? `A ${helper} this turn.` : `A ${helper} in ${turns(f.callIn - 1)}.`),
     bounty: () => (f.bountyLeft ? `${turns(f.bountyLeft)} left.` : 'Too late now.'),
-    fade: () => (f.faded ? 'Faded this turn.' : 'It fades next turn.'),
-    stone: () => (f.faded ? 'It is solid rock this turn.' : 'It turns to rock next turn.'),
-    fuse: () => (f.fuseIn === 1 ? 'It bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'It bursts next turn.' : `It bursts in ${turns(f.fuseIn - 1)}.`) : ''),
-    flee: () => (f.fleeIn === 1 ? 'It flies off after this turn.' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
-    web: () => (f.webs?.length ? `${f.webs.length} of your dice ${f.webs.length === 1 ? 'is' : 'are'} stuck.` : ''),
+    fade: () => (f.faded ? 'Faded this turn.' : 'Fades next turn.'),
+    stone: () => (f.faded ? 'Rock this turn.' : 'Rock next turn.'),
+    fuse: () => (f.fuseIn === 1 ? 'Bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'Bursts next turn.' : `Bursts in ${turns(f.fuseIn - 1)}.`) : ''),
+    flee: () => (f.fleeIn === 1 ? 'Last chance!' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
+    web: () => (f.webs?.length ? `${f.webs.length} stuck now.` : ''),
     brood: () => (s?.egg ? `Next egg: ${MONSTERS[s.egg.id].name}, in ${turns(s.egg.in)}.` : ''),
-    breath: () => (f.breathIn === 1 ? 'The fire comes this turn!' : f.breathIn ? 'The fire comes next turn.' : ''),
-    thief: () => (f.carried ? `It is holding ${f.carried} of your gold.` : ''),
+    breath: () => (f.breathIn === 1 ? 'Fire this turn!' : f.breathIn ? 'Fire next turn.' : ''),
+    thief: () => (f.carried ? `Holding ${f.carried} of your gold.` : ''),
   };
   return Object.fromEntries(Object.keys(f.traits).filter((t) => say[t]).map((t) => [t, say[t]()]));
 }
@@ -390,21 +390,21 @@ export function foeNow(f, s) {
 const DECK_OF = { weapon: 'dice', grow: 'dice', metal: 'dice', talent: 'dice', learn: 'power', level: 'power', boon: 'hero' };
 export function tipFor(s) {
   if (s.phase !== 'over' || s.won) return '';
-  if (isThin(s) && s.round >= 10) return `Take a Max Health card. You still had the ${HERO.hp} health you began with.`;
+  if (isThin(s) && s.round >= 10) return `Take a Max Health card. You still had only ${HERO.hp}.`;
   const kinds = (s.taken || []).map((t) => String(t.key).split(':')[0]).filter((k) => k !== 'keep'); const n = { dice: 0, power: 0, hero: 0 }; for (const k of kinds) if (DECK_OF[k]) n[DECK_OF[k]] += 1;
   if (kinds.length >= 5 && n.dice + n.power + n.hero === kinds.length) {
-    if (n.dice === kinds.length) return 'Mix in hero and power cards. Every card you took was a dice card.';
-    if (!n.hero) return 'Take some hero cards. They make you stronger every turn, and you had none.';
-    if (!n.power) return 'Take some power cards. They give your magic more to do, and you had none.';
-    if (n.dice * 4 < kinds.length) return 'Take more dice cards. Your dice do most of the work.';
+    if (n.dice === kinds.length) return 'Mix in Hero and Power cards. You took only Dice cards.';
+    if (!n.hero) return 'Take some Hero cards. You had none.';
+    if (!n.power) return 'Take some Power cards. You had none.';
+    if (n.dice * 4 < kinds.length) return 'Take more Dice cards. They do most of the work.';
   }
-  const weak = s.foes.length > 2 && s.foes.filter((f) => f.hp > 0 && !f.last && !f.helper && f.hp <= f.maxHp / 3).sort((a, b) => a.hp - b.hp)[0]; if (weak) return `Finish the ones that are nearly down. ${weak.name.split(',')[0]} had only ${weak.hp} health left.`;
-  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left, and spending never lowers your score.`;
-  if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. You had some left, and Heal turns every ${BASICS.mend.cost} into ${BASICS.mend.heal} health.`;
-  if (s.freeLeft > 1) return `Use your free rerolls. You had ${s.freeLeft} left on your last turn.`;
-  if (s.foes.length >= RUN.cap && breathes(s)) return 'Beat one when the table is full, and you get a breather.';
-  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save your Shields and health for the turn the fire comes.' : 'Clear her little ones with splash, or push on to her last stand, where every die strikes.';
-  const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can. A beaten monster never hits back.';
+  const weak = s.foes.length > 2 && s.foes.filter((f) => f.hp > 0 && !f.last && !f.helper && f.hp <= f.maxHp / 3).sort((a, b) => a.hp - b.hp)[0]; if (weak) return `Finish the weak ones. ${weak.name.split(',')[0]} had only ${weak.hp} health left.`;
+  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left.`;
+  if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. Every ${BASICS.mend.cost} heals ${BASICS.mend.heal}.`;
+  if (s.freeLeft > 1) return `Use your rerolls. You had ${s.freeLeft} left.`;
+  if (s.foes.length >= RUN.cap && breathes(s)) return 'Table full? Beat one, and the next comes later.';
+  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save Shields for the fire.' : 'Clear her little ones with Splash.';
+  const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can.';
 }
 export const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 export { SLOT_NAME, ROLE };

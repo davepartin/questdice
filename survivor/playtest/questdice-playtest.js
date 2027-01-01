@@ -237,27 +237,27 @@ const RUN = {
 // Traits: one sentence each, and each one a reason to hit (or leave) that monster.
 // text: what it does. aim: why that matters when you choose who to hit.
 const TRAITS = {
-  thief: { name: 'Thief', aim: 'Block it or beat it soon, and your gold stays yours.', text: (n) => `When it hurts you, it steals ${n} gold. Beat it to get it back.` },
-  howl: { name: 'Howl', aim: 'Beat it first, and the rest hit softer.', text: (n) => `Every other monster hits ${n} harder.` },
-  pierce: { name: 'Piercing', aim: 'The only way to stop it is to beat it.', text: () => 'Your shields do not stop it.' },
-  armour: { name: 'Armor', aim: 'Hit it when you roll pierce. If not, hit someone else.', text: (n) => `Stops ${n} of your attack. Pierce gets through.` },
-  rage: { name: 'Rage', aim: 'It only gets worse, so beat it early.', text: (n) => `Hits ${n} harder every turn it lives.` },
-  drain: { name: 'Drain', aim: 'Block it or beat it soon, and keep your magic.', text: (n) => `When it hurts you, you lose ${n} magic.` },
-  web: { name: 'Web', aim: 'It cannot wait. Beat it, and your dice come free.', text: () => 'Webs one more of your dice every turn, up to 3. You cannot reroll them until it falls.' },
-  regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} at the end of every turn.` },
-  fade: { name: 'Fade', aim: 'On the turns it fades, hit someone else.', text: () => 'Every other turn, only pierce can hurt it.' },
-  slam: { name: 'Slam', aim: 'Beat it before the big one, or save shields for it.', text: () => 'Every third turn it hits double.' },
-  call: { name: 'Spawn', aim: 'Beat it before more of them come.', text: () => 'Every third turn it spawns a minion. Minions give no gold and no upgrade.' },
-  stone: { name: 'Stone', aim: 'On its rock turns, hit someone else. Save your big blow.', text: () => 'Every other turn it is solid rock. It does not hit, and nothing can hurt it.' },
-  fuse: { name: 'Fuse', aim: 'Beat it in time, or raise your Shields.', text: (n) => `On its third turn it bursts for ${n} more damage. Then it is gone, and so is what it pays.` },
-  tend: { name: 'Mender', aim: 'It looks harmless. Beat it first, or nobody else falls.', text: (n) => `Heals every other monster ${n} at the end of each turn.` },
-  lump: { name: 'Big Lump', aim: 'Let splash wear it down, and finish it last.', text: () => 'A huge heap of health, and no tricks. It just takes up room.' },
-  flee: { name: 'Flies Off', aim: 'More gold, or stay on the Queen? You choose.', text: (n) => `Beat it within 2 turns for ${n} gold. After that it is gone.` },
-  brood: { name: 'The Nest', aim: 'Clear the little ones, or race her? Trust your hero.', text: () => 'Every third turn one of her eggs hatches: a little one like the monsters you have met.' },
-  breath: { name: 'Last Stand', aim: 'Every die counts now. Bring her down before the fire.', text: (n) => `In her last third she breathes fire every second turn: ${n} more damage. But every die on your grid strikes too.` },
-  bounty: { name: 'Bounty', aim: 'Go now, or let the gold go.', text: (n) => `Beat it within 2 turns for ${n} extra gold.` },
-  thorns: { name: 'Thorns', aim: 'A few big blows hurt you less than many small ones.', text: (n) => `Hurts you ${n} whenever you attack it.` },
-  taunt: { name: 'Guard', aim: 'Put everything into it, and the others open up.', text: () => 'You must attack it first. Splash still gets past.' },
+  thief: { name: 'Thief', aim: 'Beat it to get it back.', text: (n) => `Steals ${n} gold when it hurts you.` },
+  howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
+  pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
+  armour: { name: 'Armor', aim: 'Hit it with Pierce.', text: (n) => `Blocks ${n} of your Attack.` },
+  rage: { name: 'Rage', aim: 'Beat it early.', text: (n) => `Hits ${n} harder every turn.` },
+  drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => `Takes ${n} magic when it hurts you.` },
+  web: { name: 'Web', aim: 'Beat it to free them.', text: () => 'Sticks one more die every turn, up to 3.' },
+  regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} every turn.` },
+  fade: { name: 'Fade', aim: 'Hit someone else then.', text: () => 'Every other turn, only Pierce hurts it.' },
+  slam: { name: 'Slam', aim: 'Save Shields for it.', text: () => 'Hits double every third turn.' },
+  call: { name: 'Spawn', aim: 'Beat it soon.', text: () => 'Spawns a minion every third turn. Minions pay nothing.' },
+  stone: { name: 'Stone', aim: 'Hit someone else then.', text: () => 'Solid rock every other turn. It cannot hit or be hurt.' },
+  fuse: { name: 'Fuse', aim: 'Beat it in time, or raise Shields.', text: (n) => `Bursts on its third turn: ${n} more damage, and it pays nothing.` },
+  tend: { name: 'Mender', aim: 'Beat it, or nobody falls.', text: (n) => `Heals all the others ${n} every turn.` },
+  lump: { name: 'Big Lump', aim: 'Hit the dangerous ones first.', text: () => 'Lots of health. No tricks.' },
+  flee: { name: 'Flies Off', aim: 'Chase it, or stay on the Queen?', text: (n) => `${n} gold if you beat it in 2 turns.` },
+  brood: { name: 'The Nest', aim: 'Clear the little ones, or race her?', text: () => 'An egg hatches every third turn.' },
+  breath: { name: 'Last Stand', aim: 'Every die you have strikes now.', text: (n) => `Fire every second turn: ${n} more damage.` },
+  bounty: { name: 'Bounty', aim: 'Go now, or let it go.', text: (n) => `${n} extra gold if you beat it in 2 turns.` },
+  thorns: { name: 'Thorns', aim: 'Hit it hard, not often.', text: (n) => `Hurts you ${n} every time you attack it.` },
+  taunt: { name: 'Guard', aim: 'Splash still reaches the others.', text: () => 'You must attack it first.' },
 };
 
 // Monsters: hp, the die they roll (a normal die, thrown where you can see it) plus `hit`, gold, and their traits.
@@ -695,17 +695,17 @@ function takeCard(s, i, step = 0, side = null) {
 function foeNow(f, s) {
   const turns = (n) => `${n} ${n === 1 ? 'turn' : 'turns'}`; const helper = MONSTERS[MONSTERS[f.id].helper]?.name;
   const say = {
-    slam: () => (f.slamIn === 1 ? 'It slams this turn.' : `Next slam in ${turns(f.slamIn - 1)}.`),
-    call: () => (f.callIn === 1 ? `It spawns a ${helper} at the end of this turn.` : `It spawns a ${helper} in ${turns(f.callIn - 1)}.`),
+    slam: () => (f.slamIn === 1 ? 'Slams this turn.' : `Next slam in ${turns(f.slamIn - 1)}.`),
+    call: () => (f.callIn === 1 ? `A ${helper} this turn.` : `A ${helper} in ${turns(f.callIn - 1)}.`),
     bounty: () => (f.bountyLeft ? `${turns(f.bountyLeft)} left.` : 'Too late now.'),
-    fade: () => (f.faded ? 'Faded this turn.' : 'It fades next turn.'),
-    stone: () => (f.faded ? 'It is solid rock this turn.' : 'It turns to rock next turn.'),
-    fuse: () => (f.fuseIn === 1 ? 'It bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'It bursts next turn.' : `It bursts in ${turns(f.fuseIn - 1)}.`) : ''),
-    flee: () => (f.fleeIn === 1 ? 'It flies off after this turn.' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
-    web: () => (f.webs?.length ? `${f.webs.length} of your dice ${f.webs.length === 1 ? 'is' : 'are'} stuck.` : ''),
+    fade: () => (f.faded ? 'Faded this turn.' : 'Fades next turn.'),
+    stone: () => (f.faded ? 'Rock this turn.' : 'Rock next turn.'),
+    fuse: () => (f.fuseIn === 1 ? 'Bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'Bursts next turn.' : `Bursts in ${turns(f.fuseIn - 1)}.`) : ''),
+    flee: () => (f.fleeIn === 1 ? 'Last chance!' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
+    web: () => (f.webs?.length ? `${f.webs.length} stuck now.` : ''),
     brood: () => (s?.egg ? `Next egg: ${MONSTERS[s.egg.id].name}, in ${turns(s.egg.in)}.` : ''),
-    breath: () => (f.breathIn === 1 ? 'The fire comes this turn!' : f.breathIn ? 'The fire comes next turn.' : ''),
-    thief: () => (f.carried ? `It is holding ${f.carried} of your gold.` : ''),
+    breath: () => (f.breathIn === 1 ? 'Fire this turn!' : f.breathIn ? 'Fire next turn.' : ''),
+    thief: () => (f.carried ? `Holding ${f.carried} of your gold.` : ''),
   };
   return Object.fromEntries(Object.keys(f.traits).filter((t) => say[t]).map((t) => [t, say[t]()]));
 }
@@ -715,21 +715,21 @@ function foeNow(f, s) {
 const DECK_OF = { weapon: 'dice', grow: 'dice', metal: 'dice', talent: 'dice', learn: 'power', level: 'power', boon: 'hero' };
 function tipFor(s) {
   if (s.phase !== 'over' || s.won) return '';
-  if (isThin(s) && s.round >= 10) return `Take a Max Health card. You still had the ${HERO.hp} health you began with.`;
+  if (isThin(s) && s.round >= 10) return `Take a Max Health card. You still had only ${HERO.hp}.`;
   const kinds = (s.taken || []).map((t) => String(t.key).split(':')[0]).filter((k) => k !== 'keep'); const n = { dice: 0, power: 0, hero: 0 }; for (const k of kinds) if (DECK_OF[k]) n[DECK_OF[k]] += 1;
   if (kinds.length >= 5 && n.dice + n.power + n.hero === kinds.length) {
-    if (n.dice === kinds.length) return 'Mix in hero and power cards. Every card you took was a dice card.';
-    if (!n.hero) return 'Take some hero cards. They make you stronger every turn, and you had none.';
-    if (!n.power) return 'Take some power cards. They give your magic more to do, and you had none.';
-    if (n.dice * 4 < kinds.length) return 'Take more dice cards. Your dice do most of the work.';
+    if (n.dice === kinds.length) return 'Mix in Hero and Power cards. You took only Dice cards.';
+    if (!n.hero) return 'Take some Hero cards. You had none.';
+    if (!n.power) return 'Take some Power cards. You had none.';
+    if (n.dice * 4 < kinds.length) return 'Take more Dice cards. They do most of the work.';
   }
-  const weak = s.foes.length > 2 && s.foes.filter((f) => f.hp > 0 && !f.last && !f.helper && f.hp <= f.maxHp / 3).sort((a, b) => a.hp - b.hp)[0]; if (weak) return `Finish the ones that are nearly down. ${weak.name.split(',')[0]} had only ${weak.hp} health left.`;
-  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left, and spending never lowers your score.`;
-  if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. You had some left, and Heal turns every ${BASICS.mend.cost} into ${BASICS.mend.heal} health.`;
-  if (s.freeLeft > 1) return `Use your free rerolls. You had ${s.freeLeft} left on your last turn.`;
-  if (s.foes.length >= RUN.cap && breathes(s)) return 'Beat one when the table is full, and you get a breather.';
-  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save your Shields and health for the turn the fire comes.' : 'Clear her little ones with splash, or push on to her last stand, where every die strikes.';
-  const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can. A beaten monster never hits back.';
+  const weak = s.foes.length > 2 && s.foes.filter((f) => f.hp > 0 && !f.last && !f.helper && f.hp <= f.maxHp / 3).sort((a, b) => a.hp - b.hp)[0]; if (weak) return `Finish the weak ones. ${weak.name.split(',')[0]} had only ${weak.hp} health left.`;
+  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left.`;
+  if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. Every ${BASICS.mend.cost} heals ${BASICS.mend.heal}.`;
+  if (s.freeLeft > 1) return `Use your rerolls. You had ${s.freeLeft} left.`;
+  if (s.foes.length >= RUN.cap && breathes(s)) return 'Table full? Beat one, and the next comes later.';
+  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save Shields for the fire.' : 'Clear her little ones with Splash.';
+  const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can.';
 }
 const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
