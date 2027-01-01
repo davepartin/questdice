@@ -27,7 +27,7 @@ Dave: "maybe the game should max out at a level and then you beat the game and g
 
 **The story.** Dave: "all these things you have been fighting have come from this queen." She took the town's gold. She cannot make anything of her own: she puts one of her embers in a good creature and twists it. When she falls every ember goes out and **they are all set free**. Then you go home, and the end of a won run is a long table in the town square with the gold on it, townspeople, and the very monsters you fought that run sitting next to you (`feast` in `js/home.js`; what each one does there is `AT_THE_TABLE` in `js/data.js`). Under it, your story to brag with, out of what really happened: who gave you the most trouble, how close you came to falling, and the last blow.
 
-**The score is the gold you bring home** (`s.gold`; `s.score` is the same number). Dave: "You need to spend some gold to win but you keep some gold too. So you are spending your score to beat the game." So every Better and Best card asks whether you need it that badly. It took the place of "all the gold you ever make", which spending never lowered.
+**The score is the gold you bring home** (`s.gold`; `s.score` is the same number). Dave: "You need to spend some gold to win but you keep some gold too. So you are spending your score to beat the game." So every 2x and 3x upgrade asks whether you need it that badly. It took the place of "all the gold you ever make", which spending never lowered.
 
 **The Queen's battle is a fight for that gold.** When she lands the purse is sealed (`s.sealed`): the dice, her little ones and she herself pay nothing from then on, because gold cannot be spent there and a long battle would be the best way to score. Once the last cards won on the way are taken, she says it herself (`dare` in `js/battle.js`): "You took my children's gold. Now fight me for it!", with the number, and it waits for a tap. Beat her and you bring it home. Fall, to her or to anyone before her, and it is gone; such a run is remembered by its round. Little Goldbelly no longer hatches, because its 40 gold would be worth nothing. Showboat's gold counts now, so it pays half of what it did. A run from before this (no `home` in its record) is listed by itself, under "Older runs".
 
@@ -107,7 +107,7 @@ A die chosen for a reroll turns its whole square bright, with a badge. Nothing e
 
 ## Growing
 
-Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **Basic is free, Better is 30 gold, Best is 90.** Best is three times Better on purpose (Dave): it skips a step and saves you the turns, so it has to be a real choice. Kills decide how many upgrades you get; gold decides how big each one is. A new weapon or talent keeps the size and metal of the one it replaces and grows a size, so changing your style is always free.
+Beat a monster, choose a deck (**Dice, Power, Hero**), see three cards, keep one. Level 1 and 2 monsters pay one card, level 3 pays two, a boss pays one from each deck. **A 1x upgrade is free, 2x is 30 gold, 3x is 90** (Dave's words for it, plainer than the Basic, Better and Best they used to be). 3x costs three times 2x on purpose (Dave): it skips a step and saves you the turns, so it has to be a real choice. Kills decide how many upgrades you get; gold decides how big each one is. A new weapon or talent keeps the size and metal of the one it replaces and grows a size, so changing your style is always free.
 
 ## Monsters
 

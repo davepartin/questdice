@@ -721,3 +721,4 @@ So there is a real choice, and no plan is best at both. With a Gold Die: 277 gol
 - **Showboat** at its old pay (4 to 12 gold) brought 274 home from round 19 against 224 without it, at no cost in wins. At half pay it is 233 against 209.
 - **Real winners**, none of whom was trying to save, had 551, 212, 152, 138, 121, 68, 65, 51, 30 and 28 gold when she landed.
 - The Queen is beaten about as often as before without Goldbelly.
+- **Making 2x and 3x exact** on the four hero cards where they are not (Max Health 10/16/24, Rest 20/34/full, Deep Well 3/5/8, Fortune 8/13/18) would lift a good player from 45 to 49%, and from 37 to 42% when saving from round 19. Not done.

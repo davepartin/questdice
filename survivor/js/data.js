@@ -99,7 +99,7 @@ export const POWERS = {
   showboat: { name: 'Showboat', how: 'A flashy blow that earns you gold.', cost: [2, 2, 3, 3, 4], pay: [{ atk: 4, gold: 2 }, { atk: 6, gold: 3 }, { atk: 8, gold: 4 }, { atk: 10, gold: 5 }, { atk: 13, gold: 6 }], art: 'bard-goldhymn' },
 };
 
-// The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
+// The Hero deck. steps: what 1x, 2x and 3x give. A card with one step is one size, always free. max: how many times it can be taken.
 export const BOONS = {
   health: { name: 'Max Health', how: 'How much harm you can take before you fall.', steps: [10, 16, 24], text: (n) => `+${n} max health, and heal ${n}`, max: 5 },
   rest: { name: 'Rest', how: 'Health back, right now.', steps: [20, 34, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
@@ -107,14 +107,14 @@ export const BOONS = {
   spring: { name: 'Magic Spring', how: 'Magic pays for your powers. This comes whatever you roll.', steps: [1, 2, 3], text: (n) => `+${n} magic every turn`, max: 2 },
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
-  purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
+  purse: { name: 'Fortune', how: 'Gold buys the 2x and 3x upgrades.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
   heart: { name: 'Lion Heart', how: 'Your heart gives a bigger boost to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
 export const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
-export const STEP_NAME = ['Basic', 'Better', 'Best'];
-export const PRICE = [0, 30, 90]; // Best is three times Better (Dave): it skips a step, and saves you the turns it would have taken
+export const STEP_NAME = ['1x', '2x', '3x']; // how many times the card is upgraded at once (Dave: plainer than Basic, Better and Best)
+export const PRICE = [0, 30, 90]; // 3x costs three times 2x (Dave): it skips a step, and saves you the turns it would have taken
 export const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.

@@ -120,9 +120,9 @@ function gives(run, c, step, side) {
 // A power whose cost changes with its size says so too (always, when the cost is the only thing that changes)
 const costLine = (run, c, step, side) => { const P = POWERS[c.id]; const lv = lvOf(run, c, step, side); const at = stepsOf(run, c, side).map((k) => lvOf(run, c, k, side)); if (new Set(at.map((x) => P.cost[x])).size < 2) return null; const same = !c.swap && new Set(at.map((x) => JSON.stringify(P.pay[x]))).size < at.length; return h(same ? 'small.up-gain.up-stay' : 'small.up-gain', 'costs ', amount('magic', P.cost[lv])); };
 const gain = (run, c, step, side) => { if (c.swap && vague(run, c, side)) return null; if (lvOf(run, c, step, side) != null) return costLine(run, c, step, side); const d = c.kind === 'metal' ? diceOf(run, c, step, side).after : null; if (!d) return null; const f = E.facesOf(d); const n = f.filter((x) => x.sym).length; return h('small.up-gain', icon(WEAPONS[d.weapon].sym), n === f.length ? 'on all' : `on ${n}`); };
-// The look of the frame: Basic is bronze, Better silver, Best gold. A bonus icon wears its own metal, a power the metal of its level.
+// The look of the frame: 1x is bronze, 2x silver, 3x gold. A bonus icon wears its own metal, a power the metal of its level.
 const frameOf = (run, c, step, side) => { const lv = lvOf(run, c, step, side); return c.kind === 'metal' ? c.steps[step].metal : lv != null ? Math.min(2, lv) : step; };
-const stepName = (run, c, step, side) => (lvOf(run, c, step, side) != null && !vague(run, c, side) ? `Level ${lvOf(run, c, step, side) + 1}` : STEP_NAME[step]); // a power's sizes are its levels
+const stepName = (step) => `${STEP_NAME[step]} upgrade`; // the same three words on every card
 
 // ------------------------------------------------------------------ the screen
 export function openUpgrade(root, run, { save } = {}) {
@@ -219,10 +219,10 @@ export function openUpgrade(root, run, { save } = {}) {
     const asks = (c) => !!c.needsSide || (!!c.swap && E.sidesFor(run, c).length > 1); // a weapon or a talent always shows both sides, so you see where it goes
     function sizes(c) {
       const { step, side } = pick; const list = stepsOf(run, c, side);
-      if (list.length < 2) return h('p.up-onesize', c.kind === 'level' ? 'The last level. Free.' : 'One size, always free');
+      if (list.length < 2) return h('p.up-onesize', c.kind === 'level' ? 'The last level. Free.' : 'One upgrade, always free');
       return h('div.up-sizes', list.map((k) => {
         const price = E.priceOf(k); const can = run.gold >= price;
-        return h('button.up-size', { class: `f${vague(run, c, side) ? 'x' : frameOf(run, c, k, side)}${step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', stepName(run, c, k, side)), h('b', gives(run, c, k, side)), gain(run, c, k, side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
+        return h('button.up-size', { class: `f${vague(run, c, side) ? 'x' : frameOf(run, c, k, side)}${step === k ? ' on' : ''}${can ? '' : ' poor'}`, 'aria-pressed': String(step === k), onclick: (e) => { e.stopPropagation(); size(k); } }, h('span', stepName(k)), h('b', gives(run, c, k, side)), gain(run, c, k, side), h('span.up-price', price ? [String(price), icon('gold')] : 'Free'));
       }));
     }
     // Where it goes: left or right, just as on the board. An empty place is waiting; a full one trades its die, and the new one keeps its size and metal and grows.
@@ -235,9 +235,9 @@ export function openUpgrade(root, run, { save } = {}) {
     }
 
     function drawFoot() {
-      if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. The first size is free. Gold you keep is your score.')); return; }
+      if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. 1x is free. Gold you keep is your score.')); return; }
       const { i, step, side } = pick; const c = run.offer.cards[i]; const price = E.priceOf(step); const short = price - run.gold; const ok = E.canTake(run, i, step, side);
-      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, c.kind === 'keep' ? keepWhat(run) : short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : (c.needsSide || c.swap) && !side ? (c.swap ? 'Pick the power to trade' : 'Pick left or right') : [`Take ${lvOf(run, c, step, side) != null ? powerName(c.id, lvOf(run, c, step, side)) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
+      foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, c.kind === 'keep' ? keepWhat(run) : short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : (c.needsSide || c.swap) && !side ? (c.swap ? 'Pick the power to trade' : 'Pick left or right') : [`Take ${lvOf(run, c, step, side) != null ? powerName(c.id, lvOf(run, c, step, side)) : price ? stepName(step) : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
     }
 
     async function take() {

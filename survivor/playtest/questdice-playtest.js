@@ -17,8 +17,8 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
   heart up | heart down        3 magic: Rotate the Heart, the heart die goes one up or down, once a turn (opens in round 2)
   lock                         strike. You hit first, then every monster still standing hits you
   deck dice | power | hero     after you beat a monster: pick a deck, see three cards. Opening it is the choice: you cannot look in another
-  take 1 | take 1 basic NW     keep a card: its number, its size (basic is free, better 30 gold, best 90), then its side if it needs one,
-                               or the power it takes the place of: take 2 better cleave
+  take 1 | take 1 1x NW        keep a card: its number, its size (1x is free, 2x is 30 gold, 3x is 90), then its side if it needs one,
+                               or the power it takes the place of: take 2 2x cleave
                                a Sword on a Sword makes that Sword bigger
   show                         look again
   note <words>                 write down a thought (kept in run1.json.notes)
@@ -181,7 +181,7 @@ const POWERS = {
   showboat: { name: 'Showboat', how: 'A flashy blow that earns you gold.', cost: [2, 2, 3, 3, 4], pay: [{ atk: 4, gold: 2 }, { atk: 6, gold: 3 }, { atk: 8, gold: 4 }, { atk: 10, gold: 5 }, { atk: 13, gold: 6 }], art: 'bard-goldhymn' },
 };
 
-// The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
+// The Hero deck. steps: what 1x, 2x and 3x give. A card with one step is one size, always free. max: how many times it can be taken.
 const BOONS = {
   health: { name: 'Max Health', how: 'How much harm you can take before you fall.', steps: [10, 16, 24], text: (n) => `+${n} max health, and heal ${n}`, max: 5 },
   rest: { name: 'Rest', how: 'Health back, right now.', steps: [20, 34, 999], text: (n) => (n >= 999 ? 'Heal to full' : `Heal ${n}`), hurtOnly: true },
@@ -189,14 +189,14 @@ const BOONS = {
   spring: { name: 'Magic Spring', how: 'Magic pays for your powers. This comes whatever you roll.', steps: [1, 2, 3], text: (n) => `+${n} magic every turn`, max: 2 },
   edge: { name: 'Keen Edge', how: 'Added to your blow, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} attack every turn`, max: 3 },
   skin: { name: 'Thick Skin', how: 'Damage stopped every turn, whatever you roll.', steps: [2, 4, 6], text: (n) => `+${n} shields every turn`, max: 3 },
-  purse: { name: 'Fortune', how: 'Gold buys the Better and Best sizes.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
+  purse: { name: 'Fortune', how: 'Gold buys the 2x and 3x upgrades.', steps: [8, 13, 18], text: (n) => `+${n} gold for each monster`, max: 2 },
   heart: { name: 'Lion Heart', how: 'Your heart gives a bigger boost to every die that matches it.', steps: [1], text: () => '2 more on a heart 1 to 4, 4 more on a 5 or 6', max: 2 },
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
 const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
-const STEP_NAME = ['Basic', 'Better', 'Best'];
-const PRICE = [0, 30, 90]; // Best is three times Better (Dave): it skips a step, and saves you the turns it would have taken
+const STEP_NAME = ['1x', '2x', '3x']; // how many times the card is upgraded at once (Dave: plainer than Basic, Better and Best)
+const PRICE = [0, 30, 90]; // 3x costs three times 2x (Dave): it skips a step, and saves you the turns it would have taken
 const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.
@@ -753,7 +753,7 @@ return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, actName, levelOf, hitP
 
 // ==================== playing by hand ====================
 function play() {
-const [file, ...words] = process.argv.slice(2); if (!file || !words.length) { console.log('node questdice-playtest.js <file> new 5 | show | roll | reroll NW,W | power cleave | heal | heart up | target 3 | lock | deck dice | take 1 better NE'); process.exit(1); }
+const [file, ...words] = process.argv.slice(2); if (!file || !words.length) { console.log('node questdice-playtest.js <file> new 5 | show | roll | reroll NW,W | power cleave | heal | heart up | target 3 | lock | deck dice | take 1 2x NE'); process.exit(1); }
 let s = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; const say = (...a) => console.log(...a);
 const extra = (id) => (D.POWERS[id].counter ? ', and any Shields left over strike your target' : ''); // the part of a power that is not a number
 const pay = (p) => Object.entries(p).map(([k, n]) => (k === 'all' ? `${n} to every monster` : k === 'reroll' ? `${n} more free reroll${n > 1 ? 's' : ''}` : `${n} ${D.SYMS[k].name}`)).join(' + ');
@@ -791,7 +791,7 @@ function cardText(c) {
   if (c.kind === 'keep') return `Keep my ${s.offer.deck === 'power' ? 'powers' : 'dice'}: change nothing, and take ${c.steps[0].gold} gold`;
   const step = (S, i) => (c.kind === 'grow' ? `d${S.size}` : c.kind === 'metal' ? D.METALS[S.metal] : c.needsSide ? E.sidesFor(s, c).map((k) => { const w = E.dieAfter(s, c, i, k); return `${k}: ${w ? `${w.weapon ? `${D.metalName(w.metal)} ` : ''}d${w.size}` : 'no'}`; }).join(', ') : c.swap ? s.powers.map((p) => { const a = E.powerAfter(s, c, i, p.id); return `for ${p.id}: ${a ? `${D.powerName(a.id, a.lv)}, ${D.POWERS[a.id].cost[a.lv]} magic, ${pay(D.POWERS[a.id].pay[a.lv])}${extra(a.id)}` : 'no'}`; }).join('; ') : c.kind === 'boon' ? D.BOONS[c.id].text(S.n) : `${D.POWERS[c.id].cost[S.lv]} magic: ${pay(D.POWERS[c.id].pay[S.lv])}${extra(c.id)}`);
   const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} Choose a side: ${E.sidesFor(s, c).join(' or ')}`, talent: () => `${D.TALENTS[c.id].name}. Choose a side: ${E.sidesFor(s, c).join(' or ')}`, learn: () => `Learn ${D.POWERS[c.id].name}${c.swap ? ` in place of one you have. Say which: ${E.sidesFor(s, c).join(' or ')}` : ''}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
-  return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S, i)}`).join(' | ')}`;
+  return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} upgrade, ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S, i)}`).join(' | ')}`;
 }
 const WORDS = { four: () => 'FOUR stand together: beat one next turn, or they unite', unite: (e) => `THEY UNITE: together they hit ${e.n} harder than alone, and ${D.RUN.cap * D.RUN.unite} more every turn, until one falls`, breather: (e) => `a breather: the table was full, so the next one is ${e.turns} turns away`, hit: (e) => `${who(e)} takes ${e.n}`, spill: (e) => `the straight carries on: ${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}${e.burst ? ' IT BURSTS' : ''}${e.fire ? ' FIRE' : ''}`, feed: (e) => `${who(e)} is fed: it hits ${e.n} harder from now on`, steal: (e) => `${who(e)} steals ${e.n} gold`, bare: (e) => `three of a kind knocks the armor off ${e.uids.map((uid) => who({ uid })).join(' and ')}, for good`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => (e.by ? `#${e.by} mends ${who(e)} ${e.n}` : `${who(e)} regrows ${e.n}`), gone: (e) => (e.why === 'burst' ? `${who(e)} is gone: it burst, and pays nothing` : `${who(e)} flies off with its gold`), nest: () => 'HER EGGS ARE HATCHING, one every third turn until she falls: little copies of the ones you met, each shown a turn ahead', part: () => 'YOUR LAST STAND: every die strikes now. She breathes in: one turn before the fire, then every second turn', pair: (e) => `A PAIR: ${e.uids.map((uid) => who({ uid })).join(' and ')}. ${E.pairSays(...e.ids)} Beat both for one extra upgrade`, both: () => 'you beat both of the pair: one extra upgrade', hatch: (e) => `an egg hatches: ${e.id === 'goldbelly' ? 'Little Goldbelly' : `little ${D.MONSTERS[e.id].name}`}`, call: (e) => `${who(e)} spawns a minion: ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold${e.two ? ', and TWO come' : ''}`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES${e.flat ? ', and crushes everyone else. You have full health and magic. "You have beaten my children. Now face their mother."' : ''}`, over: () => 'YOU FALL' };
 const names = {}; const who = (e) => names[e.uid] || `#${e.uid}`; const name = () => { for (const f of s.foes) names[f.uid] = `${f.name}#${f.uid}`; };
@@ -807,7 +807,7 @@ for (const [cmd, ...a] of steps) {
   else if (cmd === 'heart') ok = E.turnHeart(s, a[0] === 'down' ? -1 : 1);
   else if (cmd === 'target') ok = E.setTarget(s, Number(String(a[0]).replace('#', '')));
   else if (cmd === 'deck') ok = !!E.chooseDeck(s, a[0]);
-  else if (cmd === 'take') { const size = D.STEP_NAME.findIndex((n) => n.toLowerCase() === a[1]?.toLowerCase()); const side = size < 0 ? a[1] : a[2]; ok = E.takeCard(s, Number(a[0]) - 1, Math.max(0, size), D.POWERS[side?.toLowerCase()] ? side.toLowerCase() : side?.toUpperCase() || null); }
+  else if (cmd === 'take') { const size = [D.STEP_NAME, ['basic', 'better', 'best']].map((l) => l.indexOf(a[1]?.toLowerCase())).find((n) => n >= 0) ?? -1; /* the old names still work */ const side = size < 0 ? a[1] : a[2]; ok = E.takeCard(s, Number(a[0]) - 1, Math.max(0, size), D.POWERS[side?.toLowerCase()] ? side.toLowerCase() : side?.toUpperCase() || null); }
   else if (cmd === 'lock') { name(); const ev = E.lockIn(s); ok = !!ev; if (ev) { name(); say(`LOCK: ${ev.map((e) => WORDS[e.t]?.(e)).filter(Boolean).join('; ')}`); } }
   else if (cmd === 'note') appendFileSync(`${file}.notes`, `t${s.turn} r${s.round} hp${s.hp}: ${a.join(' ')}\n`);
   else { say(`? ${cmd}`); break; }

@@ -24,7 +24,7 @@ test('writing a run down changes nothing in it, and it plays back to the same en
 });
 test('a power traded for another is written down, plays back, and reads in plain words', () => {
   const s = E.newRun({ seed: 5 }); T.begin(s); s.powers = [{ id: 'press', lv: 1 }, { id: 'counter', lv: 0 }, { id: 'cleave', lv: 2 }]; s.phase = 'deck'; s.picks = [{ from: 1 }]; const o = T.chooseDeck(s, 'power'); const i = o.cards.findIndex((c) => c.swap); const id = o.cards[i].id; assert.ok(T.takeCard(s, i, 0, 'cleave')); assert.match(s.log.moves.at(-1), new RegExp(`^C${i}\\.0\\.cleave:learn=${id}~`));
-  assert.equal(cardSaid({ took: `learn=${id}`, step: 0, side: 'cleave' }), `${POWERS[id].name}, in place of Cleave (Basic)`); assert.equal(cardSaid({ took: 'weapon=sword', step: 1, side: 'NW' }), 'Sword, left (Better)');
+  assert.equal(cardSaid({ took: `learn=${id}`, step: 0, side: 'cleave' }), `${POWERS[id].name}, in place of Cleave (1x)`); assert.equal(cardSaid({ took: 'weapon=sword', step: 1, side: 'NW' }), 'Sword, left (2x)');
 });
 test('looking ahead on a copy is never written down', () => {
   const s = E.newRun({ seed: 3 }); T.begin(s); T.roll(s); const n = s.log.moves.length; const c = structuredClone(s); T.lockIn(c); assert.equal(s.log.moves.length, n); assert.equal(c.log.moves.length, n);

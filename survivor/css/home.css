@@ -37,7 +37,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .hm-band img { flex: none; width: min(47cqw, 30cqh); filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .6)) brightness(.82); margin-bottom: 4.5cqh; }
 .hm-band img:nth-child(1) { margin-right: max(-22cqw, -14cqh); } .hm-band img:nth-child(3) { margin-left: max(-19cqw, -12cqh); scale: -1 1; }
 .hm-band img:nth-child(2) { z-index: 2; width: min(62cqw, 39cqh); margin-bottom: -.5cqh; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .65)) brightness(1.06); translate: 5cqw 0; }
-.live0 .hm-heroes { padding: 0 20px 12px; text-align: center; } .live0 .hm-heroes p { color: var(--dim); font-size: 17px; }
+.live0 .hm-heroes { padding: 0 20px 12px; text-align: center; } .live0 .hm-heroes p { color: var(--dim); font-size: 17px; text-wrap: balance; }
 .btn.hm-first { min-height: 64px; font-size: 29px; }
 
 /* the three places */
@@ -115,7 +115,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .reads { display: grid; gap: clamp(8px, 1.6cqh, 16px); text-align: left; } .reads > div { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 7px 12px; border-radius: 14px; background: rgba(255, 255, 255, .055); font-size: 16px; line-height: 1.22; } .reads b { display: block; font-size: 18px; color: var(--gold-hi); }
 .row5 { display: flex; justify-content: center; gap: 6px; } .ladder { display: flex; justify-content: space-between; gap: 6px; } .ladder div { flex: 1; padding: 7px 0; border-radius: 10px; background: rgba(255, 255, 255, .06); } .ladder span { display: block; font-size: 16px; color: var(--dim); } .ladder b { font-size: 21px; color: var(--atk); }
 .pack { display: flex; justify-content: center; align-items: flex-end; } .pack img { width: 36%; max-width: 160px; margin: 0 -2%; } .pack.queen img { width: 62%; max-width: min(230px, 26vh); } @media (max-height: 600px) { .pack.queen img { max-width: 17vh; } }
-.sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; } .sizes > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); } .sizes b { font: 800 19px/1 var(--title); } .sizes .amt { font: 400 23px/1 var(--num); } .sizes .free { color: var(--good); }
+.track .fine { text-wrap: balance; } .sizes small { margin-top: -6px; font-size: 15px; color: #cfc7b4; } .sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .sizes > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); } .sizes b { font: 800 19px/1 var(--title); } .sizes .amt { font: 400 23px/1 var(--num); } .sizes .free { color: var(--good); }
 
 /* ---------------------------------------------------------------- the board of dice, and small facts */
 .hm-board { display: grid; grid-template-columns: repeat(3, var(--px)); grid-auto-rows: var(--px); gap: 5px; padding: 7px; border-radius: 14px; background: rgba(0, 0, 0, .34); border: 1px solid var(--line); } .hm-board .none { border: 1.5px dashed rgba(255, 255, 255, .16); border-radius: 9px; }
