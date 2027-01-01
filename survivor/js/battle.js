@@ -530,7 +530,7 @@ export function mountBattle(root, ctx) {
     const tip = [ // a few words each: nobody reads more in the middle of a fight (Dave: "say less")
       { id: 'spill', when: !!plan.pv.spill, at: [cards.get(plan.pv.spill?.uid)?.el], name: 'Your straight carries over!', say: ['The extra ', amount('atk', plan.pv.spill?.n || 0), ' hits the next monster. ', h('em', 'Only a straight does that.')] },
       { id: `run${row?.length}`, when: !!row, at: row?.slots, name: `${row?.length} in a row!`, say: seen.includes('spill') ? [`A straight is bonus Attack.`] : ['A straight is bonus Attack. ', h('em', 'Extra damage hits the next monster.')], more: () => ladder(row.length) },
-      { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Beat the Ember Queen', say: [`She comes in round ${run.finish}. Your score is `, h('em', 'the gold you make.')] },
+      { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Beat the Ember Queen', say: [`She comes in round ${run.finish}. Your score is `, h('em', 'the gold you gather throughout the journey.')] },
       { id: 'hits', when: !!hitter, at: [hitter?.badge], name: 'How hard it hits', say: ['Add the star and the die. ', h('em', 'Shields stop it.')] },
       { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Your hands punch', say: [h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Want more? Tap up to ${ROLLS.most} dice to reroll.`] },
       { id: 'same', when: !!same, at: same?.slots, name: `Three ${same?.of}s!`, say: ['Across: ', amount('atk', `+${TRIPLE}`), '. Down: ', amount('block', `+${TRIPLE}`), '.'] },

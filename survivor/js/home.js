@@ -157,7 +157,7 @@ const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].ma
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['The Dice Grid', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', 'Beat the ', h('em', 'Ember Queen'), ` in round ${RUN.finish}.`), h('p.big', 'Your score is ', h('em', 'all the gold you make.'), ' Spending never lowers it.')],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', 'Beat the ', h('em', 'Ember Queen'), ` in round ${RUN.finish}.`), h('p.big', 'Your score is ', h('em', 'the gold you gather throughout the journey.'), ' Spending never lowers it.')],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'then they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each pays ', h('em', 'the number it shows.')), faceStrip(demo(SIZES[2]), { slot: 'N' }),
