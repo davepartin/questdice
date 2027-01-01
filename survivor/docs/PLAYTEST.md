@@ -584,3 +584,48 @@ The cause was the solid dice. Every new die, and every white die in each colour 
 The dice look the same, to the pixel. The second picture each die carries (how rough, how metal) is two flat colours, so it is now a sixteenth of the size.
 
 The restart also loaded newer rules into that run: the old page's addresses now held the new files. Pages from 20261231c on look for a newer game themselves and take all of it at once.
+
+## The frozen landing (2026-12-31)
+
+Two more restarts came after that fix, both on one iPhone, and both at the very turn the Queen landed. It was not memory. If a monster that spawns (the Goblin King, the Bone Warden, the Glass-Hive Queen) brought out a minion on the same turn she landed, the screen went looking for a minion she had already squished, stopped there, and never came back; the player had to load the page again. Played again from the two recorded runs it happened every time, and now it does not. The rules no longer tell of that minion, and a turn that cannot be shown can no longer stop the battle (tried by putting the old fault back on purpose).
+
+## Nine people, 45 runs, and a climb with no flat road (2026-12-31)
+
+All on the 600 health Queen. She was beaten in 8 of 13 battles, by six different people.
+
+| where they fell | rounds 6 to 9 | 10 to 13 | 14 to 19 | 20 to 22 | 23 and 24 | the Queen |
+|---|---|---|---|---|---|---|
+| of 36 falls | 7 | 12 | 3 | 2 | 7 | 5 |
+
+- **Health.** Four heroes met her with the 50 health they began with, and all four fell. Everyone who beat her had 60 or more. They had opened the Hero deck on 13% of their cards; the others, on 35%. (Two phones, so a strong hint and not a proof.)
+- **Leftovers.** In all nine late falls before her, something on the table was down to about a third of its health or less.
+- Pressing powers early went with long runs among the first 18 runs, and not at all among the next 26.
+- One winner made 1870 gold: a Gold d10 from round 14, the top size on most cards, and still more than the cards could use. Gold is the score, so that is a fair way to win better, and the end of a won run now says so.
+
+**What changed:** the Queen has 550 health and an egg every third turn all through; pairs in acts three and four; monsters of rounds 15 to 21 hit 1 harder; Showboat pays a third less gold; one Dice card for a weapon you hold; a Hero card for health while you have only 50; better advice after a fall.
+
+The chance of falling in each round, for the computer player that plays like most people (about 1,050 runs each):
+
+| | 1 to 6 | 7 to 9 | 10 to 13 | 14 to 18 | 19 to 21 | 22 to 24 | beaten by her | won |
+|---|---|---|---|---|---|---|---|---|
+| before | 0% | 2.3% | 4.6% | 3.6% | 7.1% | 11.5% | 18% | 29% |
+| everything but the harder hits | 0% | 1.8% | 5.1% | 4.5% | 6.7% | 10.3% | 36% | 23% |
+| **now** | 0% | 1.8% | 5.1% | 5.3% | 10% | 12.9% | 29% | 20% |
+| 2 harder and not 1 | 0% | 1.8% | 5.1% | 5.7% | 12.9% | 10.5% | 33% | 18% |
+
+One that reads the table goes from 51% to 44%. A newcomer sees no difference in the first two acts.
+
+**The heroes real people brought to her door**, each played on again and again: against the old Queen they win 53% (people: 8 of 13), against the new one 44%, in the same 8 turns, and meet 2.8 little ones and not 1.6. More health alone (700) made her harder and only longer.
+
+**Pairs: who to hit first.** The same meeting played on for seven turns both ways; the health you have left:
+
+| act four | the first one first | the second one first |
+|---|---|---|
+| Big Mungo, then Gravelhide | 51% | 65% |
+| Big Mungo, then Vexmor | 64% | 71% |
+| Sir Reginald Brush, then Gravelhide | 51% | 59% |
+| The Grave-Silk Matriarch, then the Dirge Singer | 49% | 75% |
+
+(About 50 to 110 meetings each; ten for the last, because a boss is usually on the table already.) Left out because it hardly mattered: Ironclad Warden with a Stinger, Vault Sentinel with Gravelhide. Left out because the better choice went against the hint on the card: Lamp-Snuffer with Crypt Spider, Hill Ogre with Peepers.
+
+**Showboat**, given in round 4 to a player who forgets few powers: it won 85% before, and 66% now; Judgment 61% and no extra power 39%, measured the same way.

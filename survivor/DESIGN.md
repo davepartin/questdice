@@ -17,10 +17,10 @@ Dave: "maybe the game should max out at a level and then you beat the game and g
 
 **Round 25 is the last** (`RUN.finish`). It was 30; Dave and a friend, both good players, kept falling around 21: "We need to tune the game where we can get there." The Ember Queen, seen nowhere before then, drops out of the sky onto every monster still standing. Dave: "when the queen comes in she squishes the other monsters and then you are just fighting the boss." Squished monsters pay nothing, so there is a reason to finish them first, and clearing the table in round 23 brings one monster, not two, so none comes only to be landed on.
 
-**It is a new battle, and you meet her with full health and magic.** Dave: "you have to use what ever hero that you have made." So what counts is the hero, not how battered they arrived. It has three parts (`part` on her), about eight turns in all:
+**It is a new battle, and you meet her with full health and magic.** Dave: "you have to use what ever hero that you have made." So what counts is the hero, not how battered they arrived. About eight turns in all:
 
-1. **Only you and her**, down to two thirds of her health. Shields stop her claws. She hits 2 harder every turn, so nobody waits her out for gold.
-2. **Her eggs.** Every other turn one hatches a small copy of a monster this run has met (`eggOf`), shown a turn ahead in the "next" box. The second is always **Little Goldbelly**: 40 gold if you catch it in two turns, and then it flies off. More gold, or stay on her? Always hitting the smallest one is a trap here, because she never stops laying. Clear them with splash (two at once still fills your magic), or race her.
+1. **Her claws.** Shields stop them. She hits 2 harder every turn, so nobody waits her out for gold.
+2. **Her eggs, from the moment she lands until she falls** (`RUN.brood.every`). Every third turn one hatches a small copy of a monster this run has met (`eggOf`), shown a turn ahead in the "next" box. The second is always **Little Goldbelly**: 40 gold if you catch it in two turns, and then it flies off. More gold, or stay on her? Always hitting the smallest one is a trap here, because she never stops laying. Clear them with splash (two at once still fills your magic), or race her. They used to hatch only in the middle third, every other turn, and the first people to beat her met one or two in the whole battle: the best part of her story hardly showed.
 3. **Your last stand**, in her last third. She breathes fire every second turn (75 more damage; you get one turn to get ready), and **every die on your grid strikes for its number**, whatever it shows. All the dice you built, at once. It is not told anywhere before it happens.
 
 **When she falls you have won, at once**, and the line above the buttons says so before you lock in.
@@ -30,6 +30,12 @@ Dave: "maybe the game should max out at a level and then you beat the game and g
 **The score is all the gold you make** (`s.score`). Spending never lowers it, so buying a Better card is never a sad choice. Two things do not count: Showboat's gold, or the best way to a high score would be to press one button every turn, and your own gold won back from a thief. In the records, whoever beat the game stands above whoever did not, then the most gold; everyone else by round, then gold.
 
 Dave on two friends who have both beaten it: "a clean I won and you won, but I won better." A win always beats a loss, however much gold the loser made, and between two wins the gold decides.
+
+**Two that belong together** (`RUN.pairs`). Once in act three and once in act four, two monsters come one right after the other at the normal clock, and each makes the other a different problem: one just stands there and one gets angrier; one heals and one makes it hit harder. Dave: "contrast pairs." The title says what the contrast is when they meet, the first is the one you could leave, and the second is the one that changes your mind. Beat both, if they met, for one more upgrade. None in acts one and two: that is where people were falling already. Every pair here was played on both ways, the one first and then the other first, and it matters which (docs/PLAYTEST.md). Keep a pair out if the better choice goes against the hint on its own card: late in a run Peepers and the Crypt Spider did that.
+
+**The road climbs all the way.** Monsters that come in rounds 15 to 21 hit 1 harder (`RUN.firm`). Before that, acts three and four began with a flat stretch and then a wall at 22.
+
+**Hope in the deck you pick.** With both hands full, one of the three Dice cards is always for a weapon you hold. While you have only the health you began with, from act two on, one of the three Hero cards always raises it, and once an act the line under the decks says so. They are cards to choose, never a choice made for you.
 
 **Four acts of six rounds.** Rounds 1, 7, 13 and 19 open a harder monster deck, and each is called an act, in the place it already had: Wolfwood Edge, The Burnt Orchard, The Drowned Crypt, Oathbreak Keep. Round 25 is the finale. **An act is only a name.** Dave liked the way the monsters build ("I liked the monster intensity that you built so far, I just had an idea how to organize them"), so it changes no rule, and no reward comes with it: extra cards would soften the climb. A title shows as each act opens, the act is by the round number, and records say how far you got.
 
@@ -155,7 +161,9 @@ Dave wanted to "keep track of all the activity of the game" for his playtesters.
 
 A phone shuts a page that holds too much, in the middle of a battle: the screen goes black, the game starts again, and the run waits on the title screen. Every solid die is a picture of about 3 MB, and as many again on the graphics chip. So each stage in `dice3d.js` (the tray, and the one that makes pictures for cards) has its own `shelf`: a die nobody uses is let go, but for the last few, and when a stage closes nothing of it is left. Never keep dice in a list that outlives its stage.
 
-A restart shows in a recorded run as a `B` with no `Z` before it (`track.js`).
+A restart shows in a recorded run as a `B` with no `Z` before it (`track.js`). It is not always the phone: see where in the run it happened first. Two that looked like the same fault were the screen standing still at the very turn the Queen landed, and the player loading the page again.
+
+**The screen never stands still.** A turn is worked out and saved before any of it is shown, so if showing it ever goes wrong, `doLock` shows how things stand and the battle goes on. And the rules never tell of a monster that is already gone.
 
 ## Everyone on the newest game
 

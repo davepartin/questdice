@@ -3,7 +3,7 @@
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
 import { BASICS, SLOTS, SLOT_NAME, ROLE, SIDES, LANES, SYMS, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS, powerName } from './data.js';
-import * as E from './track.js';
+import * as E from './track.js'; import { loadPrefs } from './store.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
 const waiting = (run) => run.phase === 'deck' || run.phase === 'card';
@@ -150,7 +150,8 @@ export function openUpgrade(root, run, { save } = {}) {
     function decks() {
       pick = null; drawHud(); const p = run.picks[0]; const open = E.decksOpen(run); const gone = p.gone || [];
       title.replaceChildren(h('h2', { class: p.each ? 'long' : '' }, p.each ? 'One from each deck' : 'Pick a deck'), count() || '');
-      foot.replaceChildren(h('p.up-hint', 'You see three cards. Keep one.'));
+      const act = E.levelOf(run.round); const thin = E.isThin(run) && open.includes('hero') && !loadPrefs().tipsOff && run.nudge !== act; // once an act, and never in the way
+      foot.replaceChildren(thin ? h('p.up-hint.thin', icon('heal'), h('span', `Only ${run.maxHp} health. `, h('b', 'Hero cards can raise it.'))) : h('p.up-hint', 'You see three cards. Keep one.')); if (thin) { run.nudge = act; kept(); }
       stage.className = 'up-stage decks';
       stage.replaceChildren(...Object.keys(DECKS).map((id, i) => {
         const on = open.includes(id); const b = h('button.up-deck', { class: `${id}${on ? '' : ' spent'}`, disabled: !on, onclick: () => choose(id, b) }, back(id, true), on ? null : h('span.up-spent', gone.includes(id) ? 'Taken' : 'You have it all'));

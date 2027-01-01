@@ -95,7 +95,7 @@ export const POWERS = {
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 3, 3, 4], pay: [{ heal: 3, block: 3 }, { heal: 4, block: 4 }, { heal: 5, block: 5 }, { heal: 7, block: 7 }, { heal: 9, block: 9 }], art: 'bard-mending' },
   judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [5, 5, 6, 6, 7], pay: [{ all: 5 }, { all: 7 }, { all: 9 }, { all: 11 }, { all: 13 }], art: 'wizard-meteor' },
   rally: { name: 'Rally Cry', how: 'Adds to your blow, and gives you another chance to reroll.', cost: [3, 3, 3, 4, 4], pay: [{ atk: 3, reroll: 1 }, { atk: 4, reroll: 1 }, { atk: 5, reroll: 1 }, { atk: 7, reroll: 2 }, { atk: 9, reroll: 2 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'A flashy blow that earns gold for your next card, but not for your score.', cost: [2, 2, 3, 3, 4], pay: [{ atk: 4, gold: 6 }, { atk: 6, gold: 9 }, { atk: 8, gold: 12 }, { atk: 10, gold: 15 }, { atk: 13, gold: 18 }], art: 'bard-goldhymn' },
+  showboat: { name: 'Showboat', how: 'A flashy blow that earns gold for your next card, but not for your score.', cost: [2, 2, 3, 3, 4], pay: [{ atk: 4, gold: 4 }, { atk: 6, gold: 6 }, { atk: 8, gold: 8 }, { atk: 10, gold: 10 }, { atk: 13, gold: 12 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -129,6 +129,7 @@ export const RUN = {
   breather: 19,      // before this round, beat a monster at a full table and the next one is a whole `clock` away, or the empty place was filled before you had gained any ground
   mild: { 2: 3, 3: 2 }, // monsters of this level hit this much softer than their own number, though never softer than their bare die. What they do to you is meant to come from their tricks
   ease: { 13: 3, 14: 3, 15: 2, 16: 1 }, // and the ones that come in these rounds hit this much softer, so act three starts as a hill and not a step
+  firm: { from: 15, to: 21, hit: 1 }, // and the ones that come in these rounds hit this much harder: acts three and four climb all the way to the hard rounds at the end, with no flat road before them (Dave: "a little harder")
   clearGold: 8,      // clear the table: this much gold, and the next monster comes at once
   pair: 8,           // clear it from this round on, and two come
   levelAt: [1, 7, 13, 19], // four acts of six rounds, and then the Queen (Dave and a friend): the round each monster deck opens, and with it an act (ACTS)
@@ -138,8 +139,14 @@ export const RUN = {
   finish: 25,        // the last round. The Ember Queen comes, nobody comes after her, and when she falls you have won (Dave: beat the game, then see who made the most gold)
   boss: 'vharaxis',  // seen nowhere before then. She lands on every other monster still standing, and then it is only you and her (Dave: "she squishes the other monsters")
   webs: 3,           // the most dice one spider can hold
-  brood: { size: 0.42, hit: 2, fuse: 10, every: 2 }, // the Queen's little ones: their share of the health of the monster they copy, what they add to their die, what a little Wildfire's burst adds, and the turns between eggs
+  brood: { size: 0.42, hit: 2, fuse: 10, every: 3 }, // the Queen's little ones: their share of the health of the monster they copy, what they add to their die, what a little Wildfire's burst adds, and the turns between eggs, from the moment she lands until she falls
   fire: 2,           // in her last stand, the Queen's breath of fire comes every this many turns
+  // Two that belong together, once in act three and once in act four: the second comes right after the first, at the normal clock, and each makes the other a different problem
+  // (Dave: contrast pairs). of: who may come (the one you could leave, and then the one that changes your mind), and what to say when they meet. Beat both, if they met, for one more upgrade
+  pairs: [
+    { from: 14, to: 17, of: [{ ids: ['treant', 'direbear'], say: 'One heals. One gets angrier.' }, { ids: ['ironwarden', 'direbear'], say: 'One wears armor. One gets angrier.' }, { ids: ['treant', 'dirgesinger'], say: 'One heals. One makes it hit harder.' }] },
+    { from: 20, to: 22, of: [{ ids: ['mungo', 'direbear'], say: 'One just stands there. One gets angrier.' }, { ids: ['mungo', 'stormtyrant'], say: 'One just stands there. One goes past your Shields.' }, { ids: ['foxrogue', 'direbear'], say: 'One carries gold. One gets angrier.' }, { ids: ['silkwood', 'dirgesinger'], say: 'One webs your dice. One makes it hit harder.' }] },
+  ],
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
@@ -164,7 +171,7 @@ export const TRAITS = {
   tend: { name: 'Mender', aim: 'It looks harmless. Beat it first, or nobody else falls.', text: (n) => `Heals every other monster ${n} at the end of each turn.` },
   lump: { name: 'Big Lump', aim: 'Let splash wear it down, and finish it last.', text: () => 'A huge heap of health, and no tricks. It just takes up room.' },
   flee: { name: 'Flies Off', aim: 'More gold, or stay on the Queen? You choose.', text: (n) => `Beat it within 2 turns for ${n} gold. After that it is gone.` },
-  brood: { name: 'The Nest', aim: 'Clear the little ones, or race her? Trust your hero.', text: () => 'Below two thirds of her health, her eggs hatch little ones like the monsters you have met.' },
+  brood: { name: 'The Nest', aim: 'Clear the little ones, or race her? Trust your hero.', text: () => 'Every third turn one of her eggs hatches: a little one like the monsters you have met.' },
   breath: { name: 'Last Stand', aim: 'Every die counts now. Bring her down before the fire.', text: (n) => `In her last third she breathes fire every second turn: ${n} more damage. But every die on your grid strikes too.` },
   bounty: { name: 'Bounty', aim: 'Go now, or let the gold go.', text: (n) => `Beat it within 2 turns for ${n} extra gold.` },
   thorns: { name: 'Thorns', aim: 'A few big blows hurt you less than many small ones.', text: (n) => `Hurts you ${n} whenever you attack it.` },
@@ -214,7 +221,7 @@ export const MONSTERS = Object.fromEntries([
   m('fallenchampion', 'The Fallen Champion', 4, 205, 8, 0, 36, { armour: 8, slam: 1 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
-  { ...m('vharaxis', 'The Ember Queen', 4, 600, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 600 health, not 850: at 850 a low-damage hero had no chance at all (Dave: "too hard and too long")
+  { ...m('vharaxis', 'The Ember Queen', 4, 550, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 550 health (Dave), with little ones hatching all through the fight: more to choose between, and no longer. At 850 a low-damage hero had no chance at all ("too hard and too long")
   { ...m('goldbelly', 'Little Goldbelly', 1, 70, 4, 0, 0, { flee: 40 }), solo: true }, // hatches once in her battle: the temptation
   m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 262, 10, 2, 36, { howl: 5, rage: 2 }),
   m('lich', 'The Hollow Lich', 4, 268, 10, 6, 36, { drain: 6, fade: 1 }),
