@@ -98,7 +98,7 @@ export function mountHome(root, ctx) {
       live ? h('div.hm-gap') : h('div.hm-band', { 'aria-hidden': 'true' }, HERO_LOOKS.slice(0, SLOTS_MAX).map((k) => pic(heroArt(k), 'stand'))),
       best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', best.home == null ? 'Old best' : 'Best'), h('b', best.won ? `${n0(best.made)} gold` : `Round ${best.round}`), h('i', best.name)),
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
-        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'Win back the town’s gold! Spend some to beat the Ember Queen, and compete to bring the most home.')]),
+        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'Win back the town’s gold from the Ember Queen! Spend it wisely to upgrade your hero. You’re competing to bring the most home.')]),
       h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
       sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, 'This is a test version. ', h('u', 'Dave can see how your runs go.')),
     ].filter(Boolean));
@@ -157,7 +157,7 @@ const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].ma
 const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Buys upgrades. Keep some: it is your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['The Dice Grid', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', h('em', 'Win back the town’s gold!')), h('p.big', 'Spend some to beat the Ember Queen, and compete to ', h('em', 'bring the most home.')), h('p.fine', `She comes in round ${RUN.finish}. Fall, and you lose it all.`)],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', h('em', 'Win back the town’s gold'), ' from the Ember Queen!'), h('p.big', 'Spend it wisely to upgrade your hero. You’re competing to ', h('em', 'bring the most home.')), h('p.fine', `She comes in round ${RUN.finish}. Fall, and you lose it all.`)],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'then they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each pays ', h('em', 'the number it shows.')), faceStrip(demo(SIZES[2]), { slot: 'N' }),
