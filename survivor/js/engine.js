@@ -55,7 +55,7 @@ export const actName = (round) => (round >= RUN.finish ? 'Finale' : `Act ${level
 export const levelOf = (round) => { let l = 0; RUN.levelAt.forEach((at, i) => { if (round >= at) l = i; }); return l + 1; };
 export const hitPlus = (id, round) => Math.max(0, MONSTERS[id].hit - (RUN.mild[MONSTERS[id].lv] || 0) - (RUN.ease[round] || 0) + (round >= RUN.firm.from && round <= RUN.firm.to ? RUN.firm.hit : 0) + meanerBy(round)); // what a monster that comes in this round adds to its die
 export const breathes = (s) => s.round < RUN.breather; // is beating one at a full table still worth a breather?
-export const angerNext = (s) => s.round + 1 >= RUN.angryFrom; // does a full table get angry when the next one is due?
+export const unitedOn = (s, gone) => (s.united && !bossOf(s) && s.foes.filter((f) => f.hp > 0 && !gone?.has(f)).length >= RUN.cap ? RUN.unite * s.united : 0); // what each of four hits harder for standing together. Beat one and it is gone, this very turn
 export const meanerBy = (round) => Math.max(0, Math.floor((round - RUN.meaner.from) / RUN.meaner.every)) + Math.max(0, round - RUN.meaner.late);
 export const bossOf = (s) => s.foes.find((f) => f.last); // the one that ends it, once she is here
 // Is it time for a pair (RUN.pairs)? Once in each stretch of rounds, at a random one, and only two that are not here yet. -> the first of them, and s.mate is the other
@@ -87,7 +87,7 @@ function arrive(s, ev) {
   lastCall(s); const id = s.next; if (!id) return; const last = id === RUN.boss; s.round = Math.min(s.round + 1, Math.max(s.finish, s.round)); s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
   const flat = last ? s.foes.map((f) => f.uid) : []; if (last) { for (let i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'call') ev.splice(i, 1); s.foes = []; s.mate = null; s.hp = s.maxHp; s.magic = s.maxMagic; s.egg = null; s.brood = []; } // she lands on whoever is still there, a minion spawned this very turn too (nobody ever sees that one, so it is not told), and then it is only you and her. They pay nothing. A new battle, so you meet her fresh: what counts is the hero you made (Dave)
-  if (s.foes.length >= RUN.cap) { lastCall(s); if (s.round < RUN.angryFrom) { ev.push({ t: 'full' }); return; } for (const f of s.foes) f.bonus += RUN.angry; ev.push({ t: 'angry', n: RUN.angry }); return; } // the card waits; the table is full
+  if (s.foes.length >= RUN.cap) { lastCall(s); ev.push({ t: 'full' }); return; } // the card waits; the table is full
   const f = makeFoe(s, id); s.foes.push(f); if (!s.met.includes(id)) s.met.push(id); const m = s.mate; const met = m?.uid && m.id === id && s.foes.find((x) => x.uid === m.uid); if (m?.of === id && !m.uid) m.uid = f.uid; else if (m?.uid) s.mate = null;
   s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) }); if (met) { met.mate = f.uid; f.mate = met.uid; ev.push({ t: 'pair', uids: [met.uid, f.uid], ids: [met.id, id] }); }
 }
@@ -95,7 +95,7 @@ export const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
 export const snuffed = (s) => !!s.foes?.some((f) => f.hp > 0 && f.traits.snuff); // the Lamp-Snuffer is here: the heart is out, and boosts nothing
 export const isRock = (f) => !!(f.faded && f.traits.stone); // solid stone this turn: nothing hurts it, and it hurts nobody
-export const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
+export const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f) + unitedOn(s)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
 export const lastStand = (s) => !!s.foes?.some((f) => f.part === 3); // the Queen's last third: every die on the grid strikes
 // What her next egg holds: a little one like a monster this run has met, never the same one twice until all have come. The second is always the gold one
 const eggOf = (s) => { if (s.brood.length === 1) return 'goldbelly'; const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
@@ -268,6 +268,7 @@ export function lockIn(s) {
   const fell = s.foes.filter((f) => f.hp <= 0).length; if (fell) for (const f of s.foes) if (f.hp > 0 && f.traits.hungry) { const n = f.traits.hungry * fell; f.bonus += n; f.fed = (f.fed || 0) + fell; ev.push({ t: 'feed', uid: f.uid, n }); } // every one that falls in front of it makes it stronger
   const won = bossOf(s)?.hp <= 0; const room = s.foes.length >= RUN.cap; s.foes = s.foes.filter((f) => f.hp > 0); const rest = room && s.foes.length > 0 && s.foes.length < RUN.cap && s.clock != null && breathes(s);
   if (won) { const row = T.combos.find((c) => c.kind === 'straight'); s.stats.last = { n: T.atk + T.pierce + T.all, row: row?.length || 0 }; s.won = true; s.phase = 'over'; s.picks = []; ev.push({ t: 'won', id: RUN.boss }); return ev; }
+  s.united = s.foes.length >= RUN.cap && !bossOf(s) ? (s.united || 0) + 1 : 0; // another turn together, or broken up
   // the monsters' own upkeep
   for (const f of [...s.foes]) {
     f.age += 1; if (f.bountyLeft) f.bountyLeft -= 1;
@@ -290,6 +291,7 @@ export function lockIn(s) {
   // clear the table and the next comes at once, two of them from round 8 on; but never one that comes only for the Queen to land on
   if (!s.foes.length) { const mine = ev.some((e) => e.t === 'fall'); if (mine) { earn(s, RUN.clearGold); s.stats.clears += 1; } const two = s.round + 1 >= RUN.pair && s.round + 2 < s.finish; ev.push({ t: 'clear', gold: mine ? RUN.clearGold : 0, two }); arrive(s, ev); if (two) arrive(s, ev); } else if (s.clock != null && s.clock <= 0) arrive(s, ev);
   startTurn(s);
+  if (s.foes.length >= RUN.cap && !bossOf(s)) { const all = (u) => s.foes.reduce((a, f) => a + hitOf({ ...s, united: u }, f), 0); ev.push(s.united ? { t: 'unite', n: all(s.united) - all(0) } : { t: 'four' }); }
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
   return ev;
 }

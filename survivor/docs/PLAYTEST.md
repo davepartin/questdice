@@ -686,3 +686,20 @@ Now every other monster that falls makes him hit 2 harder, and he has 112 health
 | reads the table (about 670 runs each) | won 50% | won 47% |
 
 Tried: 1 harder every turn (the same as Rage, and much harder on everyone), 1 harder every other turn (still best left alone), and hungry with 130 or more health (typical players fell to 14%).
+
+## Four together unite (2027-01-01)
+
+Dave asked whether there is any price for blocking, healing and gathering gold with four monsters on the table. There was very little: from round 13 on, everyone got 1 harder every second turn. So we took 153 real full tables (nobody raging, half health or more) and let a test player sit there on purpose, never trying to beat anyone.
+
+| A full table | Turns they could sit (acts 1 and 2, act 3, act 4) | Gold from it |
+|---|---|---|
+| As it was | 15, 12, 5 | 116, 103, 54 |
+| Always 4 harder, and no more than that | 25, 16, 4 | 170, 135, 53 |
+| 4 harder, then 8, then 12, at once | 6, 7, 4 | 50, 63, 49 |
+| **The same after one turn of warning** | **7, 8, 4** | **58, 76, 49** |
+
+Steady is worse than what was there. Growing is what makes sitting cost something. The turn of warning keeps the game as hard as it was: a typical player wins 14 to 18%, a good one 42 to 44%, with or without it.
+
+Tried and left out: the new one smashes the weakest and takes its place. Without a warning good players fell from 46% to 34%, because a monster they had nearly beaten was taken away with its upgrade. With a fair warning it came once in three to ten runs.
+
+An act's name now waits for a tap. A tap in its first half second does not count, because that one was meant to hurry the fight along.

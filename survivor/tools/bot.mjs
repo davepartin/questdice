@@ -50,7 +50,7 @@ export function judge(s, T, magicWorth = 1) {
       if (nx && !nx.faded && !dead.has(nx)) { const d = Math.min(left.get(nx), Math.max(0, over - arm(nx)) * x2(nx)); v += d * 0.8; left.set(nx, left.get(nx) - d); if (d && !left.get(nx)) { dead.add(nx); v += worthOf(s, nx); } }
     }
     let sh = T.block; let taken = thorn; const howl = (f) => live.reduce((a, x) => a + (x !== f && !dead.has(x) ? x.traits.howl || 0 : 0), 0);
-    for (const f of live) { if (dead.has(f)) continue; if (E.isRock(f)) continue; const n = (f.roll + f.bonus + howl(f)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath || 0 : 0); const stop = f.traits.pierce ? 0 : Math.min(sh, n); sh -= stop; const net = n - stop; taken += net; if (net) v -= (f.traits.thief ? 2 : 0) + (f.traits.drain ? 2 : 0); }
+    for (const f of live) { if (dead.has(f)) continue; if (E.isRock(f)) continue; const n = (f.roll + f.bonus + howl(f) + E.unitedOn(s, dead)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath || 0 : 0); const stop = f.traits.pierce ? 0 : Math.min(sh, n); sh -= stop; const net = n - stop; taken += net; if (net) v -= (f.traits.thief ? 2 : 0) + (f.traits.drain ? 2 : 0); }
     if (T.counter && sh > 0) { const f = dead.has(tgt) ? live.find((x) => !dead.has(x)) : tgt; if (f && !f.faded) { const d = Math.min(left.get(f), Math.max(0, sh - arm(f)) * x2(f)); v += d * 0.8; if (d && d >= left.get(f)) v += worthOf(s, f); } }
     const heal = Math.min(T.heal, need); const hp = s.hp + heal - taken;
     v += (heal - taken) * danger - (hp <= 0 ? 500 : hp < 8 ? (8 - hp) * 3 : 0) + (dead.size > 1 ? s.maxMagic - s.magic : Math.min(T.magic, s.maxMagic - s.magic)) * magicWorth + T.gold * 0.3;

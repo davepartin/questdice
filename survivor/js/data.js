@@ -125,8 +125,7 @@ export const RUN = {
   opens: { mend: 1, heart: 2 }, // the round each of the two powers everyone gets turns up
   clock: 2,          // a new monster every this many turns, ready or not
   cap: 4,            // the most the table holds; when it is full, the next one waits outside
-  angry: 1,          // and from round angryFrom (act three) everyone hits this much harder each time that happens. It lasts
-  angryFrom: 13,
+  unite: 1,          // four at once unite: after a turn of warning each of them hits this much harder, and this much again every turn, until one falls. Then it is over at once. It keeps anyone from sitting at a full table to gather gold (Dave: "the monsters unite to attack for 4")
   breather: 19,      // before this round, beat a monster at a full table and the next one is a whole `clock` away, or the empty place was filled before you had gained any ground
   mild: { 2: 3, 3: 2 }, // monsters of this level hit this much softer than their own number, though never softer than their bare die. What they do to you is meant to come from their tricks
   ease: { 13: 3, 14: 3, 15: 2, 16: 1 }, // and the ones that come in these rounds hit this much softer, so act three starts as a hill and not a step

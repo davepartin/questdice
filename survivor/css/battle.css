@@ -164,6 +164,8 @@
 .bt-foes:not([data-n="1"]) .bt-foe.last.target .stand::before { background: radial-gradient(closest-side, #fff, rgba(255, 246, 205, .9) 48%, rgba(255, 226, 130, .6) 74%, transparent); } /* once there is someone else to hit: whiter than the others', because her room is already gold */
 .bt-foe.last .marks { position: absolute; right: 0; bottom: 62px; flex-direction: column; align-items: flex-end; height: auto; gap: 5px; margin: 0; } .bt-foe.last .marks > * { height: 22px; } .bt-foe.last .life { width: min(100%, 210px); } .bt.short .bt-foe.last .nm { display: none; } .bt.short .bt-foe.last .marks { bottom: 40px; }
 .bt-round span em { font-style: normal; color: var(--gold-hi); margin-right: 7px; } .bt-round span .ico { width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; fill: #cfc7b4; }
+/* an act's name: it waits for a tap */
+.bt-act { position: absolute; inset: 0; z-index: 27; width: 100%; padding: 0; border: 0; outline: 0; background: rgba(6, 5, 12, .55); color: inherit; font: inherit; animation: fade .3s; } .bt-act i { margin-top: 12px; font: 700 16px/1.2 var(--body); color: #cfc7b4; animation: bt-beat 1.8s ease-in-out infinite; }
 .bt-banner.act b { font-size: 40px; } .bt-banner.act span { color: #fff2cd; font-size: 20px; } .bt-banner.act small { display: block; margin-top: 3px; font: 600 16px/1.2 var(--body); color: #ffb08a; }
 .bt-flat { position: absolute; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 97%; pointer-events: none; }
 /* you beat the game */

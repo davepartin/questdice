@@ -128,11 +128,19 @@ test('the same seed and the same taps make the same run, through a save', () => 
   const play = (save) => { let s = E.newRun({ seed: 77 }); for (let i = 0; i < 60 && s.phase !== 'over'; i++) { if (save) s = JSON.parse(JSON.stringify(s)); if (s.phase === 'deck') { const o = E.chooseDeck(s, E.decksOpen(s)[0]); assert.ok(E.takeCard(s, 0, 0, E.sidesFor(s, o.cards[0])[0])); } else if (s.phase === 'roll') E.roll(s); else E.lockIn(s); } return [s.round, s.hp, s.score, s.gold, s.dice]; };
   assert.deepEqual(play(true), play(false));
 });
-test('clearing the table brings the next monster at once; a full table makes the next one wait, and from act three it gets angry', () => {
+test('clearing the table brings the next monster at once; a full table makes the next one wait', () => {
   const s = E.newRun({ seed: 3 }); for (const f of s.foes) { f.hp = 1; f.traits = {}; } E.roll(s); s.mods.all = 99; const r = s.round; const ev = E.lockIn(s);
   assert.ok(ev.some((e) => e.t === 'clear')); assert.equal(s.foes.length, 1); assert.equal(s.round, r + 1); assert.equal(s.phase, 'deck');
-  for (const [round, angry] of [[8, false], [11, false], [12, true], [20, true]]) { const q = E.newRun({ seed: 4 }); q.round = round; q.hp = q.maxHp = 9999; while (q.foes.length < 4) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); for (const f of q.foes) { f.hp = f.maxHp = 9999; f.traits = {}; } q.clock = 1; const b0 = q.foes[0].bonus; E.roll(q); const e2 = E.lockIn(q);
-  assert.equal(e2.some((e) => e.t === 'angry'), angry); assert.equal(e2.some((e) => e.t === 'full'), !angry); assert.equal(q.foes.length, 4); assert.equal(q.round, round + 1); assert.equal(q.foes[0].bonus, b0 + (angry ? D.RUN.angry : 0)); }
+  for (const round of [8, 12, 20]) { const q = four(round); q.clock = 1; E.roll(q); const e2 = E.lockIn(q); assert.ok(e2.some((e) => e.t === 'full')); assert.equal(q.foes.length, 4); assert.equal(q.round, round + 1); }
+});
+const four = (round, at = {}) => { const q = E.newRun({ seed: 4 }); q.round = round; q.clock = 2; q.hp = q.maxHp = 9999; while (q.foes.length < 4) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); for (const f of q.foes) { f.hp = f.maxHp = 9999; f.traits = {}; f.bonus = 2; } return Object.assign(q, at); };
+test('four together unite: a turn of warning, then 4 harder, then 8, then 12, and it is over the very turn one falls', () => {
+  const sum = (s) => s.foes.reduce((a, f) => a + E.hitOf(s, f), 0); const bare = (s) => s.foes.reduce((a, f) => a + f.roll + 2, 0);
+  for (const round of [4, 15, 21]) { const q = four(round); assert.equal(sum(q), 4 * (q.foes[0].bonus) + q.foes.reduce((a, f) => a + f.roll, 0), 'nothing on the turn the fourth one shows up');
+    for (const n of [4, 8, 12]) { E.roll(q); const ev = E.lockIn(q); assert.deepEqual(ev.filter((e) => e.t === 'unite'), [{ t: 'unite', n }]); assert.equal(sum(q) - bare(q), n); assert.ok(q.foes.every((f) => f.bonus === 2), 'it is not theirs to keep'); }
+    const weak = q.foes[0]; weak.hp = 1; E.setTarget(q, weak.uid); E.roll(q); q.mods.block = 0; const ev = E.lockIn(q); const hits = ev.filter((e) => e.t === 'foe'); assert.equal(hits.length, 3); assert.ok(hits.every((e) => e.n <= D.MONSTERS[D.RUN.first].die + 2 + 0), 'the three left hit alone again'); assert.equal(q.united, 0); assert.ok(!ev.some((e) => e.t === 'unite')); }
+  const three = four(9); three.foes.pop(); three.clock = 1; E.roll(three); const ev = E.lockIn(three); assert.deepEqual([three.foes.length, ev.filter((e) => e.t === 'four').length, ev.filter((e) => e.t === 'unite').length], [4, 1, 0], 'the fourth one comes: a warning first');
+  const queen = four(25, { united: 3 }); queen.foes[0].last = true; assert.equal(E.unitedOn(queen), 0, 'the Queen needs nobody'); const old = four(15); delete old.united; assert.equal(E.unitedOn(old), 0, 'a run saved before this rule');
 });
 test('new monsters hit harder act by act, and act three starts as a hill and not a step', () => {
   const hit = (round) => { const a = Object.entries(D.MONSTERS).filter(([, m]) => m.lv === E.levelOf(round) && !m.solo).map(([id, m]) => (m.die + 1) / 2 + E.hitPlus(id, round)); return a.reduce((x, y) => x + y, 0) / a.length; };
@@ -149,7 +157,7 @@ test('a fall leaves one thing to try next time, out of that very run, and a win 
 });
 test('beat one at a full table and the next is two whole turns away, until the last act', () => {
   const at = (round, up, clock, falls = 1) => { const q = E.newRun({ seed: 4 }); q.round = round; q.hp = q.maxHp = 9999; while (q.foes.length < up) q.foes.push({ ...structuredClone(q.foes[0]), uid: 100 + q.foes.length }); q.foes.forEach((f, i) => { f.hp = f.maxHp = i < falls ? 1 : 9999; f.traits = {}; }); q.clock = clock; q.next = 'ogre'; E.roll(q); q.mods.all = 5; return [q, E.lockIn(q)]; };
-  for (const round of [8, 14, 18]) for (const clock of [1, 2]) { const [q, ev] = at(round, 4, clock); assert.deepEqual(ev.filter((e) => e.t === 'breather'), [{ t: 'breather', turns: D.RUN.clock }]); assert.deepEqual([q.foes.length, q.clock, q.round], [3, D.RUN.clock, round]); assert.ok(!ev.some((e) => ['arrive', 'angry', 'full'].includes(e.t))); }
+  for (const round of [8, 14, 18]) for (const clock of [1, 2]) { const [q, ev] = at(round, 4, clock); assert.deepEqual(ev.filter((e) => e.t === 'breather'), [{ t: 'breather', turns: D.RUN.clock }]); assert.deepEqual([q.foes.length, q.clock, q.round], [3, D.RUN.clock, round]); assert.ok(!ev.some((e) => ['arrive', 'unite', 'full'].includes(e.t))); }
   for (const [round, up, falls, why] of [[19, 4, 1, 'the last act stays hard'], [12, 3, 1, 'the table was not full'], [12, 4, 0, 'nobody fell'], [12, 4, 4, 'the table is clear, so they come at once']]) { const [q, ev] = at(round, up, 1, falls); assert.ok(!ev.some((e) => e.t === 'breather'), why); assert.equal(q.round > round, true, why); }
 });
 test('gold buys a bigger step, never a second card; a boss pays one card from each deck', () => {
@@ -254,7 +262,7 @@ const at = (round, ...foes) => { const s = armed(6); s.round = round; s.hp = s.m
 test('the Ember Queen comes in the last round and lands on everyone else: only you and her, and nobody after', () => {
   assert.ok(D.MONSTERS[D.RUN.boss].solo, 'and she is seen nowhere before'); for (const n of [1, 2, 4]) {
     const s = at(D.RUN.finish - 1, ...Array.from({ length: n }, (_, i) => ({ hp: 900 + i }))); s.next = D.RUN.boss; s.clock = 1; const all = s.foes.map((f) => f.uid); E.roll(s); s.mods = {}; const { gold, score } = s; const T = E.tally(s); const ev = E.lockIn(s);
-    assert.equal(s.round, D.RUN.finish); assert.equal(E.bossOf(s).id, D.RUN.boss); assert.deepEqual([s.next, s.clock], [null, null]); assert.equal(s.foes.length, 1); assert.equal(s.target, s.foes[0].uid); assert.deepEqual([s.gold, s.score, s.picks.length], [gold + T.gold, score + T.gold, 0], 'they pay nothing'); assert.ok(!ev.some((e) => e.t === 'angry'));
+    assert.equal(s.round, D.RUN.finish); assert.equal(E.bossOf(s).id, D.RUN.boss); assert.deepEqual([s.next, s.clock], [null, null]); assert.equal(s.foes.length, 1); assert.equal(s.target, s.foes[0].uid); assert.deepEqual([s.gold, s.score, s.picks.length], [gold + T.gold, score + T.gold, 0], 'they pay nothing'); assert.ok(!ev.some((e) => e.t === 'unite'));
     assert.deepEqual(ev.find((e) => e.t === 'arrive').flat, all); for (let i = 0; i < 6; i++) { s.hp = 500; s.foes.forEach((f) => { f.hp = 9999; }); E.roll(s); s.mods = {}; E.lockIn(s); } assert.equal(s.round, D.RUN.finish); assert.equal(s.foes.filter((f) => !f.young).length, 1, 'nobody but her own little ones');
   }
   const s = at(D.RUN.finish - 1, { hp: 1 }); s.next = D.RUN.boss; E.roll(s); s.mods = { all: 50 }; const ev = E.lockIn(s); assert.equal(ev.filter((e) => e.t === 'arrive').length, 1); assert.equal(!!ev.find((e) => e.t === 'clear').two, false, 'clear the table before her and she comes at once');

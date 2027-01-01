@@ -318,8 +318,8 @@ export function mountBattle(root, ctx) {
   }
   function paintTop() {
     roundB.replaceChildren(`Round ${V.round}`, h('small', `/${run.finish}`)); scoreB.replaceChildren(h('em', E.actName(V.round)), mark('cup'), V.score.toLocaleString('en-US')); scoreB.setAttribute('aria-label', `${E.actName(V.round)}. Score ${V.score}`); if (goldB.textContent !== String(V.gold)) { if (goldB.textContent) pop(goldB, 1.3); goldB.textContent = V.gold; }
-    const end = !V.next; const egg = end ? V.egg : null; const full = isFull(V); const M = MONSTERS[egg?.id || V.next || RUN.boss]; const q = end && E.bossOf(V); nextBtn.classList.toggle('egg', !!egg); const waits = full && !E.angerNext(V); nextBtn.classList.toggle('full', full && !waits); nextBtn.classList.toggle('final', M.id === RUN.boss); nextBtn.classList.toggle('soon', egg ? egg.in <= 1 : !waits && V.clock != null && V.clock <= 1); const src = foeArt(M.id); if (nextImg.getAttribute('src') !== src) nextImg.setAttribute('src', src);
-    nextWhen.textContent = egg ? (egg.in <= 1 ? 'Next egg' : `Egg in ${egg.in}`) : end ? (q?.part === 3 ? 'Last stand' : 'Last one') : V.clock == null ? 'Next' : waits ? 'Waiting' : full ? (V.clock <= 1 ? 'Angry next turn' : `Angry in ${V.clock} turns`) : V.clock <= 1 ? 'Next turn' : `In ${V.clock} turns`; nextWho.textContent = egg ? shortName(M.name).replace(/^(The|Little) /, '') : end ? 'Beat her!' : full && !waits ? 'The table is full' : shortName(M.name).replace(/^The /, '');
+    const end = !V.next; const egg = end ? V.egg : null; const full = isFull(V); const M = MONSTERS[egg?.id || V.next || RUN.boss]; const q = end && E.bossOf(V); nextBtn.classList.toggle('egg', !!egg); nextBtn.classList.toggle('full', full); nextBtn.classList.toggle('final', M.id === RUN.boss); nextBtn.classList.toggle('soon', egg ? egg.in <= 1 : !full && V.clock != null && V.clock <= 1); const src = foeArt(M.id); if (nextImg.getAttribute('src') !== src) nextImg.setAttribute('src', src);
+    nextWhen.textContent = egg ? (egg.in <= 1 ? 'Next egg' : `Egg in ${egg.in}`) : end ? (q?.part === 3 ? 'Last stand' : 'Last one') : V.clock == null ? 'Next' : full ? (V.united ? `United: +${E.unitedOn(V) * V.foes.length}` : 'Unite next turn') : V.clock <= 1 ? 'Next turn' : `In ${V.clock} turns`; nextWho.textContent = egg ? shortName(M.name).replace(/^(The|Little) /, '') : end ? 'Beat her!' : full ? 'The table is full' : shortName(M.name).replace(/^The /, '');
     const where = placeFor(V.round); if (place !== where) { const first = !place; place = where; const img = h('i', { style: { backgroundImage: `url(${bgArt(where)})` } }); if (!first) img.classList.add('in'); bg.append(img); later(first ? 0 : 1300, () => { while (bg.children.length > 1) bg.firstChild.remove(); }); }
     screen.style.setProperty('--dread', Math.min(1, V.round / RUN.finish).toFixed(2));
   }
@@ -424,19 +424,24 @@ export function mountBattle(root, ctx) {
       else if (e.t === 'multi') { V.magic = V.maxMagic; paintHero(); banner(MANY[Math.min(4, e.count)], 'Your magic fills up', `row multi r${Math.min(9, 5 + e.count)}`, 1300); chime.chord(5 + e.count); play('level'); shake(screen, 4 + e.count * 2, 320); pop(mpBar.el, 1.08); if (e.n) float(box(mpBar.el), amount('magic', `+${e.n}`), 'gain'); await wait(680); }
       else if (e.t === 'won') await wait(160);
       else if (e.t === 'clear') { V.gold += e.gold; V.score = run.score; if (e.gold) { banner('Table clear!', `+${e.gold} gold${e.two ? '. Two are coming!' : ''}`, 'gold', e.two ? 1200 : undefined); play('coins'); } paintTop(); await wait(420); }
-      else if (e.t === 'full') { V.round = run.round; V.clock = run.clock; paintTop(); paintFoes(); pop(nextBtn, 1.12); toast(`No room. ${shortName(MONSTERS[run.next].name)} waits.`); await wait(260); }
+      else if (e.t === 'full') { V.round = run.round; V.clock = run.clock; paintTop(); paintFoes(); pop(nextBtn, 1.12); await wait(200); }
       else if (e.t === 'breather') { V.clock = run.clock; paintTop(); paintFoes(); pop(nextBtn, 1.12); toast(`A breather! Next in ${plural(e.turns, 'turn')}.`); await wait(260); }
-      else if (e.t === 'angry') { banner('The table is full', `Everyone hits ${e.n} harder!`, 'bad', 1300); play('roar'); for (const f of V.foes) { shake(cards.get(f.uid)?.stand, 9, 420); f.bonus = run.foes.find((x) => x.uid === f.uid)?.bonus ?? f.bonus; } for (const c of cards.values()) c.badge.classList.remove('spent'); V.round = run.round; paintTop(); paintFoes(); await wait(620); }
+      else if (e.t === 'four') toast('Four! Beat one, or they unite.');
+      else if (e.t === 'unite') { V.united = run.united; for (const c of cards.values()) { c.badge.classList.remove('spent'); pop(c.stand, 1.1); } banner('They unite!', [amount('atk', `+${e.n}`), ' until one falls'], 'bad', 1400); play('roar'); paintTop(); paintFoes(); await wait(560); }
       else if (e.t === 'arrive' && e.flat) { await landing(e); if (dead) return; }
       else if (e.t === 'arrive') {
-        const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); const act = E.levelOf(run.round) > E.levelOf(V.round); V.foes = [...V.foes, f]; V.round = run.round; V.next = run.next; V.clock = run.clock; V.score = run.score; syncFoes(V.foes, { stride: e.uid }); cards.get(e.uid).badge.classList.add('spent'); paintTop(); paintFoes(); mood();
-        if (act) { actTitle(); play('growl', f.id); shake(stage, 5, 320); await wait(f.lv === 4 ? 1500 : 1100); if (dead) return; }
+        const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); const act = E.levelOf(run.round) > E.levelOf(V.round); V.foes = [...V.foes, f]; V.united = 0; V.round = run.round; V.next = run.next; V.clock = run.clock; V.score = run.score; syncFoes(V.foes, { stride: e.uid }); cards.get(e.uid).badge.classList.add('spent'); paintTop(); paintFoes(); mood();
+        if (act) { play('growl', f.id); shake(stage, 5, 320); await actTitle(); if (dead) return; }
         if (f.lv === 4) { banner(shortName(f.name), 'A boss joins the fight', 'bad', 1500); play('roar'); shake(stage, 9, 420); await wait(520); } else if (!act) { play('growl', f.id); await wait(310); }
       }
     }
     await gains(); await wait(60);
   }
-  function actTitle() { const [where, what] = ACTS[E.levelOf(run.round) - 1]; banner(E.actName(run.round), [where, h('small', what)], 'act', run.round === 1 ? 3400 : 2000); }
+  // an act's name stays until you touch it (Dave). A tap in its first moment does not count: that one was meant to hurry the fight along
+  function actTitle() {
+    const [where, what] = ACTS[E.levelOf(run.round) - 1]; const from = performance.now(); bannerEl?.remove(); toastEl?.remove();
+    return new Promise((res) => { const el = h('button.bt-act', { type: 'button', onclick: () => { if (performance.now() - from < 500) return; play('click'); el.remove(); res(); } }, h('span.bt-banner.act', h('b', E.actName(run.round)), h('span', where, h('small', what)), h('i', 'Tap to begin'))); screen.append(el); const s = box(stage); el.firstChild.style.top = `${s.top + s.h * 0.42}px`; el.focus({ preventScroll: true }); });
+  }
   // The last round. She drops out of the sky onto whoever is still standing there: a shadow, a thud, and it is only you and her
   async function landing(e) {
     const rested = () => { if (V.hp === run.maxHp && V.magic === run.maxMagic) return; V.hp = run.maxHp; V.magic = run.maxMagic; paintHero(); play('heal'); pop(hpBar.el, 1.05); pop(mpBar.el, 1.08); float({ x: box(hero).x, y: box(hero).top }, 'Full health and magic!', 'gain', { dy: -34, ms: 1300 }); }; // you meet her fresh
@@ -471,7 +476,7 @@ export function mountBattle(root, ctx) {
   function foeSheet(uid) {
     const f = run.foes.find((x) => x.uid === uid); if (!f) return; const howl = E.howlOn(run, f); const n = E.hitOf(run, f); const allowed = !E.mustHit(run).length || E.mustHit(run).includes(f); const rock = E.isRock(f);
     const extra = E.foeNow(f, run); const grew = Math.min(f.bonus, (f.traits.rage || 0) * f.age); const mate = f.mate && run.foes.find((x) => x.uid === f.mate);
-    const why = [howl ? `Howl +${howl}` : '', grew ? `Rage +${grew}` : '', f.fed ? `Fed +${f.traits.hungry * f.fed}` : '', f.fuseIn === 1 ? `Burst +${f.traits.fuse}` : '', f.breathIn === 1 ? `Fire +${f.traits.breath}` : '', f.slamIn === 1 ? 'Slam ×2' : ''].filter(Boolean);
+    const why = [E.unitedOn(run) ? `United +${E.unitedOn(run)}` : '', howl ? `Howl +${howl}` : '', grew ? `Rage +${grew}` : '', f.fed ? `Fed +${f.traits.hungry * f.fed}` : '', f.fuseIn === 1 ? `Burst +${f.traits.fuse}` : '', f.breathIn === 1 ? `Fire +${f.traits.breath}` : '', f.slamIn === 1 ? 'Slam ×2' : ''].filter(Boolean);
     const adds = rock ? null : h('p.hits', { class: f.traits.pierce ? 'prc' : '' }, always(f, n) ? [redStar(always(f, n)), h('b', '+')] : null, redDie(f.die, f.roll), f.slamIn === 1 ? h('b', '×2') : null);
     open((close) => beast(close, { id: f.id, name: `${f.young && !f.traits.flee ? 'Little ' : ''}${f.name.replace(/^The /, f.young ? '' : 'The ')}`, pays: f.last ? h('span.chip', 'Beat her and you win!') : f.traits.flee ? reward(f.traits.flee, 0) : f.helper ? h('span.chip.none', 'No gold, no upgrade') : reward(f.gold + f.carried + run.purse + (f.bountyLeft ? f.traits.bounty || 0 : 0), RUN.picks[f.lv - 1]),
       health: tile('has', [icon('heal'), String(f.hp)], `of ${f.maxHp} health`), hits: tile('hit', rock ? '0' : String(n), rock ? 'Solid rock this turn' : 'Hits you this turn', adds), traits: traitRows(f.traits, extra, f.part),
@@ -487,7 +492,7 @@ export function mountBattle(root, ctx) {
     if (busy) return; if (!run.next && run.egg) { eggSheet(); return; } if (!run.next) { const q = E.bossOf(run); if (q) foeSheet(q.uid); return; } const M = MONSTERS[run.next]; const full = isFull(run); const last = M.id === RUN.boss; const when = plural(run.clock, 'turn'); const mate = mateOf(run);
     open((close) => beast(close, { ...comes(M, E.healthOf(M.id, run.round + 1), E.hitPlus(M.id, run.round + 1), M.traits), pays: h('span.chip.when', full ? 'Waiting for room' : run.clock == null ? 'Comes when this one falls' : `Comes in ${when}`), notes: [
       mate ? h('p.mates', `A pair with ${theName(mate)}. Beat both for an extra upgrade.`) : null, last ? h('p.mates', `${run.foes.length ? 'She squishes everyone left. ' : ''}Beat her and you win!`) : E.levelOf(run.round + 1) > E.levelOf(run.round) ? h('p.mates', `${E.actName(run.round + 1)}: tougher monsters.`) : null,
-      !full ? null : h('p.warn', E.angerNext(run) ? `Table full! In ${when} they all hit ${RUN.angry} harder. Beat one.` : `Table full. Beat one, and the next comes ${plural(RUN.clock, 'turn')} later.`)] }));
+      !full ? null : h('p.warn', `The table is full. They hit ${RUN.cap * RUN.unite} harder each turn until one falls.`)] }));
   }
   function dieSheet(k) {
     const d = run.dice[k]; if (!d) { toast(emptyWord(k)); return; } let text = '';
