@@ -17,6 +17,8 @@ service cloud.firestore {
 //    qdDaily/{day}/scores/{uid}  a daily challenge score (one per phone per day)
 //    svRuns/{run}                QuestDice Survivor: one playtest run, written by the phone that played it
 //    svKeys/{uid}                a phone that has given the playtest password (see /friends/)
+//    svBoard/{season}/scores/{uid}  QuestDice Survivor: the leaderboard, one line a player who joined
+//    svOff/{uid}                 a line Dave took off the leaderboard
 //
 //  Every phone signs in anonymously. Hero document ids are SHA-256 of
 //  (name + password), so a write or a read of the save requires knowing
@@ -222,6 +224,34 @@ service cloud.firestore {
       allow create: if signedIn() && run.matches('^[a-z0-9-]{3,40}$') && goodRun();
       allow update: if signedIn() && resource.data.uid == me() && goodRun();
       allow delete: if reader(); // a playtester may ask for theirs to be taken out
+    }
+    // ----------------------------------------------------------------- QuestDice Survivor's leaderboard
+    // One line a player in each season: 'pre' is the preseason, then 's1', 's2'. Everyone who plays may read it, and nobody is on it who did not join.
+    // rank puts it in order: 1000 and the gold for whoever beat the Queen, the round for anyone else.
+    // A phone writes only its own line, only from a run it really sent (svRuns), and the line can only get better. A new name on the same run is fine.
+    function line() { return request.resource.data; }
+    function goodLine() {
+      return line().keys().hasOnly(['name', 'look', 'run', 'round', 'won', 'gold', 'rank', 'at']) && line().keys().size() == 8
+        && text('name', 24) && line().name.size() > 0 && text('look', 24) && text('run', 40) && line().run.matches('^[a-z0-9-]{3,40}$')
+        && line().won is bool && count('at') && count('round') && line().round <= 99 && count('gold') && line().gold <= 9999
+        && (line().won || line().gold == 0) && line().rank == (line().won ? 1000 + line().gold : line().round);
+    }
+    function itsRun() {
+      let r = get(/databases/$(database)/documents/svRuns/$(line().run)).data;
+      return r.uid == me() && r.round == line().round && (r.end == 'won') == line().won && (!line().won || r.score == line().gold);
+    }
+    match /svBoard/{season}/scores/{uid} {
+      allow get, list: if signedIn();
+      allow create: if signedIn() && uid == me() && season.matches('^(pre|s[1-9][0-9]?)$') && goodLine() && itsRun()
+        && !exists(/databases/$(database)/documents/svOff/$(me()));
+      allow update: if signedIn() && uid == me() && goodLine() && line().rank >= resource.data.rank
+        && (line().diff(resource.data).affectedKeys().hasOnly(['name', 'look', 'at']) || itsRun())
+        && !exists(/databases/$(database)/documents/svOff/$(me()));
+      allow delete: if signedIn() && (uid == me() || reader()); // a player may leave, and Dave may take a line down
+    }
+    match /svOff/{uid} {
+      allow get: if signedIn() && (uid == me() || reader());
+      allow list, create, update, delete: if reader();
     }
     match /svKeys/{uid} {
       allow read, delete: if false;

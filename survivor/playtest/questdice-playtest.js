@@ -200,6 +200,8 @@ const PRICE = [0, 30, 90]; // 3x costs three times 2x (Dave): it skips a step, a
 const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.
+// The leaderboard's season. Scores on one board must come from the same game: a big change to the rules starts a new one ('s1', then 's2'), and a run counts in the season it began in.
+const SEASON = { id: 'pre', name: 'Preseason' };
 const RUN = {
   first: 'training-dummy',    // you learn to punch on this one. Nothing else comes until it falls
   gentle: ['goblin', 'wolf', 'puffball'], // the second monster is one of these
@@ -319,12 +321,12 @@ const AT_THE_TABLE = {
   goblinking: 'wears a paper crown, and loves it.', magpieking: 'has given back the town bell.', fallenchampion: 'stood up again when you came in.', silkwood: 'made all the tablecloths.', hivequeen: 'sent forty jars of honey.', tuskwarlord: 'lost at arm-wrestling to your grandmother.', lich: 'remembers everybody’s name.', 'training-dummy': 'got a new bag of straw.',
 };
 
-return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, TRAITS, MONSTERS, AT_THE_TABLE };
+return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, SEASON, RUN, TRAITS, MONSTERS, AT_THE_TABLE };
 })();
 
 // ==================== the rules: pure functions on one run ====================
 const E = (() => {
-const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, RUN, TRAITS, MONSTERS, AT_THE_TABLE } = D;
+const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, SEASON, RUN, TRAITS, MONSTERS, AT_THE_TABLE } = D;
 // QuestDice Survivor: the rules. Plain functions over one plain object, so a run can be saved after every tap, replayed and simulated.
 // No DOM, no clock, no Math.random: every die comes from the run's own seed (s.rng), so leaving and coming back never changes a roll.
 //

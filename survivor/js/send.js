@@ -47,4 +47,6 @@ export const wake = () => { if (sending) flush(); };
 export function soon(run) { if (!sending || !run?.log || !run.log.moves.length || timer) return; timer = setTimeout(() => { timer = null; if (final?.id !== run.id) { put(run.id, sheetOf(run)); flush(); } }, Math.max(1500, sent + GAP - Date.now())); }
 export function atOnce(run, more, last = false) { if (!sending || !run?.log || !run.log.moves.length) return; clearTimeout(timer); timer = null; const doc = sheetOf(run, more); if (more?.end) final = { id: run.id, doc }; put(run.id, doc); flush(last); }
 export function answer(say) { if (!sending || !final) return; Object.assign(final.doc, say, { updated: Date.now() }); put(final.id, final.doc); shut = 0; flush(); }
+// Has this run reached the database? If not, it goes now. Its line on the leaderboard has to wait for it.
+export async function arrived(id) { for (let i = 0; i < 15 && busy; i++) await new Promise((r) => setTimeout(r, 400)); if (load(UNSENT)[id]) { shut = 0; await flush(); } return !load(UNSENT)[id]; }
 export const nextRun = () => { const n = (loadPrefs().runs || 0) + 1; savePrefs({ runs: n }); return n; };

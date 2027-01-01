@@ -187,3 +187,9 @@ If a picture or a number already shows it, the words go. A tip is two short line
 ## Everyone on the newest game
 
 A page left open on a phone keeps running the game it was opened with; a friend was still playing one three days old. So whenever no battle is on the screen (`js/fresh.js`), the game asks which version is the newest and loads itself again if it is behind. On the bare title screen that happens by itself. If the player is typing a name or looking at how a run ended, it waits for the button that begins the next battle and then goes straight into it. Never in a battle, no button, no question. Heroes and records are untouched.
+
+## The leaderboard
+
+Dave (January 1, 2027): "Is there a reason to not go ahead and move this from playtest to actual game that has a leaderboard everyone can see." It is built as a **preseason**, because nobody had yet finished a run scored by the gold they bring home, and a price changed next week would make this week's scores unfair. After about fifteen finished runs with a few wins among them, the rules are left alone, the board is cleared and **Season 1** begins; any big change after that starts a new season. Then the "test version" line comes off.
+
+It took no new button: "Records" on the title became "Leaderboard", with this phone's own runs beside it, and the gold badge on the ending now says where you stand and takes you there. Sound is the same button with only its picture. One line a player, their best run. "Home with the gold" comes first, most gold at the top, then "Still on the road" by the farthest round, so someone new has a place on it from the first day. Joining is a choice, with a plain word about who sees the name. How it works, and how to start a season: `docs/PLAYTESTERS.md`.

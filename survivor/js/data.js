@@ -118,6 +118,8 @@ export const PRICE = [0, 30, 90]; // 3x costs three times 2x (Dave): it skips a 
 export const OFFER = 3; // cards dealt from the deck you choose
 
 // The run. A round is a new monster; a turn is one throw of your dice.
+// The leaderboard's season. Scores on one board must come from the same game: a big change to the rules starts a new one ('s1', then 's2'), and a run counts in the season it began in.
+export const SEASON = { id: 'pre', name: 'Preseason' };
 export const RUN = {
   first: 'training-dummy',    // you learn to punch on this one. Nothing else comes until it falls
   gentle: ['goblin', 'wolf', 'puffball'], // the second monster is one of these

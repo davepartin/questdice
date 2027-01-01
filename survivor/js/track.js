@@ -3,11 +3,11 @@
 //   R roll    XNW,W reroll    P<power>    M heal    H+ H- turn the heart    T<uid> aim    L<what the turn did> lock in    D<deck>:<cards seen>    C<card>.<size>.<side>:<card taken>
 //   S<round> a run that began before anything was written down    B came back to it    Z put it away          each ends in ~ and how long they took, in tenths of a second
 export * from './engine.js';
-import * as E from './engine.js'; import { SLOTS } from './data.js';
+import * as E from './engine.js'; import { SLOTS, SEASON } from './data.js';
 let live = null; let last = 0;
 const note = (s, line) => { if (s !== live || !s.log) return; const t = Date.now(); s.log.moves.push(`${line}~${Math.max(0, Math.min(99999, Math.round((t - last) / 100)))}`); last = t; };
 // Begin writing down a new run, or carry on with one that was saved.
-export function begin(run, nth = 1) { run.log = { at: Date.now(), nth, moves: [] }; live = run; last = Date.now(); }
+export function begin(run, nth = 1) { run.log = { at: Date.now(), nth, season: SEASON.id, moves: [] }; live = run; last = Date.now(); }
 export function follow(run, nth = 1) { live = run; last = Date.now(); if (!run.log) { run.log = { at: Date.now(), nth, moves: [] }; note(run, `S${run.round}`); } note(run, 'B'); }
 export function putAway(run) { note(run, 'Z'); if (live === run) live = null; }
 

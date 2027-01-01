@@ -4,6 +4,12 @@ QuestDice Survivor is the game at https://davepartin.github.io/questdice/ (its f
 
 **What is saved:** the name they type, the kind of phone and its screen size, every choice with how long it took, and their answers to three small questions after a run (after the first and every third; the "Tell Dave" button is always there). No email, no location. If any of that ever changes, change the words in `openTest` (`survivor/js/home.js`) in the same commit.
 
+**The leaderboard (Preseason, January 2027).** A player who taps "Join the leaderboard" picks a name for it, and from then on everyone who plays can see that name, their best round, and the gold they brought home. Nothing else is shown, and nobody is on it who did not join. They can change the name or leave at any time. One line a player: `svBoard/{season}/scores/{uid}`, sent by `survivor/js/leaders.js`. Whoever beat the Queen stands first, by gold brought home; everyone else follows by the round they reached. Your page (/friends/) lists it with a "Take down" button; a line stays down (`svOff/{uid}`) until you put it back. Someone who plays on two phones, or in Safari and from a home-screen icon, can show up twice.
+
+**Is a score real?** The rules only take a line whose round and gold match a run that phone sent, and `PASS='...' node survivor/tools/leaders.mjs` plays every run on the board again from its seed to check it. `dev/leaderboard-rules-check.mjs` tries the rules against Google's emulator.
+
+**A new season** (any big change to the rules): change `SEASON` in `survivor/js/data.js` to `{ id: 's1', name: 'Season 1' }` and publish. The board starts empty, the old one stays in the database, and a run counts in the season it began in. The rules already allow `s1` to `s99`.
+
 **Where:** one document a run, `svRuns/{run id}`, written every twenty seconds or so while someone plays, and at once when the run ends or the phone is put away. What cannot be sent waits on the phone and goes next time. The game never waits for any of it. `survivor/js/track.js` writes the moves down, `survivor/js/send.js` sends them.
 
 **Who can read it:** nobody without the password. Phones can write only their own runs and cannot read any. The password is typed into the rules in the Firebase console and nowhere else: `firestore.rules` here has the word PASSWORD in its place, and with that nobody can read anything. This project is public, so the real one must never be put here. Capital letters do not matter. To change it, change it in the console and publish; every phone then has to give the new one.
