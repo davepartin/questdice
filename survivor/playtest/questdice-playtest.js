@@ -42,9 +42,9 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - The run has four acts of six rounds: 1 to 6, 7 to 12, 13 to 18 and 19 to 24. Each one brings tougher monsters. Act three starts gently: new monsters hit a little softer in rounds 13 to 16.
 - Powers start cheap and cost more as they grow: 1 magic less than their full price at levels 1 and 2, 1 more at level 5.
 - Every monster has its own trick, and who to hit first is the puzzle. A few to know: the Crypt Spider webs one more die every turn (three at most) until it falls. The Vault Sentinel is solid rock every other turn. Wildfire bursts on its third turn. The Moon-Jelly mends all the others. Big Mungo is only a huge heap of health.
-- Round 25 is the last. The Ember Queen lands on every other monster (they pay nothing), and you meet her with full health and magic. Her battle has three parts. First it is only you and her. Below two thirds of her health an egg hatches every other turn, a small copy of a monster you met this run, and it is shown ahead of time; one of them is Little Goldbelly, worth 40 gold if you catch it within two turns. In her last third she breathes fire every second turn, but every die on your grid strikes for its number too. When she falls you have beaten the game.
+- Round 25 is the last. The Ember Queen lands on every other monster (they pay nothing), and you meet her with full health and magic. Her battle has three parts. First it is only you and her. Below two thirds of her health an egg hatches every other turn, a small copy of a monster you met this run, and it is shown ahead of time. In her last third she breathes fire every second turn, but every die on your grid strikes for its number too. When she falls you have beaten the game.
 - The story: the Queen cannot make anything of her own. She puts an ember in good creatures and twists them. When she falls every ember goes out, and they are free.
-- Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
+- Your score is the gold you bring home: what is in your purse when the Queen lands, if you beat her. Every upgrade you pay for comes out of it, so you spend your score to stay alive. When she lands it is sealed: no more gold is added, and you fight her for what you carry. Fall, to her or to anyone, and it is all lost; then all that counts is how far you got.
 
 PART 1: REALLY PLAY (this matters most)
 Play at least two runs to the end, making every choice yourself by reading the board. No loop or bot for this part.
@@ -68,7 +68,7 @@ Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes 
 every blow's leftover damage carrying on (it makes all the monsters one big pile of health; only straights do it).
 
 YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
-1. How far each run you played yourself got, what beat you (or if you won), and your gold made. If you could not run this file, say so and stop: do not make up a run.
+1. How far each run you played yourself got, what beat you (or if you won), and the gold you brought home or lost. If you could not run this file, say so and stop: do not make up a run.
 2. Your best two or three moments, with the turn or round, and why they felt good.
 3. Where it was dull, confusing, unfair or on autopilot, and in which rounds.
 4. Which choices mattered and which did not.
@@ -102,7 +102,7 @@ const SYMS = {
   pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Goes straight through armor.' },
   magic: { name: 'Magic', color: '#b46cff', how: 'Pays for your powers.' },
   heal: { name: 'Heal', color: '#38e87a', how: 'Health back, before they hit you.' },
-  gold: { name: 'Gold', color: '#ffd21a', how: 'Buys bigger upgrades.' },
+  gold: { name: 'Gold', color: '#ffd21a', how: 'Buys bigger upgrades. What you keep is your score.' },
   splash: { name: 'Splash', color: '#ff4fb8', how: 'Hurts every other monster.' },
 };
 
@@ -178,7 +178,7 @@ const POWERS = {
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 3, 3, 4], pay: [{ heal: 3, block: 3 }, { heal: 4, block: 4 }, { heal: 5, block: 5 }, { heal: 7, block: 7 }, { heal: 9, block: 9 }], art: 'bard-mending' },
   judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [5, 5, 6, 6, 7], pay: [{ all: 5 }, { all: 7 }, { all: 9 }, { all: 11 }, { all: 13 }], art: 'wizard-meteor' },
   rally: { name: 'Rally Cry', how: 'Adds to your blow, and gives you another chance to reroll.', cost: [3, 3, 3, 4, 4], pay: [{ atk: 3, reroll: 1 }, { atk: 4, reroll: 1 }, { atk: 5, reroll: 1 }, { atk: 7, reroll: 2 }, { atk: 9, reroll: 2 }], art: 'knight-rally' },
-  showboat: { name: 'Showboat', how: 'A flashy blow that earns gold for your next card, but not for your score.', cost: [2, 2, 3, 3, 4], pay: [{ atk: 4, gold: 4 }, { atk: 6, gold: 6 }, { atk: 8, gold: 8 }, { atk: 10, gold: 10 }, { atk: 13, gold: 12 }], art: 'bard-goldhymn' },
+  showboat: { name: 'Showboat', how: 'A flashy blow that earns you gold.', cost: [2, 2, 3, 3, 4], pay: [{ atk: 4, gold: 2 }, { atk: 6, gold: 3 }, { atk: 8, gold: 4 }, { atk: 10, gold: 5 }, { atk: 13, gold: 6 }], art: 'bard-goldhymn' },
 };
 
 // The Hero deck. steps: what Basic, Better and Best give. A card with one step is one size, always free. max: how many times it can be taken.
@@ -232,7 +232,7 @@ const RUN = {
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
-// The score is all the gold you make, whether you spend it or not (engine: earn). Two things do not count: Showboat's gold, and your own gold taken back from a thief.
+// The score is the gold you bring home: what is in your purse when the Queen lands, if you beat her (engine: earn, sealed).
 
 // Traits: one sentence each, and each one a reason to hit (or leave) that monster.
 // text: what it does. aim: why that matters when you choose who to hit.
@@ -306,7 +306,7 @@ const MONSTERS = Object.fromEntries([
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
   { ...m('vharaxis', 'The Ember Queen', 4, 550, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 550 health (Dave), with little ones hatching all through the fight: more to choose between, and no longer. At 850 a low-damage hero had no chance at all ("too hard and too long")
-  { ...m('goldbelly', 'Little Goldbelly', 1, 70, 4, 0, 0, { flee: 40 }), solo: true }, // hatches once in her battle: the temptation
+  { ...m('goldbelly', 'Little Goldbelly', 1, 70, 4, 0, 0, { flee: 40 }), solo: true }, // hatched once in her battle, when gold still counted there. Only in a battle that was saved then
   m('tuskwarlord', 'Gorvash, Warlord of the Ash-Tusks', 4, 262, 10, 2, 36, { howl: 5, rage: 2 }),
   m('lich', 'The Hollow Lich', 4, 268, 10, 6, 36, { drain: 6, fade: 1 }),
 ].map((x) => [x.id, x]));
@@ -334,7 +334,7 @@ const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalN
 //   All through her battle her eggs hatch (s.egg says what comes next). Her last third is her last stand (her f.part goes from 1 to 3): she draws a breath of fire
 //   (f.breathIn) and every die on your grid strikes too. s.met: the monsters this run has met, which is what her eggs are made of.
 //   s.mate: the second of a pair (RUN.pairs), on its way. Two that met carry each other's number (f.mate).
-//   s.score is the gold made so far: spending never lowers it.
+//   s.score is the gold in the purse: every upgrade you pay for comes out of it. s.sealed: the Ember Queen has landed, and no more gold is added.
 //   'deck' -> chooseDeck(s, 'dice'|'power'|'hero') -> 'card' -> takeCard(s, i, step, side) -> 'deck' or 'roll'
 
 
@@ -365,17 +365,19 @@ function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floor(Math.
 function carryOn(s) {
   if (!s.basics) { s.basics = Object.keys(BASICS); s.dice.NE ||= { size: 4, weapon: 'shield', metal: BASIC }; if (s.phase === 'card') { s.phase = 'deck'; s.offer = null; } }
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) s.basics.push(k); // one that opens sooner than it did when this run began
-  if (!s.finish) { // begun when a run had no end and was scored in points: it ends in the same round as everyone's, and its score is the gold it has made
-    s.score = goldMade(s); s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
+  if (!s.finish) { // begun when a run had no end: it ends in the same round as everyone's
+    s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
   }
   s.met ||= s.foes.filter((f) => !f.helper).map((f) => f.id); s.stats.by ||= {}; if (s.finish > RUN.finish && !bossOf(s)) { s.finish = Math.max(RUN.finish, s.round + 1); lastCall(s); } // she used to come later than she does now
+  s.score = s.gold; // the score was once points, and then all the gold ever made
   const base = s.magicBase || 10; if (base !== HERO.maxMagic) { s.maxMagic += HERO.maxMagic - base; s.magicBase = HERO.maxMagic; } // room for more magic reaches a run that has already begun
   return s;
 }
 
 // ------------------------------------------------------------------ gold, and the score
-const earn = (s, n) => { s.gold += n; s.score += n; s.stats.goldEarned += n; };
-const goldMade = (s) => (s.finish ? s.score : s.stats?.goldEarned || 0); // also right for a run saved when the score was still points
+// Your score is the gold you bring home (Dave: "you are spending your score to beat the game"). What you carry when the Queen lands is what you fight her for:
+// from then on the dice, her little ones and she herself pay nothing. Beat her and it is yours; fall, here or anywhere, and it is gone.
+const earn = (s, n) => { if (s.sealed) return; s.gold += n; s.stats.goldEarned += n; };
 
 // ------------------------------------------------------------------ monsters
 const actName = (round) => (round >= RUN.finish ? 'Finale' : `Act ${levelOf(round)}`); // only a name for the deck the monsters come from: it changes no rule
@@ -413,7 +415,7 @@ const lastCall = (s) => { if (s.round + 1 >= s.finish && !bossOf(s)) s.next = RU
 function arrive(s, ev) {
   lastCall(s); const id = s.next; if (!id) return; const last = id === RUN.boss; s.round = Math.min(s.round + 1, Math.max(s.finish, s.round)); s.clock = last ? null : RUN.clock;
   for (const [k, at] of Object.entries(RUN.opens)) if (s.round >= at && !s.basics.includes(k)) { s.basics.push(k); ev.push({ t: 'open', id: k }); }
-  const flat = last ? s.foes.map((f) => f.uid) : []; if (last) { for (let i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'call') ev.splice(i, 1); s.foes = []; s.mate = null; s.hp = s.maxHp; s.magic = s.maxMagic; s.egg = null; s.brood = []; } // she lands on whoever is still there, a minion spawned this very turn too (nobody ever sees that one, so it is not told), and then it is only you and her. They pay nothing. A new battle, so you meet her fresh: what counts is the hero you made (Dave)
+  const flat = last ? s.foes.map((f) => f.uid) : []; if (last) { for (let i = ev.length - 1; i >= 0; i--) if (ev[i].t === 'call') ev.splice(i, 1); s.foes = []; s.mate = null; s.hp = s.maxHp; s.magic = s.maxMagic; s.egg = null; s.brood = []; s.sealed = true; } // she lands on whoever is still there, a minion spawned this very turn too (nobody ever sees that one, so it is not told), and then it is only you and her. They pay nothing. A new battle, so you meet her fresh: what counts is the hero you made (Dave)
   if (s.foes.length >= RUN.cap) { lastCall(s); ev.push({ t: 'full' }); return; } // the card waits; the table is full
   const f = makeFoe(s, id); s.foes.push(f); if (!s.met.includes(id)) s.met.push(id); const m = s.mate; const met = m?.uid && m.id === id && s.foes.find((x) => x.uid === m.uid); if (m?.of === id && !m.uid) m.uid = f.uid; else if (m?.uid) s.mate = null;
   s.next = drawFoe(s, s.round + 1); ev.push({ t: 'arrive', uid: f.uid, id, ...(last ? { flat } : {}) }); if (met) { met.mate = f.uid; f.mate = met.uid; ev.push({ t: 'pair', uids: [met.uid, f.uid], ids: [met.id, id] }); }
@@ -424,8 +426,8 @@ const snuffed = (s) => !!s.foes?.some((f) => f.hp > 0 && f.traits.snuff); // the
 const isRock = (f) => !!(f.faded && f.traits.stone); // solid stone this turn: nothing hurts it, and it hurts nobody
 const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f) + unitedOn(s)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
 const lastStand = (s) => !!s.foes?.some((f) => f.part === 3); // the Queen's last third: every die on the grid strikes
-// What her next egg holds: a little one like a monster this run has met, never the same one twice until all have come. The second is always the gold one
-const eggOf = (s) => { if (s.brood.length === 1) return 'goldbelly'; const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
+// What her next egg holds: a little one like a monster this run has met, never the same one twice until all have come
+const eggOf = (s) => { const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
 const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
 const nextAim = (s) => { const g = mustHit(s); return [...(g.length ? g : s.foes.filter((f) => f.hp > 0))].sort((a, b) => (a.faded ? 1 : 0) - (b.faded ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0] || null; };
 function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = nextAim(s)?.uid ?? null; } // never left on one that attack passes through this turn, if there is another; and never started on a helper, which pays nothing, while a real one stands
@@ -478,7 +480,7 @@ const longest = (list) => { let best = []; let run = []; for (let v = 1; v <= 10
 // What the board pays: totals, each lane, combos, and where every point came from ({ slot, sym, n, why }).
 function tally(s, board = s.board, { mods = s.mods, trace = true } = {}) {
   const T = ZERO(); const from = []; const lanes = []; const combos = [];
-  const add = (sym, n, slot, why) => { if (!n) return; T[sym] += n; if (trace) from.push({ slot, sym, n, why }); };
+  const add = (sym, n, slot, why) => { if (!n || (sym === 'gold' && s.sealed)) return; T[sym] += n; if (trace) from.push({ slot, sym, n, why }); };
   if (!board) return { ...T, all: 0, from, lanes, combos };
   const num = (k) => { const d = s.dice[k]; const v = board[k]; return d && v ? v : 0; };
   const shown = {}; const show = (sym, slot) => (shown[sym] ||= []).push(slot); // which dice show which colour: what the heart can add to
@@ -554,7 +556,7 @@ function clash(s, ev) {
   }
   let shields = T.block; let taken = 0;
   const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
-  s.magic = Math.min(s.maxMagic, s.magic + T.magic); const show = s.mods.gold || 0; earn(s, T.gold - show); s.gold += show;
+  s.magic = Math.min(s.maxMagic, s.magic + T.magic); earn(s, T.gold);
   if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, spill, wins: true }; // the Queen is down, and it is over
   // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
   let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
@@ -579,7 +581,8 @@ function preview(s) {
   return { T: r.T, taken: r.taken, spare: r.spare, spill: r.spill, hp: c.hp, wins: c.hp > 0 && bossOf(c)?.hp <= 0, dies: c.hp <= 0, falls: c.foes.filter((f) => f.hp <= 0).map((f) => f.uid), foes: Object.fromEntries(c.foes.map((f) => [f.uid, f.hp])), magic: c.magic, gold: c.gold };
 }
 // Lock in the turn. Returns the events in the order they happened, for the screen to play.
-function lockIn(s) {
+function lockIn(s) { const ev = turn(s); s.score = s.gold; return ev; }
+function turn(s) {
   if (s.phase !== 'shape') return null;
   const ev = []; const { T } = clash(s, ev);
   for (const c of T.combos) { s.stats[c.kind === 'triple' ? 'triples' : 'straights'] += 1; }
@@ -587,7 +590,7 @@ function lockIn(s) {
   if (s.hp < s.maxHp / 2 && (!s.stats.low || s.hp < s.stats.low.hp)) s.stats.low = { hp: s.hp, round: s.round };
   const many = ev.find((e) => e.t === 'multi'); if (many) { s.stats.multis = (s.stats.multis || 0) + 1; }
   for (const f of s.foes.filter((x) => x.hp <= 0)) {
-    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = f.helper ? f.traits.flee || 0 : f.gold + bounty + s.purse; earn(s, g); s.gold += f.carried;
+    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = s.sealed ? 0 : f.helper ? f.traits.flee || 0 : f.gold + bounty + s.purse; earn(s, g); s.gold += f.carried;
     if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
     const other = f.mate && s.foes.find((x) => x.uid === f.mate); const both = !!f.alone; if (other) other.alone = true; if (both) s.picks.push({ from: f.uid, foe: f.id, each: false, pair: true }); // the second of a pair to fall: one more upgrade
     ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g + f.carried, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] }); if (both) ev.push({ t: 'both', uid: f.uid });
@@ -686,13 +689,14 @@ function takeCard(s, i, step = 0, side = null) {
   if (c.needsSide) s.dice[side] = dieAfter(s, c, step, side);
   if (c.swap) s.powers = s.powers.map((p) => (p.id === side ? powerAfter(s, c, step, side) : p)); else if (c.kind === 'learn') s.powers.push({ id: c.id, lv: S.lv });
   if (c.kind === 'level') s.powers.find((p) => p.id === c.id).lv = S.lv;
-  if (c.kind === 'keep') earn(s, S.gold);
+  if (c.kind === 'keep') { s.gold += S.gold; s.stats.goldEarned += S.gold; } // a card won on the way to her still pays, though she has just landed
   if (c.kind === 'boon') {
     s.boons[c.id] = (s.boons[c.id] || 0) + 1; const n = S.n;
     if (c.id === 'health') { s.maxHp += n; s.hp += n; } if (c.id === 'rest') s.hp = Math.min(s.maxHp, s.hp + n);
     if (c.id === 'well') { s.maxMagic += n; s.magic += n; } if (c.id === 'heart') s.heart = Math.min(3, s.heart + 1);
     if (['spring', 'edge', 'skin', 'purse', 'quick'].includes(c.id)) s[c.id] += n; if (c.id === 'quick') s.freeLeft += n; if (c.id === 'spring') s.magic = Math.min(s.maxMagic, s.magic + n); // 'every turn' begins with this one
   }
+  s.score = s.gold;
   const p = s.picks.shift(); if (p.each) for (const q of s.picks) if (q.from === p.from) q.gone = [...(q.gone || p.gone || []), s.offer.deck];
   s.taken.push({ round: s.round, key: c.key, step }); s.stats.upgrades += 1; s.offer = null;
   s.phase = s.picks.length ? 'deck' : 'roll'; if (s.phase === 'deck') skipIfEmpty(s);
@@ -733,17 +737,18 @@ function tipFor(s) {
     if (n.dice * 4 < kinds.length) return 'Take more Dice cards. They do most of the work.';
   }
   const weak = s.foes.length > 2 && s.foes.filter((f) => f.hp > 0 && !f.last && !f.helper && f.hp <= f.maxHp / 3).sort((a, b) => a.hp - b.hp)[0]; if (weak) return `Finish the weak ones. ${weak.name.split(',')[0]} had only ${weak.hp} health left.`;
-  if (s.gold >= PRICE[2]) return `Spend your gold. You had ${s.gold} left.`;
+  if (!s.sealed && s.gold >= PRICE[2]) return `Spend some gold. You had ${s.gold} left.`;
   if (s.magic - (s.board ? tally(s).magic : 0) >= BASICS.mend.cost * 2) return `Use your magic. Every ${BASICS.mend.cost} heals ${BASICS.mend.heal}.`;
   if (s.freeLeft > 1) return `Use your rerolls. You had ${s.freeLeft} left.`;
   if (s.foes.length >= RUN.cap && breathes(s)) return 'Table full? Beat one, and the next comes later.';
-  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save Shields for the fire.' : 'Clear her little ones with Splash.';
+  if (s.killer?.id === RUN.boss) return s.foes.some((f) => f.part === 3) ? 'So close! Save Shields for the fire.' : s.gold >= PRICE[2] * 3 ? `Spend more before her. You carried ${s.gold}.` : 'Clear her little ones with Splash.';
   const trait = Object.keys(MONSTERS[s.killer?.id]?.traits || {})[0]; return trait && trait !== 'bounty' ? TRAITS[trait].aim : 'Finish one if you can.';
 }
-const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: goldMade(s), made: goldMade(s), kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
+const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, won: !!s.won, score: s.won ? s.gold : 0, made: s.won ? s.gold : 0, home: s.won ? s.gold : 0, lost: s.won ? 0 : s.gold, // home: this run was scored by what it brought home. Older ones have no such thing, and are listed by themselves
+  kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, goldMade, actName, levelOf, hitPlus, breathes, unitedOn, meanerBy, bossOf, pairSays, healthOf, howlOn, snuffed, isRock, hitOf, lastStand, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, isThin, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, actName, levelOf, hitPlus, breathes, unitedOn, meanerBy, bossOf, pairSays, healthOf, howlOn, snuffed, isRock, hitOf, lastStand, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, isThin, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
 })();
 
 // ==================== playing by hand ====================
@@ -761,9 +766,9 @@ function foes() {
 }
 function show() {
   const total = s.foes.reduce((a, f) => a + E.hitOf(s, f), 0);
-  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  gold made ${s.score} (your score)  [${s.phase}]`);
-  if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}, every ember went out, and her creatures are free. Your score is ${s.score} gold made; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
-  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold made ${s.score}`); say(`  next time: ${E.tipFor(s)}`); return; }
+  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold} (your score${s.sealed ? ', at stake: no more is added' : ' if you bring it home'})  [${s.phase}]`);
+  if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}, every ember went out, and her creatures are free. Your score is ${s.gold}, the gold you bring home; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
+  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}; the ${s.gold} gold you carried is lost`); say(`  next time: ${E.tipFor(s)}`); return; }
   foes(); say(!s.next ? `  the last round: just you and her. Beat the Ember Queen and you win${E.lastStand(s) ? '. YOUR LAST STAND: every die on the grid also strikes for its number' : ''}   (all hits together ${total})` : `  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}${s.mate?.id === s.next && s.foes.some((f) => f.uid === s.mate.uid) ? `, a pair with #${s.mate.uid}: if they meet, beat both for an extra upgrade` : ''}   (all hits together ${total})`);
   if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
   if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }

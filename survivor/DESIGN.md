@@ -1,6 +1,6 @@
 # QuestDice Survivor
 
-One Knight against everything that comes. Start small, watch your dice grow, hold out to round 25 and beat the Ember Queen. Your score is the gold you made. (The bigger co-op game is now called **QuestDice RPG**; it lives in the folder above and this game never changes it.)
+One Knight against everything that comes. Start small, watch your dice grow, hold out to round 25 and beat the Ember Queen. Your score is the gold you bring home. (The bigger co-op game is now called **QuestDice RPG**; it lives in the folder above and this game never changes it.)
 
 ## A turn
 
@@ -27,7 +27,11 @@ Dave: "maybe the game should max out at a level and then you beat the game and g
 
 **The story.** Dave: "all these things you have been fighting have come from this queen." She took the town's gold. She cannot make anything of her own: she puts one of her embers in a good creature and twists it. When she falls every ember goes out and **they are all set free**. Then you go home, and the end of a won run is a long table in the town square with the gold on it, townspeople, and the very monsters you fought that run sitting next to you (`feast` in `js/home.js`; what each one does there is `AT_THE_TABLE` in `js/data.js`). Under it, your story to brag with, out of what really happened: who gave you the most trouble, how close you came to falling, and the last blow.
 
-**The score is all the gold you make** (`s.score`). Spending never lowers it, so buying a Better card is never a sad choice. Two things do not count: Showboat's gold, or the best way to a high score would be to press one button every turn, and your own gold won back from a thief. In the records, whoever beat the game stands above whoever did not, then the most gold; everyone else by round, then gold.
+**The score is the gold you bring home** (`s.gold`; `s.score` is the same number). Dave: "You need to spend some gold to win but you keep some gold too. So you are spending your score to beat the game." So every Better and Best card asks whether you need it that badly. It took the place of "all the gold you ever make", which spending never lowered.
+
+**The Queen's battle is a fight for that gold.** When she lands the purse is sealed (`s.sealed`): the dice, her little ones and she herself pay nothing from then on, because gold cannot be spent there and a long battle would be the best way to score. Once the last cards won on the way are taken, she says it herself (`dare` in `js/battle.js`): "You took my children's gold. Now fight me for it!", with the number, and it waits for a tap. Beat her and you bring it home. Fall, to her or to anyone before her, and it is gone; such a run is remembered by its round. Little Goldbelly no longer hatches, because its 40 gold would be worth nothing. Showboat's gold counts now, so it pays half of what it did. A run from before this (no `home` in its record) is listed by itself, under "Older runs".
+
+In the records, whoever beat the game stands above whoever did not, then the most gold; everyone else by round, then gold.
 
 Dave on two friends who have both beaten it: "a clean I won and you won, but I won better." A win always beats a loss, however much gold the loser made, and between two wins the gold decides.
 
@@ -41,7 +45,7 @@ Dave on two friends who have both beaten it: "a clean I won and you won, but I w
 
 **The climb in the last act is gentler.** One boss stands at a time until the Queen (`RUN.kings`; a second used to come from round 25, and Dave met them both at once); while the table has its share, the next monster is a level 3 one. Dave: "4 characters of 200 plus health made it like 4 bosses came in at once."
 
-A run saved before any of this carries on: it gets the same last round, and its score becomes the gold it has made.
+A run saved before any of this carries on: it gets the same last round, and its score becomes the gold it has.
 
 ## The dice rule
 

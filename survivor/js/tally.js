@@ -3,7 +3,7 @@
 import { WEAPONS, TALENTS, POWERS, BOONS, SLOT_NAME, STEP_NAME, METALS } from './data.js'; import { turnsOf } from './track.js';
 export const middle = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 const LIVE = 15 * 60 * 1000;
-const GOLD_FROM = '20261228d'; export const scoreWord = (r) => (r.v === 'dev' || r.v >= GOLD_FROM ? 'gold made' : 'points'); // the score was points before that version
+const GOLD_FROM = '20261228d'; const HOME_FROM = '20270102d'; export const scoreWord = (r) => (r.v === 'dev' || r.v >= HOME_FROM ? (r.end === 'won' ? 'gold brought home' : 'gold carried') : r.v >= GOLD_FROM ? 'gold made' : 'points'); // the score was points, then all the gold ever made, and now what you bring home
 export const stateOf = (r, now = Date.now()) => (r.end === 'won' ? 'won' : r.end === 'fell' ? 'fell' : r.end === 'retired' ? 'retired' : now - r.updated < LIVE ? 'playing' : 'stopped');
 export const howEnded = (r, now) => ({ won: 'Beat the game', fell: r.killer ? `Fell to ${/^(The |Sir |Big )|,/.test(r.killer) ? r.killer : `the ${r.killer}`}` : 'Fell', retired: 'Retired', playing: 'Playing now', stopped: 'Put it down, not finished' })[stateOf(r, now)];
 export const time = (secs) => (secs < 60 ? `${secs} sec` : secs < 5400 ? `${Math.round(secs / 60)} min` : `${(secs / 3600).toFixed(1)} hours`);

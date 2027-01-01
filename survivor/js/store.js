@@ -42,8 +42,8 @@ export const clearSlot = (i) => saveSlot(i, null);
 
 // ------------------------------------------------------------------ records: they outlive every change to the rules
 // Whoever beat the game stands first, by gold made; then everyone else, by how far they got and then by gold. An equal run keeps its earlier place.
-// made: the gold made. A run from when the score was points says it in its stats.
-const byBest = (x, y) => !!y.won - !!x.won || (x.won ? 0 : y.round - x.round) || y.made - x.made;
+// made: the gold it is ranked by. home: it was scored by what it brought home; the older runs, scored by all they ever gathered, come after those and are listed by themselves.
+const byBest = (x, y) => (y.home != null) - (x.home != null) || !!y.won - !!x.won || (x.won ? 0 : y.round - x.round) || y.made - x.made;
 export function loadRecords() {
   const a = read(R, []); const seen = new Set(); const out = [];
   for (const r of Array.isArray(a) ? a : []) {

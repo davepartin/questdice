@@ -1,7 +1,7 @@
 // The title with its three heroes, how to play, the records and the ending. No rules here: every number shown comes from data.js or the run.
 import { h, icon, amount, matEl, sheet, play, music, isMuted, setMuted, calm, heroArt, foeArt, bgArt, HERO_LOOKS } from './ui.js';
 import { BASICS, POWERS, POWER_MAX, SLOTS, SIZES, SYMS, WEAPONS, HEART, HERO, ROLLS, BASIC, FIRST, TRIPLE, STRAIGHT, RUN, PRICE, STEP_NAME, OFFER, MONSTERS, AT_THE_TABLE, whiteSym } from './data.js';
-import { VERSION, actName, endOf, facesOf, goldMade, levelOf } from './engine.js';
+import { VERSION, actName, endOf, facesOf, levelOf } from './engine.js';
 import { dieEl, faceStrip } from './dice.js'; import { sending, atOnce, answer } from './send.js';
 import { SLOTS_MAX, loadSlots, clearSlot, loadRecords, addRecord, storeHealth, loadPrefs, savePrefs } from './store.js';
 
@@ -40,7 +40,7 @@ function page(root, title, cls, make, onclose) {
 
 // ------------------------------------------------------------------ sharing
 const pageUrl = () => (location.hostname === 'davepartin.github.io' ? new URL('../../', import.meta.url).href : location.origin + location.pathname); // always the short address
-const shareText = (r) => r.won ? `${r.name === NAMELESS ? 'My Knight' : r.name} beat QuestDice Survivor with ${n0(r.made)} gold! Can you win better?` : `${r.name === NAMELESS ? 'My Knight' : r.name} reached ${actWord(r)} in QuestDice Survivor and made ${n0(r.made)} gold.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
+const shareText = (r) => r.won ? `${r.name === NAMELESS ? 'My Knight' : r.name} beat the Ember Queen in QuestDice Survivor and ${r.home == null ? `made ${n0(r.made)}` : `brought home ${n0(r.made)}`} gold! Can you bring home more?` : `${r.name === NAMELESS ? 'My Knight' : r.name} reached ${actWord(r)} in QuestDice Survivor${r.home == null ? ` and made ${n0(r.made)} gold` : ''}.${r.killer ? ` Felled by ${theFoe(r.killer)}.` : ''}`;
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* the older way */ }
   const t = h('textarea', { class: 'hm-copy', readonly: true }); t.value = text; document.body.append(t); t.select(); t.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not allowed */ } t.remove(); return ok;
@@ -89,14 +89,14 @@ export function mountHome(root, ctx) {
   draw(); return { destroy() { el.remove(); } };
 
   function draw() {
-    const slots = loadSlots(); const best = loadRecords()[0]; const live = slots.filter(Boolean).length; const health = storeHealth();
+    const slots = loadSlots(); const all = loadRecords(); const best = all.find((r) => r.won) || all[0]; const live = slots.filter(Boolean).length; const health = storeHealth();
     el.className = `screen hm live${live}`;
     el.replaceChildren(...[
       scenery(),
       h('h1.hm-title', { 'aria-label': 'QuestDice Survivor' }, h('span.a', 'QuestDice'), h('span.b', 'Survivor')),
       health !== 'ok' && h('p.hm-warn', { role: 'status' }, h('b', 'This phone is not saving'), health === 'full' ? 'It is out of room. Keep this page open.' : 'Turn off Private Browsing, or keep this page open.'),
       live ? h('div.hm-gap') : h('div.hm-band', { 'aria-hidden': 'true' }, HERO_LOOKS.slice(0, SLOTS_MAX).map((k) => pic(heroArt(k), 'stand'))),
-      best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', 'Best'), h('b', best.won ? `${n0(best.made)} gold` : `Round ${best.round}`), h('i', best.name)),
+      best && h('button.hm-best', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), h('span', best.home == null ? 'Old best' : 'Best'), h('b', best.won ? `${n0(best.made)} gold` : `Round ${best.round}`), h('i', best.name)),
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
         : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'The Ember Queen has the town’s gold. Go and get it back.')]),
       h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
@@ -114,7 +114,7 @@ export function mountHome(root, ctx) {
       h('div.figure', pic(heroArt(looks(r.look)), 'stand')),
       h('div.who', h('h3', { style: fit(name) }, name), h('strong', `Round ${r.round}`),
         old ? h('small', 'From older rules') : h('div', { class: `hp${hurt ? ' low' : ''}`, 'aria-label': `Health ${r.hp} of ${r.maxHp}` }, h('i', { style: { width: `${Math.max(3, Math.min(100, (r.hp / r.maxHp) * 100))}%` } }), h('b', glyph('heart'), `${r.hp} / ${r.maxHp}`)),
-        !old && h('small', `${actName(r.round)}, ${n0(goldMade(r))} gold`)),
+        !old && h('small', `${actName(r.round)}, ${n0(r.gold)} gold`)),
       h('button.retire', { 'aria-label': `Retire ${name}`, onclick: tap(ask, 'uiOpen') }, icon('close')),
       old ? h('button.btn.go', 'Retire') : h('button.btn.main.go', { 'aria-label': `Continue ${name}` }, 'Continue'));
   }
@@ -125,7 +125,7 @@ export function mountHome(root, ctx) {
     const counts = r.round > 1 || r.stats?.kills > 0;
     const close = sheet(el, (shut) => h('div.hm-ask', pic(heroArt(looks(r.look)), 'stand'), h('h2', `Retire ${name}?`),
       h('p', old ? 'The rules have changed. ' : '', counts ? `Round ${r.round} goes into your records.` : old ? '' : 'This hero is gone for good.'),
-      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: goldMade(r), made: goldMade(r) }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
+      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = endOf(r); } catch { end = { id: r.id, name, look: r.look, round: r.round, score: 0, made: 0, home: 0, lost: r.gold }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
     return close;
   }
 
@@ -154,10 +154,10 @@ const demo = (size, weapon, metal = BASIC) => ({ size, ...(weapon ? { weapon, me
 let U = 1; const px = (n) => Math.round(n * U); // tall phones get bigger dice
 const sum = (weapon, v, hand) => h('div.sum', weapon ? [dieEl(demo(SIZES[WEAPONS[weapon].big || 0], weapon), v, { px: px(58), slot: 'NW' }), h('b', '+')] : null, dieEl(demo(SIZES[0]), hand, { px: px(58), slot: 'W' }), h('b', '='), amount(weapon ? WEAPONS[weapon].job : 'atk', (weapon ? v : 0) + hand), amount(whiteSym(hand), hand));
 const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(37), slot })));
-const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Upgrades, and your score', splash: 'Hurts all the others' };
+const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Beats armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Buys upgrades. Keep some: it is your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['The Dice Grid', ...meet(loadPrefs().look)],
-  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', 'Beat the ', h('em', 'Ember Queen'), ` in round ${RUN.finish}.`), h('p.big', 'Your score is ', h('em', 'the gold you gather throughout the journey.'), ' Spending never lowers it.')],
+  () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', 'Beat the ', h('em', 'Ember Queen'), ` in round ${RUN.finish}.`), h('p.big', 'Your score is ', h('em', 'the gold you bring home.')), h('p.big', 'Spend some to get stronger. Fall, and you lose it all.')],
   () => ['Your turn', h('ol.steps', h('li', h('b', 'Roll'), 'all your dice'), h('li', h('b', 'Reroll'), `up to ${ROLLS.most} dice, ${ROLLS.free === 2 ? 'twice' : `${ROLLS.free} times`}`), h('li', h('b', 'Strike'), 'then they hit back')),
     h('div.sums', sum(null, 0, 3), sum(FIRST[0], 4, 3), sum(FIRST[1], 3, 2)), h('p.big', 'A weapon and its hand ', h('em', 'add up.'))],
   () => ['White dice', h('p.big', 'Each pays ', h('em', 'the number it shows.')), faceStrip(demo(SIZES[2]), { slot: 'N' }),
@@ -191,12 +191,12 @@ function openHow(root, then) {
 const actWord = (r) => (r.round >= RUN.finish ? 'the Ember Queen' : `${actName(r.round)}, round ${r.round},`);
 const fate = (r) => (r.won ? 'Beat the Ember Queen' : r.killer ? `Fell to ${theFoe(r.killer)}` : r.retired ? 'Retired, still standing' : '');
 function openRecords(root) {
-  const all = loadRecords();
-  page(root, 'Records', 'hm-records', () => [all.length ? h('ol.list', all.map((r, i) => {
+  const all = loadRecords(); const now = all.filter((r) => r.home != null).length;
+  page(root, 'Records', 'hm-records', () => [all.length ? h('ol.list', all.map((r, n) => { const i = r.home == null ? n - now : n;
     const more = h('div.more'); const name = tidy(r.name);
     const head = h('button', { 'aria-expanded': 'false', onclick: () => { const open = head.getAttribute('aria-expanded') !== 'true'; play('click'); head.setAttribute('aria-expanded', String(open)); more.replaceChildren(...(open ? [h('div.last', board(r.dice, 44), h('div.facts', fact(n0(r.kills), 'Kills'), fact(n0(r.stats?.best), 'Best blow'), fact(n0(r.turns), 'Turns'), fact(n0(r.stats?.upgrades), 'Upgrades'))), shareBtn({ ...r, name })] : [])); if (open) li.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
-      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', `${r.won ? '' : `${actName(r.round)}, `}${n0(r.made)} gold`)));
-    const li = h('li', { class: i < 3 ? `top t${i + 1}` : '' }, head, more); return li;
+      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', r.won || r.home == null ? `${r.won ? '' : `${actName(r.round)}, `}${n0(r.made)} gold` : actName(r.round))));
+    const li = h('li', { class: i < 3 ? `top t${i + 1}` : '' }, head, more); return r.home == null && !i ? [h('li.before', h('b', 'Older runs'), 'Scored by all the gold you gathered'), li] : li;
   })) : h('div.none', pic(heroArt(looks(loadPrefs().look)), 'stand'), h('h3', 'No records yet'), h('p', 'Your first Knight sets the mark to beat.')), h('p.kept', 'Kept on this phone only. A shared list for friends comes later.')]);
 }
 
@@ -226,17 +226,17 @@ const road = (round) => h('div.ho-road', { role: 'img', 'aria-label': `Round ${r
 
 // ------------------------------------------------------------------ the ending
 export function mountOver(root, ctx, { slot, end, place, tip }) {
-  const all = loadRecords(); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
-  const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? (best.won ? `Your best: won with ${n0(best.made)} gold` : `Your best is round ${best.round}`) : '';
+  const all = loadRecords().filter((r) => r.home != null); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
+  const rank = top ? (all.length > 1 ? 'Your best yet!' : 'First on the board!') : place > 0 && place < 10 ? `Number ${place + 1} on this phone` : best ? (best.won ? `Your best: ${n0(best.made)} gold brought home` : `Your best is round ${best.round}`) : '';
   const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
   const el = h('div', { class: `screen ho${top ? ' top' : ''}${end.won ? ' won' : ''}` },
     h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt(end.won ? 'camp' : 'the-glass-fields'), 'sky')),
     h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'is home' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), rank && h('div.ho-rank', top && glyph('cup'), rank)),
     end.won ? feast(end, look) : h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
-    end.won ? [h('div.ho-score', h('b', icon('gold'), n0(end.made)), h('span', top || !best?.won ? 'Your score. Can you win with more?' : `Your score. The one to beat is ${n0(best.made)}.`)), tale(end)] // a player: "What's the goal with more gold at the end?"
+    end.won ? [h('div.ho-score', h('b', icon('gold'), n0(end.made)), h('span', top || !best?.won ? 'You brought it home. Can you bring more?' : `You brought it home. The most is ${n0(best.made)}.`)), tale(end)] // a player: "What's the goal with more gold at the end?"
       : [road(end.round), h('p.ho-fell', end.killer ? ['Felled by ', h('b', { style: { '--n': theFoe(end.killer).length } }, theFoe(end.killer))] : 'You gave it everything')], tip && h('p.ho-tip', h('b', 'Next time: '), tip),
     end.won ? h('div.facts.four', fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.low?.hp ?? end.stats?.upgrades), end.stats?.low ? 'Low health' : 'Upgrades'))
-      : h('div.ho-last', board(end.dice, innerHeight < 660 ? 39 : 46), h('div.facts', fact(n0(end.made), 'Score, in gold', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
+      : h('div.ho-last', board(end.dice, innerHeight < 660 ? 39 : 46), h('div.facts', fact(n0(end.lost), end.killerId === RUN.boss ? 'Gold she kept' : 'Gold lost', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
     h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
   root.append(el); if (!isMuted()) music.start(end.won ? 'victory' : 'camp'); const cheer = top && setTimeout(() => play('level'), 900);
   const runs = loadPrefs().runs || 1; const ask = sending && (runs === 1 || runs % 3 === 0) ? setTimeout(() => askHow(el), 2600) : 0; // comes up by itself after the first run and every third; the button is always there

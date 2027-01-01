@@ -70,10 +70,10 @@ export function mountBattle(root, ctx) {
   // ---------------------------------------------------------------- the frame
   const bg = h('div.bt-bg'); const stage = h('div.bt-foes'); const fx = h('div.bt-fx'); const hurtGlow = h('div.bt-hurt'); const fireGlow = h('div.bt-hurt.fire');
   const catcher = h('div.bt-catch', { onpointerdown: () => { hurry(); tray?.hurry(); } });
-  const roundB = h('b'); const scoreB = h('span'); const goldB = h('b');
+  const roundB = h('b'); const scoreB = h('span'); const goldB = h('b'); const goldS = h('small');
   const nextImg = h('img', { alt: '' }); const nextWhen = h('b'); const nextWho = h('span');
   const nextBtn = h('button.bt-next', { type: 'button', onclick: () => nextSheet() }, h('i', nextImg), h('span', nextWhen, nextWho));
-  const top = h('header.bt-top', h('div.bt-round', roundB, scoreB), h('div.bt-gold', icon('gold'), goldB), nextBtn, h('button.bt-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => menuSheet() }, h('i'), h('i'), h('i')));
+  const top = h('header.bt-top', h('div.bt-round', roundB, scoreB), h('div.bt-gold', icon('gold'), h('span', goldB, goldS)), nextBtn, h('button.bt-menu', { type: 'button', 'aria-label': 'Menu', onclick: () => menuSheet() }, h('i'), h('i'), h('i')));
   const lanes = Object.fromEntries(LANES.map((L) => { return [L.key, h('div.bt-lane')]; }));
   const grid = h('div.bt-grid'); const marks = h('div.bt-marks'); const combos = h('div.bt-combos'); const felt = solidDice() ? h('canvas.bt-felt', { 'aria-hidden': 'true' }) : null; // the solid dice are drawn on one clear sheet laid over the board
   const wires = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); wires.setAttribute('class', 'bt-wires'); wires.setAttribute('aria-hidden', 'true');
@@ -317,7 +317,7 @@ export function mountBattle(root, ctx) {
     const at = box(el); E.usePower(run, id); ctx.save(); sure = false; play(i.pay.heal ? 'heal' : i.pay.block ? 'shieldHit' : i.pay.gold ? 'coin' : 'magic'); for (const [k, n] of Object.entries(i.pay)) fly(at, box(tot[k]?.el || (k === 'reroll' ? reBtn : stage)), k === 'reroll' ? [`+${n}`, icon('reroll')] : k === 'all' ? `${n} to all` : amount(k, `+${n}`), 'gain', 300); refresh();
   }
   function paintTop() {
-    roundB.replaceChildren(`Round ${V.round}`, h('small', `/${run.finish}`)); scoreB.replaceChildren(h('em', E.actName(V.round)), mark('cup'), V.score.toLocaleString('en-US')); scoreB.setAttribute('aria-label', `${E.actName(V.round)}. Score ${V.score}`); if (goldB.textContent !== String(V.gold)) { if (goldB.textContent) pop(goldB, 1.3); goldB.textContent = V.gold; }
+    roundB.replaceChildren(`Round ${V.round}`, h('small', `/${run.finish}`)); scoreB.textContent = E.actName(V.round); goldS.textContent = V.sealed ? 'At stake' : 'Score'; goldB.closest('.bt-gold')?.classList.toggle('stake', !!V.sealed); tot.gold.el.lastChild.textContent = V.sealed ? 'Locked' : SYMS.gold.name; if (goldB.textContent !== String(V.gold)) { if (goldB.textContent) pop(goldB, 1.3); goldB.textContent = V.gold; }
     const end = !V.next; const egg = end ? V.egg : null; const full = isFull(V); const M = MONSTERS[egg?.id || V.next || RUN.boss]; const q = end && E.bossOf(V); nextBtn.classList.toggle('egg', !!egg); nextBtn.classList.toggle('full', full); nextBtn.classList.toggle('final', M.id === RUN.boss); nextBtn.classList.toggle('soon', egg ? egg.in <= 1 : !full && V.clock != null && V.clock <= 1); const src = foeArt(M.id); if (nextImg.getAttribute('src') !== src) nextImg.setAttribute('src', src);
     nextWhen.textContent = egg ? (egg.in <= 1 ? 'Next egg' : `Egg in ${egg.in}`) : end ? (q?.part === 3 ? 'Last stand' : 'Last one') : V.clock == null ? 'Next' : full ? (V.united ? `United: +${E.unitedOn(V) * V.foes.length}` : 'Unite next turn') : V.clock <= 1 ? 'Next turn' : `In ${V.clock} turns`; nextWho.textContent = egg ? shortName(M.name).replace(/^(The|Little) /, '') : end ? 'Beat her!' : full ? 'The table is full' : shortName(M.name).replace(/^The /, '');
     const where = placeFor(V.round); if (place !== where) { const first = !place; place = where; const img = h('i', { style: { backgroundImage: `url(${bgArt(where)})` } }); if (!first) img.classList.add('in'); bg.append(img); later(first ? 0 : 1300, () => { while (bg.children.length > 1) bg.firstChild.remove(); }); }
@@ -370,7 +370,7 @@ export function mountBattle(root, ctx) {
     const had = V.magic; const back = () => { const n = Math.min(E.springOf(run), run.magic - had); if (n > 0) float(box(mpBar.el), amount('magic', `+${n}`), 'gain'); }; // the magic that comes back every turn is seen coming back
     if (run.phase === 'over') { await (run.won ? triumph() : fall()); return; }
     if (run.phase === 'deck' || run.phase === 'card') { V = run; syncFoes(V.foes); paintTop(); paintFoes(); paintHero(); await wait(calm() ? 200 : 260); if (dead) return; screen.classList.remove('playing'); await openUpgrade(root, run, { save: ctx.save }); if (dead) return; }
-    busy = false; screen.classList.remove('playing'); V = run; const fresh = [...cards.values()].filter((c) => c.badge.classList.contains('spent')); refresh(); for (const c of fresh) rethrow(c); back(); mood();
+    busy = false; screen.classList.remove('playing'); V = run; const fresh = [...cards.values()].filter((c) => c.badge.classList.contains('spent')); refresh(); for (const c of fresh) rethrow(c); back(); mood(); dare();
   }
   async function replay(T, ev) {
     const foe = (uid) => V.foes.find((f) => f.uid === uid); const heroAt = () => { const b = box(hpBar.el); return { x: b.x, y: b.top }; }; const boardAt = () => { const b = box(board); return { x: b.x, y: b.top + b.h * 0.4 }; }; const crowd = V.foes.length;
@@ -389,7 +389,7 @@ export function mountBattle(root, ctx) {
     const gains = async () => { // magic and gold go from the totals to where they are kept
       if (gained) return; gained = true; const m = Math.min(V.maxMagic, V.magic + T.magic) - V.magic; if (!m && !T.gold) return;
       await Promise.all([m ? fly(box(tot.magic.el), box(mpBar.el), amount('magic', `+${m}`), 'gain', 220) : 0, T.gold ? fly(box(tot.gold.el), box(goldB), amount('gold', `+${T.gold}`), 'gain', 260) : 0]); if (dead) return;
-      V.magic += m; V.gold += T.gold; V.score += T.gold - (V.mods?.gold || 0); play(T.gold ? 'coin' : 'magic'); paintTop(); paintHero();
+      V.magic += m; V.gold += T.gold; play(T.gold ? 'coin' : 'magic'); paintTop(); paintHero();
     };
     const lose = (n) => { V.hp = Math.max(run.phase === 'over' ? 0 : 1, V.hp - n); paintHero(); const p = Math.min(1, (n / V.maxHp) * 4); float({ x: heroAt().x + [-34, 6, 44][blows++ % 3], y: heroAt().y }, `−${n}`, 'ow', { scale: 0.85 + p * 0.7, dy: -38 }); play('hurt'); shake(hero, 5 + p * 10, 240); move(hurtGlow, [{ opacity: 0.35 + p * 0.65 }, { opacity: 0 }], { duration: 420 }); if (p > 0.7) shake(screen, 6, 260); };
     for (let i = 0; i < ev.length; i++) {
@@ -408,7 +408,7 @@ export function mountBattle(root, ctx) {
         if (e.fire || e.burst) { play('fireball'); shake(screen, 9, 380); move(fireGlow, [{ opacity: 1 }, { opacity: 0 }], { duration: 700 }); } if (e.hurt) lose(e.hurt); c.badge.classList.add('spent'); await wait(crowd > 2 ? 75 : 140); later(300, () => { c.el.style.zIndex = ''; });
       } else if (e.t === 'steal' || e.t === 'drain') { const gold = e.t === 'steal'; const c = cards.get(e.uid); if (gold) V.gold -= e.n; else V.magic -= e.n; paintTop(); paintHero(); play(gold ? 'coin' : 'magic'); await fly(box(gold ? goldB : mpBar.el), box(c.stand), amount(gold ? 'gold' : 'magic', `−${e.n}`), 'take', 260); }
       else if (e.t === 'counter') { const c = cards.get(e.uid); play('slash'); await fly(box(hero), box(c.stand), amount('block', String(e.n)), 'blow', 210); struck(e, 'hit'); await wait(210); if (e.left <= 0) { topple(e.uid); await wait(130); } }
-      else if (e.t === 'fall') { let sum = 0; const purse = []; for (const x of group) { topple(x.uid); const c = cards.get(x.uid); if (c && !x.picks) { const b = box(c.stand); float({ x: b.x, y: b.top + 20 }, 'No upgrade', 'stop'); } if (c && x.gold) purse.push(fly(box(c.stand), box(goldB), amount('gold', `+${x.gold}`), 'coin', 360)); if (x.bounty && c) banner('Bounty!', `${x.bounty} extra gold`, 'gold', 900); sum += x.gold; } await (purse.length ? Promise.all(purse) : wait(160)); if (dead) return; if (sum) { play('coins'); V.gold += sum; V.score = run.score; } paintTop(); V.foes = V.foes.filter((f) => !group.some((x) => x.uid === f.uid)); syncFoes(V.foes); paintFoes(); if (V.foes.length) await wait(130); }
+      else if (e.t === 'fall') { let sum = 0; const purse = []; for (const x of group) { topple(x.uid); const c = cards.get(x.uid); if (c && !x.picks) { const b = box(c.stand); float({ x: b.x, y: b.top + 20 }, 'No upgrade', 'stop'); } if (c && x.gold) purse.push(fly(box(c.stand), box(goldB), amount('gold', `+${x.gold}`), 'coin', 360)); if (x.bounty && c) banner('Bounty!', `${x.bounty} extra gold`, 'gold', 900); sum += x.gold; } await (purse.length ? Promise.all(purse) : wait(160)); if (dead) return; if (sum) { play('coins'); V.gold += sum; } paintTop(); V.foes = V.foes.filter((f) => !group.some((x) => x.uid === f.uid)); syncFoes(V.foes); paintFoes(); if (V.foes.length) await wait(130); }
       else if (e.t === 'gone') { // it was not beaten: it burst, or it flew off with its gold
         const c = cards.get(e.uid); const b = c && box(c.stand); const burst = e.why === 'burst'; if (c) { c.el.classList.add('down'); float({ x: b.x, y: b.top + 24 }, burst ? 'Burst!' : 'It got away!', 'stop', { ms: 1000 }); play(burst ? 'fireball' : 'select'); const a = move(c.img, burst ? [{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: 'scale(1.5)', opacity: 0, filter: 'brightness(4)' }] : [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px) scale(1.06, .92)', offset: 0.2 }, { transform: 'translate(70%, -190%) rotate(14deg)', opacity: 0.2 }], { duration: burst ? 340 : 620, fill: 'forwards', easing: burst ? 'ease-out' : 'ease-in' }); if (!a) c.img.style.opacity = 0; paintFoes(); await wait(burst ? 380 : 600); if (dead) return; } V.foes = V.foes.filter((f) => f.uid !== e.uid); syncFoes(V.foes); paintFoes(); }
       else if (e.t === 'part') { const q = foe(e.uid); const now = run.foes.find((x) => x.uid === e.uid); if (q && now) { q.part = now.part; q.breathIn = now.breathIn; } V.egg = run.egg && structuredClone(run.egg); paintTop(); paintFoes(); const c = cards.get(e.uid); play('roar'); shake(stage, 10, 460); if (c) pop(c.stand, 1.12);
@@ -423,30 +423,38 @@ export function mountBattle(root, ctx) {
       else if (e.t === 'open') { V.basics = [...V.basics, e.id]; paintPowers(); const b = powers.querySelector(`.bt-base.${e.id}`); play('level'); pop(b, 1.5); if (loadPrefs().tipsOff) toast(`New: ${BASICS[e.id].name}`); await wait(300); }
       else if (e.t === 'multi') { V.magic = V.maxMagic; paintHero(); banner(MANY[Math.min(4, e.count)], 'Your magic fills up', `row multi r${Math.min(9, 5 + e.count)}`, 1300); chime.chord(5 + e.count); play('level'); shake(screen, 4 + e.count * 2, 320); pop(mpBar.el, 1.08); if (e.n) float(box(mpBar.el), amount('magic', `+${e.n}`), 'gain'); await wait(680); }
       else if (e.t === 'won') await wait(160);
-      else if (e.t === 'clear') { V.gold += e.gold; V.score = run.score; if (e.gold) { banner('Table clear!', `+${e.gold} gold${e.two ? '. Two are coming!' : ''}`, 'gold', e.two ? 1200 : undefined); play('coins'); } paintTop(); await wait(420); }
+      else if (e.t === 'clear') { V.gold += e.gold; if (e.gold) { banner('Table clear!', `+${e.gold} gold${e.two ? '. Two are coming!' : ''}`, 'gold', e.two ? 1200 : undefined); play('coins'); } paintTop(); await wait(420); }
       else if (e.t === 'full') { V.round = run.round; V.clock = run.clock; paintTop(); paintFoes(); pop(nextBtn, 1.12); await wait(200); }
       else if (e.t === 'breather') { V.clock = run.clock; paintTop(); paintFoes(); pop(nextBtn, 1.12); toast(`A breather! Next in ${plural(e.turns, 'turn')}.`); await wait(260); }
       else if (e.t === 'four') toast('Four! Beat one, or they unite.');
       else if (e.t === 'unite') { V.united = run.united; for (const c of cards.values()) { c.badge.classList.remove('spent'); pop(c.stand, 1.1); } banner('They unite!', [amount('atk', `+${e.n}`), ' until one falls'], 'bad', 1400); play('roar'); paintTop(); paintFoes(); await wait(560); }
       else if (e.t === 'arrive' && e.flat) { await landing(e); if (dead) return; }
       else if (e.t === 'arrive') {
-        const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); const act = E.levelOf(run.round) > E.levelOf(V.round); V.foes = [...V.foes, f]; V.united = 0; V.round = run.round; V.next = run.next; V.clock = run.clock; V.score = run.score; syncFoes(V.foes, { stride: e.uid }); cards.get(e.uid).badge.classList.add('spent'); paintTop(); paintFoes(); mood();
+        const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); const act = E.levelOf(run.round) > E.levelOf(V.round); V.foes = [...V.foes, f]; V.united = 0; V.round = run.round; V.next = run.next; V.clock = run.clock; syncFoes(V.foes, { stride: e.uid }); cards.get(e.uid).badge.classList.add('spent'); paintTop(); paintFoes(); mood();
         if (act) { play('growl', f.id); shake(stage, 5, 320); await actTitle(); if (dead) return; }
         if (f.lv === 4) { banner(shortName(f.name), 'A boss joins the fight', 'bad', 1500); play('roar'); shake(stage, 9, 420); await wait(520); } else if (!act) { play('growl', f.id); await wait(310); }
       }
     }
     await gains(); await wait(60);
   }
-  // an act's name stays until you touch it (Dave). A tap in its first moment does not count: that one was meant to hurry the fight along
-  function actTitle() {
-    const [where, what] = ACTS[E.levelOf(run.round) - 1]; const from = performance.now(); bannerEl?.remove(); toastEl?.remove();
-    return new Promise((res) => { const el = h('button.bt-act', { type: 'button', onclick: () => { if (performance.now() - from < 500) return; play('click'); el.remove(); res(); } }, h('span.bt-banner.act', h('b', E.actName(run.round)), h('span', where, h('small', what)), h('i', 'Tap to begin'))); screen.append(el); const s = box(stage); el.firstChild.style.top = `${s.top + s.h * 0.42}px`; el.focus({ preventScroll: true }); });
+  // Something that stays until you touch it (Dave). A tap in its first moment does not count: that one was meant to hurry the fight along
+  function hold(cls, top, ...kids) {
+    const from = performance.now(); bannerEl?.remove(); toastEl?.remove();
+    return new Promise((res) => { const el = h(`button.bt-act${cls}`, { type: 'button', onclick: () => { if (performance.now() - from < 500) return; play('click'); el.remove(); res(); } }, h('span.bt-banner.act', ...kids)); screen.append(el); el.firstChild.style.top = `${top}px`; el.style.setProperty('--at', `${top}px`); el.focus({ preventScroll: true }); });
+  }
+  function actTitle() { const [where, what] = ACTS[E.levelOf(run.round) - 1]; const s = box(stage); return hold('', s.top + s.h * 0.42, h('b', E.actName(run.round)), h('span', where, h('small', what)), h('i', 'Tap to begin')); }
+  // Her dare: the whole journey's gold is what you fight her for (Dave: "the boss battle is a fight for the gold"). It comes once you have taken the last cards you won on the way, so the number is the real one
+  async function dare() {
+    if (dead || !run.sealed || run.dared || run.phase !== 'roll' || !E.bossOf(run)) return; const s = box(stage); const g = run.gold; play('growl', RUN.boss);
+    await hold('.dare', s.top + s.h, h('q', g ? 'You took my children\u2019s gold. Now fight me for it!' : 'You bring no gold? Then you came to fight!'), g ? h('strong', icon('gold'), g.toLocaleString('en-US')) : null,
+      h('span', 'Beat her, and ', h('em', g ? 'you bring it home.' : 'you win.')), g ? h('span', 'Fall, and she keeps it all.') : null, h('small', 'No more gold will be added to your score.'), h('i', 'Tap to fight'));
+    run.dared = true; ctx.save();
   }
   // The last round. She drops out of the sky onto whoever is still standing there: a shadow, a thud, and it is only you and her
   async function landing(e) {
     const rested = () => { if (V.hp === run.maxHp && V.magic === run.maxMagic) return; V.hp = run.maxHp; V.magic = run.maxMagic; paintHero(); play('heal'); pop(hpBar.el, 1.05); pop(mpBar.el, 1.08); float({ x: box(hero).x, y: box(hero).top }, 'Full health and magic!', 'gain', { dy: -34, ms: 1300 }); }; // you meet her fresh
     const under = e.flat.map((uid) => cards.get(uid)).filter(Boolean).map((c) => { const b = box(c.img); const g = h('img.bt-flat', { src: c.img.src, alt: '', style: { left: `${b.x - b.w / 2}px`, top: `${b.top}px`, width: `${b.w}px`, height: `${b.h}px` } }); return { g, x: b.x }; });
-    const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); V.foes = [f]; V.round = run.round; V.next = run.next; V.clock = run.clock; V.score = run.score; syncFoes(V.foes); const c = cards.get(e.uid); c.badge.classList.add('spent'); paintTop(); paintFoes(); mood(); fx.append(...under.map((u) => u.g));
+    const f = structuredClone(run.foes.find((x) => x.uid === e.uid)); V.foes = [f]; V.round = run.round; V.next = run.next; V.clock = run.clock; V.sealed = true; syncFoes(V.foes); const c = cards.get(e.uid); c.badge.classList.add('spent'); paintTop(); paintFoes(); mood(); fx.append(...under.map((u) => u.g));
     if (calm()) { for (const u of under) u.g.remove(); banner(f.name, ['You have beaten my children.', h('small', 'Now face their mother!')], 'bad queen', 2600); play('roar'); rested(); await wait(700); return; }
     const parts = [c.badge, c.marks, c.life, c.name]; for (const p of parts) p.style.opacity = 0; const drop = box(c.stand); play('growl', f.id); move(c.stand, [{ transform: `translateY(${-(drop.top + drop.h + 40)}px)`, easing: 'cubic-bezier(.6, 0, 1, .6)' }, { transform: 'none' }], { duration: 520 }); move(c.stand.firstChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 520 }); await wait(505); if (dead) return;
     play('bossFall'); shake(screen, 12, 520); shake(stage, 9, 420); move(c.img, [{ transform: 'scale(1.12, .82)' }, { transform: 'scale(.97, 1.05)', offset: 0.5 }, { transform: 'none' }], { duration: 380 });
@@ -458,11 +466,11 @@ export function mountBattle(root, ctx) {
   async function triumph() {
     busy = true; music.stop?.(); play('win'); screen.classList.add('fallen'); if (!calm()) move(hero.firstChild, [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }, { transform: 'none' }], { duration: 520, iterations: 2, easing: 'ease-out' });
     const rain = calm() ? null : h('div.rain', { 'aria-hidden': 'true' }, Array.from({ length: 26 }, (_, i) => h('i', { style: { left: `${(i * 37 + 11) % 100}%`, '--d': `${((i * 13) % 20) / 14}s`, '--t': `${1.5 + ((i * 7) % 10) / 9}s` } }, icon('gold'))));
-    fx.append(h('div.bt-end.win', rain, h('h1', 'You win!'), h('p.free', 'The Ember Queen falls.'), h('p.made', icon('gold'), run.score.toLocaleString('en-US')))); speed = 1; const t0 = performance.now(); while (!dead && speed === 1 && performance.now() - t0 < 3200) await wait(100); if (dead) return; later(0, () => ctx.finish());
+    fx.append(h('div.bt-end.win', rain, h('h1', 'You win!'), h('p.free', run.gold ? 'You bring the gold home.' : 'The Ember Queen falls.'), run.gold ? h('p.made', icon('gold'), run.gold.toLocaleString('en-US')) : null)); speed = 1; const t0 = performance.now(); while (!dead && speed === 1 && performance.now() - t0 < 3200) await wait(100); if (dead) return; later(0, () => ctx.finish());
   }
   async function fall() { // you were always going to fall; make it land
     busy = true; play('lose'); music.stop?.(); screen.classList.add('fallen'); move(hero.firstChild, [{ transform: 'none' }, { transform: 'rotate(80deg) translateX(10px)', filter: 'grayscale(1)' }], { duration: 500, fill: 'forwards', easing: 'ease-in' });
-    fx.append(h('div.bt-end', h('h1', 'You fall'), h('p', `Round ${run.round} of ${run.finish}`))); speed = 1; const t0 = performance.now(); while (!dead && speed === 1 && performance.now() - t0 < 1700) await wait(100); if (dead) return; later(0, () => ctx.finish());
+    fx.append(h('div.bt-end', h('h1', 'You fall'), h('p', `Round ${run.round} of ${run.finish}`), run.gold ? h('p.lost', run.sealed ? 'The Queen keeps your ' : 'You lose your ', amount('gold', run.gold)) : null)); speed = 1; const t0 = performance.now(); while (!dead && speed === 1 && performance.now() - t0 < 1700) await wait(100); if (dead) return; later(0, () => ctx.finish());
   }
 
   // ---------------------------------------------------------------- sheets: the words behind the marks
@@ -478,7 +486,7 @@ export function mountBattle(root, ctx) {
     const extra = E.foeNow(f, run); const grew = Math.min(f.bonus, (f.traits.rage || 0) * f.age); const mate = f.mate && run.foes.find((x) => x.uid === f.mate);
     const why = [E.unitedOn(run) ? `United +${E.unitedOn(run)}` : '', howl ? `Howl +${howl}` : '', grew ? `Rage +${grew}` : '', f.fed ? `Fed +${f.traits.hungry * f.fed}` : '', f.fuseIn === 1 ? `Burst +${f.traits.fuse}` : '', f.breathIn === 1 ? `Fire +${f.traits.breath}` : '', f.slamIn === 1 ? 'Slam ×2' : ''].filter(Boolean);
     const adds = rock ? null : h('p.hits', { class: f.traits.pierce ? 'prc' : '' }, always(f, n) ? [redStar(always(f, n)), h('b', '+')] : null, redDie(f.die, f.roll), f.slamIn === 1 ? h('b', '×2') : null);
-    open((close) => beast(close, { id: f.id, name: `${f.young && !f.traits.flee ? 'Little ' : ''}${f.name.replace(/^The /, f.young ? '' : 'The ')}`, pays: f.last ? h('span.chip', 'Beat her and you win!') : f.traits.flee ? reward(f.traits.flee, 0) : f.helper ? h('span.chip.none', 'No gold, no upgrade') : reward(f.gold + f.carried + run.purse + (f.bountyLeft ? f.traits.bounty || 0 : 0), RUN.picks[f.lv - 1]),
+    open((close) => beast(close, { id: f.id, name: `${f.young && !f.traits.flee ? 'Little ' : ''}${f.name.replace(/^The /, f.young ? '' : 'The ')}`, pays: f.last ? h('span.chip', run.sealed && run.gold ? ['Beat her and keep ', amount('gold', run.gold)] : 'Beat her and you win!') : f.traits.flee ? reward(f.traits.flee, 0) : f.helper ? h('span.chip.none', 'No gold, no upgrade') : reward(f.gold + f.carried + run.purse + (f.bountyLeft ? f.traits.bounty || 0 : 0), RUN.picks[f.lv - 1]),
       health: tile('has', [icon('heal'), String(f.hp)], `of ${f.maxHp} health`), hits: tile('hit', rock ? '0' : String(n), rock ? 'Solid rock this turn' : 'Hits you this turn', adds), traits: traitRows(f.traits, extra, f.part),
       notes: [why.length ? h('p.adds', why.map((t) => h('span.chip', t))) : null, mate ? h('p.mates', `A pair with ${theName(mate)}. Beat both for an extra upgrade.`) : f.alone ? h('p.mates', 'Its partner has fallen. Beat this one for an extra upgrade.') : null],
       btn: run.target !== uid && allowed ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapFoe(uid); } }, 'Attack this one') : null }));
@@ -491,7 +499,7 @@ export function mountBattle(root, ctx) {
   function nextSheet() {
     if (busy) return; if (!run.next && run.egg) { eggSheet(); return; } if (!run.next) { const q = E.bossOf(run); if (q) foeSheet(q.uid); return; } const M = MONSTERS[run.next]; const full = isFull(run); const last = M.id === RUN.boss; const when = plural(run.clock, 'turn'); const mate = mateOf(run);
     open((close) => beast(close, { ...comes(M, E.healthOf(M.id, run.round + 1), E.hitPlus(M.id, run.round + 1), M.traits), pays: h('span.chip.when', full ? 'Waiting for room' : run.clock == null ? 'Comes when this one falls' : `Comes in ${when}`), notes: [
-      mate ? h('p.mates', `A pair with ${theName(mate)}. Beat both for an extra upgrade.`) : null, last ? h('p.mates', `${run.foes.length ? 'She squishes everyone left. ' : ''}Beat her and you win!`) : E.levelOf(run.round + 1) > E.levelOf(run.round) ? h('p.mates', `${E.actName(run.round + 1)}: tougher monsters.`) : null,
+      mate ? h('p.mates', `A pair with ${theName(mate)}. Beat both for an extra upgrade.`) : null, last ? h('p.mates', `${run.foes.length ? 'She squishes everyone left. ' : ''}Then you fight her for the gold you carry.`) : E.levelOf(run.round + 1) > E.levelOf(run.round) ? h('p.mates', `${E.actName(run.round + 1)}: tougher monsters.`) : null,
       !full ? null : h('p.warn', `The table is full. They hit ${RUN.cap * RUN.unite} harder each turn until one falls.`)] }));
   }
   function dieSheet(k) {
@@ -539,7 +547,7 @@ export function mountBattle(root, ctx) {
     const tip = [ // a few words each: nobody reads more in the middle of a fight (Dave: "say less")
       { id: 'spill', when: !!plan.pv.spill, at: [cards.get(plan.pv.spill?.uid)?.el], name: 'Your straight carries over!', say: ['The extra ', amount('atk', plan.pv.spill?.n || 0), ' hits the next monster. ', h('em', 'Only a straight does that.')] },
       { id: `run${row?.length}`, when: !!row, at: row?.slots, name: `${row?.length} in a row!`, say: seen.includes('spill') ? [`A straight is bonus Attack.`] : ['A straight is bonus Attack. ', h('em', 'Extra damage hits the next monster.')], more: () => ladder(row.length) },
-      { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Beat the Ember Queen', say: [`She comes in round ${run.finish}. Your score is `, h('em', 'the gold you gather throughout the journey.')] },
+      { id: 'goal', when: run.turn > 1, at: [roundB.parentNode], name: 'Beat the Ember Queen', say: [`She comes in round ${run.finish}. Spend gold to get stronger. `, h('em', 'What you bring home is your score.')] },
       { id: 'hits', when: !!hitter, at: [hitter?.badge], name: 'How hard it hits', say: ['Add the star and the die. ', h('em', 'Shields stop it.')] },
       { id: 'fists', when: !run.dice.NW && !run.dice.NE, at: ['W', 'E'], name: 'Your hands punch', say: [h('b', `${B.W}\u00a0+\u00a0${B.E}`), '\u00a0is\u00a0', amount('atk', B.W + B.E), `. Want more? Tap up to ${ROLLS.most} dice to reroll.`] },
       { id: 'same', when: !!same, at: same?.slots, name: `Three ${same?.of}s!`, say: ['Across: ', amount('atk', `+${TRIPLE}`), '. Down: ', amount('block', `+${TRIPLE}`), '.'] },
@@ -565,7 +573,7 @@ export function mountBattle(root, ctx) {
 
   // ---------------------------------------------------------------- begin, or carry on
   fitScreen(); refresh(); for (const id of [run.next, RUN.boss, ...run.foes.map((f) => MONSTERS[f.id].helper)]) if (id) new Image().src = foeArt(id);
-  if (run.round === 1 && run.turn <= 1 && run.phase === 'roll') later(350, actTitle);
+  if (run.round === 1 && run.turn <= 1 && run.phase === 'roll') later(350, actTitle); else later(350, dare);
   if (run.phase === 'over' || run.phase === 'deck' || run.phase === 'card') { busy = true; later(0, settle); }
   return { destroy() { dead = true; ro.disconnect(); tray?.destroy(); for (const w of waits) clearTimeout(w.id); for (const id of timers) clearTimeout(id); for (const a of moving) a.cancel(); waits.clear(); timers.clear(); moving.clear(); screen.remove(); } };
 }

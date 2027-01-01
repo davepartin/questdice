@@ -235,7 +235,7 @@ export function openUpgrade(root, run, { save } = {}) {
     }
 
     function drawFoot() {
-      if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. The first size is free.')); return; }
+      if (!pick) { foot.replaceChildren(h('p.up-hint', run.picks[0].first ? 'Tap one, then choose its side.' : 'Tap a card. The first size is free. Gold you keep is your score.')); return; }
       const { i, step, side } = pick; const c = run.offer.cards[i]; const price = E.priceOf(step); const short = price - run.gold; const ok = E.canTake(run, i, step, side);
       foot.replaceChildren(h('button.btn.main.up-take', { disabled: !ok, onclick: take }, c.kind === 'keep' ? keepWhat(run) : short > 0 ? ['You need ', String(short), ' more ', icon('gold')] : (c.needsSide || c.swap) && !side ? (c.swap ? 'Pick the power to trade' : 'Pick left or right') : [`Take ${lvOf(run, c, step, side) != null ? powerName(c.id, lvOf(run, c, step, side)) : price ? STEP_NAME[step] : 'it'}`, ...(price ? [` for ${price} `, icon('gold')] : [' (free)'])]));
     }

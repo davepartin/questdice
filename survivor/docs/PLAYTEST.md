@@ -703,3 +703,21 @@ Steady is worse than what was there. Growing is what makes sitting cost somethin
 Tried and left out: the new one smashes the weakest and takes its place. Without a warning good players fell from 46% to 34%, because a monster they had nearly beaten was taken away with its upgrade. With a fair warning it came once in three to ten runs.
 
 An act's name now waits for a tap. A tap in its first half second does not count, because that one was meant to hurry the fight along.
+
+## Your score is the gold you bring home (2027-01-01)
+
+Dave: "What if your score is your unspent gold", and then "the boss battle is fighting for the gold that you've acquired". A good test player who takes only free upgrades from some round on, 570 to 720 runs each:
+
+| Stops paying | Wins | Gold when she lands, of those who win |
+|---|---|---|
+| never | 44% | 39 |
+| from round 22 | 42% | 149 |
+| from round 19 | 35 to 39% | 209 to 224 |
+| from round 16 | 28% | 311 |
+
+So there is a real choice, and no plan is best at both. With a Gold Die: 277 gold and 26% from round 19, 391 and 16% from round 16. More to bring home, and a smaller chance to do it.
+
+- **Why it is sealed when she lands.** Counted to the end, about 170 to 210 gold was rolled in her battle alone, where it cannot be spent. Real gold winners rolled 454 to 509 there.
+- **Showboat** at its old pay (4 to 12 gold) brought 274 home from round 19 against 224 without it, at no cost in wins. At half pay it is 233 against 209.
+- **Real winners**, none of whom was trying to save, had 551, 212, 152, 138, 121, 68, 65, 51, 30 and 28 gold when she landed.
+- The Queen is beaten about as often as before without Goldbelly.

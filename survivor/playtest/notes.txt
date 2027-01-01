@@ -41,9 +41,9 @@ You start with four white dice (N, W, E, S) and the heart. Cards fill the empty 
 - The run has four acts of six rounds: 1 to 6, 7 to 12, 13 to 18 and 19 to 24. Each one brings tougher monsters. Act three starts gently: new monsters hit a little softer in rounds 13 to 16.
 - Powers start cheap and cost more as they grow: 1 magic less than their full price at levels 1 and 2, 1 more at level 5.
 - Every monster has its own trick, and who to hit first is the puzzle. A few to know: the Crypt Spider webs one more die every turn (three at most) until it falls. The Vault Sentinel is solid rock every other turn. Wildfire bursts on its third turn. The Moon-Jelly mends all the others. Big Mungo is only a huge heap of health.
-- Round 25 is the last. The Ember Queen lands on every other monster (they pay nothing), and you meet her with full health and magic. Her battle has three parts. First it is only you and her. Below two thirds of her health an egg hatches every other turn, a small copy of a monster you met this run, and it is shown ahead of time; one of them is Little Goldbelly, worth 40 gold if you catch it within two turns. In her last third she breathes fire every second turn, but every die on your grid strikes for its number too. When she falls you have beaten the game.
+- Round 25 is the last. The Ember Queen lands on every other monster (they pay nothing), and you meet her with full health and magic. Her battle has three parts. First it is only you and her. Below two thirds of her health an egg hatches every other turn, a small copy of a monster you met this run, and it is shown ahead of time. In her last third she breathes fire every second turn, but every die on your grid strikes for its number too. When she falls you have beaten the game.
 - The story: the Queen cannot make anything of her own. She puts an ember in good creatures and twists them. When she falls every ember goes out, and they are free.
-- Your score is all the gold you make. Spending it never lowers your score. Showboat's gold does not count, nor does gold you win back from a thief.
+- Your score is the gold you bring home: what is in your purse when the Queen lands, if you beat her. Every upgrade you pay for comes out of it, so you spend your score to stay alive. When she lands it is sealed: no more gold is added, and you fight her for what you carry. Fall, to her or to anyone, and it is all lost; then all that counts is how far you got.
 
 PART 1: REALLY PLAY (this matters most)
 Play at least two runs to the end, making every choice yourself by reading the board. No loop or bot for this part.
@@ -67,7 +67,7 @@ Nothing demonic, satanic or occult. Tried and left out: monsters that sometimes 
 every blow's leftover damage carrying on (it makes all the monsters one big pile of health; only straights do it).
 
 YOUR REPORT, in plain words (the maker is not a programmer), 450 words at most
-1. How far each run you played yourself got, what beat you (or if you won), and your gold made. If you could not run this file, say so and stop: do not make up a run.
+1. How far each run you played yourself got, what beat you (or if you won), and the gold you brought home or lost. If you could not run this file, say so and stop: do not make up a run.
 2. Your best two or three moments, with the turn or round, and why they felt good.
 3. Where it was dull, confusing, unfair or on autopilot, and in which rounds.
 4. Which choices mattered and which did not.

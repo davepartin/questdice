@@ -17,9 +17,9 @@ function foes() {
 }
 function show() {
   const total = s.foes.reduce((a, f) => a + E.hitOf(s, f), 0);
-  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold}  gold made ${s.score} (your score)  [${s.phase}]`);
-  if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}, every ember went out, and her creatures are free. Your score is ${s.score} gold made; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
-  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}, gold made ${s.score}`); say(`  next time: ${E.tipFor(s)}`); return; }
+  say(`--- turn ${s.turn}  round ${s.round}  health ${s.hp}/${s.maxHp}  magic ${s.magic}/${s.maxMagic}  gold ${s.gold} (your score${s.sealed ? ', at stake: no more is added' : ' if you bring it home'})  [${s.phase}]`);
+  if (s.won) { say(`YOU BEAT THE GAME: the Ember Queen fell on turn ${s.turn}, every ember went out, and her creatures are free. Your score is ${s.gold}, the gold you bring home; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}`); return; }
+  if (s.phase === 'over') { say(`FELL to ${s.killer?.name} in round ${s.round}, turn ${s.turn}; ${s.stats.kills} kills, ${s.stats.upgrades} upgrades, best blow ${s.stats.best}; the ${s.gold} gold you carried is lost`); say(`  next time: ${E.tipFor(s)}`); return; }
   foes(); say(!s.next ? `  the last round: just you and her. Beat the Ember Queen and you win${E.lastStand(s) ? '. YOUR LAST STAND: every die on the grid also strikes for its number' : ''}   (all hits together ${total})` : `  ${s.clock == null ? 'next, as soon as you beat this one' : `coming in ${s.clock} turn${s.clock > 1 ? 's' : ''}`}: ${D.MONSTERS[s.next].name} L${D.MONSTERS[s.next].lv}${s.mate?.id === s.next && s.foes.some((f) => f.uid === s.mate.uid) ? `, a pair with #${s.mate.uid}: if they meet, beat both for an extra upgrade` : ''}   (all hits together ${total})`);
   if (s.phase === 'deck') { say(`CHOOSE A DECK (${s.picks.length} waiting): ${E.decksOpen(s).join(', ')}`); body(); return; }
   if (s.phase === 'card') { say(`${s.offer.deck} deck, keep one:`); s.offer.cards.forEach((c, i) => say(`  ${i + 1}. ${cardText(c)}`)); body(); return; }

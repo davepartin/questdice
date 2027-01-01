@@ -24,8 +24,8 @@ test('no first weapon is far stronger than the others', async () => {
   for (const [i, n] of all.entries()) between(n, 8, 22, `the round a hasty Knight reaches starting with ${ids[i]} (${seen})`);
 });
 
-test('the game can be beaten, and a win is a round 30 run with a good deal of gold made', () => {
-  const s = Array.from({ length: 14 }, (_, i) => i + 1).map((n) => playRun(n, { look: 3 })).find((x) => x.won); assert.ok(s, 'none of fourteen runs won (about one in five does)'); assert.equal(s.round, E.newRun({}).finish); assert.ok(s.hp > 0); between(s.score, 600, 2200, 'the gold a winner makes');
+test('the game can be beaten, and a win takes a good deal of gold, most of it spent on the way', () => {
+  const s = Array.from({ length: 14 }, (_, i) => i + 1).map((n) => playRun(n, { look: 3 })).find((x) => x.won); assert.ok(s, 'none of fourteen runs won (about one in five does)'); assert.equal(s.round, E.newRun({}).finish); assert.ok(s.hp > 0); between(s.stats.goldEarned, 400, 1800, 'the gold a winner gathers'); assert.ok(s.score > 0 && s.score < s.stats.goldEarned / 2, `brought home ${s.score}`);
 });
 
 test('care pays, and every run ends', async () => {

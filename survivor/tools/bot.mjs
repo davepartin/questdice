@@ -13,7 +13,7 @@ const LINES = [['NW', 'N', 'NE'], ['W', 'C', 'E'], ['SW', 'S', 'SE'], ['NW', 'W'
 const RUNS = Array.from({ length: 1 << 11 }, (_, m) => { let best = 0; let now = 0; for (let v = 1; v <= 10; v++) { now = m >> v & 1 ? now + 1 : 0; if (now > best) best = now; } return best; });
 const SYM = ['atk', 'block', 'pierce', 'magic', 'heal', 'gold', 'splash']; const AT = Object.fromEntries(SYM.map((x, i) => [x, i]));
 export function table(s) {
-  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, has: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: s.heart, out: E.snuffed(s), lanes: LANES.filter((L) => s.dice[L.hand]).map((L) => ({ w: L.weapon, h: L.hand, red: [strengthOf(s.dice, L) === 'atk', ...Array.from({ length: s.dice[L.weapon]?.size || 0 }, (_, i) => strengthOf(s.dice, L, i + 1) === 'atk')] })), last: E.lastStand(s), edge: s.edge, skin: s.skin };
+  const on = E.slotsOn(s); const t = { on, pay: {}, num: {}, has: {}, lines: LINES.map((l, i) => [l, i < 3 ? 0 : 1]).filter(([l]) => l.every((k) => s.dice[k])), heart: s.heart, sealed: !!s.sealed, out: E.snuffed(s), lanes: LANES.filter((L) => s.dice[L.hand]).map((L) => ({ w: L.weapon, h: L.hand, red: [strengthOf(s.dice, L) === 'atk', ...Array.from({ length: s.dice[L.weapon]?.size || 0 }, (_, i) => strengthOf(s.dice, L, i + 1) === 'atk')] })), last: E.lastStand(s), edge: s.edge, skin: s.skin };
   for (const k of on) { const d = s.dice[k]; t.pay[k] = [null]; t.num[k] = [0]; t.has[k] = [0];
     for (let v = 1; v <= d.size; v++) {
       const a = [0, 0, 0, 0, 0, 0, 0]; const f = E.faceAt(d, v); t.num[k][v] = v; t.pay[k][v] = a; let has = 0; const show = (x) => { has |= 1 << AT[x]; };
@@ -31,7 +31,7 @@ export function count(t, b) {
   const T = { atk, block, pierce, magic, heal, gold, splash, all: 0 }; const h = b.C;
   if (h && !t.out) { const x = HEART_SYM[h]; const bit = 1 << AT[x]; let n = 0; for (const k of t.on) if (t.has[k][b[k]] & bit) n += 1; T[x] += n * heartAdds(t.heart, h); }
   for (const [l, down] of t.lines) { const n = t.num[l[0]][b[l[0]]]; if (n && n === t.num[l[1]][b[l[1]]] && n === t.num[l[2]][b[l[2]]]) { T.three = 1; if (down) T.block += TRIPLE; else T.atk += TRIPLE; } }
-  T.row = STRAIGHT[RUNS[mask]] || 0; T.atk += T.row; return T;
+  T.row = STRAIGHT[RUNS[mask]] || 0; T.atk += T.row; if (t.sealed) T.gold = 0; return T;
 }
 
 // How good locking in with these totals would be (the same sums as the rules, without copying the run). Returns { v, target }.
