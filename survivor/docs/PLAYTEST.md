@@ -673,3 +673,16 @@ So gold is a real choice now: about a third more of it, for a good deal more ris
 **Tried and left out:** the Gold Die's number coming off your Attack (Dave did not like it), and the Sword's gold sides looting instead of hitting (all-in gold won 12%).
 
 **A trap in the testing:** a computer player told to want a Sword took every Sword it saw and ended with two and no shield, which made gold look twice as costly as it is. Tell it to want one, and keep it.
+
+## Big Mungo gets hungry (2027-01-01)
+
+Dave: "He just holds a spot and is helpful sometimes." In 18 real meetings he stood a middle 26 turns, was the target on 6% of them, and hit for 4.5 where the monsters beside him hit for 6.6. Played on both ways for 14 turns, leaving him till last kept 66% health and going for him first 44%: he was on your side.
+
+Now every other monster that falls makes him hit 2 harder, and he has 112 health (was 185). Left till last 52%, gone for first 54%: about even, where it was 66 and 44.
+
+| same seeds | as he was | hungry |
+|---|---|---|
+| always hits the weakest (about 1,900 runs each) | won 20% | won 17% |
+| reads the table (about 670 runs each) | won 50% | won 47% |
+
+Tried: 1 harder every turn (the same as Rage, and much harder on everyone), 1 harder every other turn (still best left alone), and hungry with 130 or more health (typical players fell to 14%).

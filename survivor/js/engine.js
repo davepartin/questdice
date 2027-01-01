@@ -265,6 +265,7 @@ export function lockIn(s) {
     const other = f.mate && s.foes.find((x) => x.uid === f.mate); const both = !!f.alone; if (other) other.alone = true; if (both) s.picks.push({ from: f.uid, foe: f.id, each: false, pair: true }); // the second of a pair to fall: one more upgrade
     ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g + f.carried, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] }); if (both) ev.push({ t: 'both', uid: f.uid });
   }
+  const fell = s.foes.filter((f) => f.hp <= 0).length; if (fell) for (const f of s.foes) if (f.hp > 0 && f.traits.hungry) { const n = f.traits.hungry * fell; f.bonus += n; f.fed = (f.fed || 0) + fell; ev.push({ t: 'feed', uid: f.uid, n }); } // every one that falls in front of it makes it stronger
   const won = bossOf(s)?.hp <= 0; const room = s.foes.length >= RUN.cap; s.foes = s.foes.filter((f) => f.hp > 0); const rest = room && s.foes.length > 0 && s.foes.length < RUN.cap && s.clock != null && breathes(s);
   if (won) { const row = T.combos.find((c) => c.kind === 'straight'); s.stats.last = { n: T.atk + T.pierce + T.all, row: row?.length || 0 }; s.won = true; s.phase = 'over'; s.picks = []; ev.push({ t: 'won', id: RUN.boss }); return ev; }
   // the monsters' own upkeep
@@ -380,6 +381,7 @@ export function foeNow(f, s) {
     stone: () => (f.faded ? 'Rock this turn.' : f.cracked ? 'Cracked now!' : 'Rock next turn.'),
     fuse: () => (f.fuseIn === 1 ? 'Bursts this turn!' : f.fuseIn ? (f.fuseIn === 2 ? 'Bursts next turn.' : `Bursts in ${turns(f.fuseIn - 1)}.`) : ''),
     flee: () => (f.fleeIn === 1 ? 'Last chance!' : f.fleeIn ? `${turns(f.fleeIn)} left.` : ''),
+    hungry: () => (f.fed ? `Fed ${f.fed === 1 ? 'once' : f.fed === 2 ? 'twice' : `${f.fed} times`}.` : ''),
     web: () => (f.webs?.length ? `${f.webs.length} stuck now.` : ''),
     brood: () => (s?.egg ? `Next egg: ${MONSTERS[s.egg.id].name}, in ${turns(s.egg.in)}.` : ''),
     breath: () => (f.breathIn === 1 ? 'Fire this turn!' : f.breathIn ? 'Fire next turn.' : ''),

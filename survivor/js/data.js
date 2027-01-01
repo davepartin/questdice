@@ -146,7 +146,7 @@ export const RUN = {
   // (Dave: contrast pairs). of: who may come (the one you could leave, and then the one that changes your mind), and what to say when they meet. Beat both, if they met, for one more upgrade
   pairs: [
     { from: 14, to: 17, of: [{ ids: ['treant', 'direbear'], say: 'One heals. One gets angrier.' }, { ids: ['ironwarden', 'direbear'], say: 'One wears armor. One gets angrier.' }, { ids: ['treant', 'dirgesinger'], say: 'One heals. One makes it hit harder.' }] },
-    { from: 20, to: 22, of: [{ ids: ['mungo', 'direbear'], say: 'One just stands there. One gets angrier.' }, { ids: ['mungo', 'stormtyrant'], say: 'One just stands there. One goes past your Shields.' }, { ids: ['foxrogue', 'direbear'], say: 'One carries gold. One gets angrier.' }, { ids: ['silkwood', 'dirgesinger'], say: 'One webs your dice. One makes it hit harder.' }] },
+    { from: 20, to: 22, of: [{ ids: ['mungo', 'direbear'], say: 'One gets hungrier. One gets angrier.' }, { ids: ['mungo', 'stormtyrant'], say: 'One gets hungrier. One goes past your Shields.' }, { ids: ['foxrogue', 'direbear'], say: 'One carries gold. One gets angrier.' }, { ids: ['silkwood', 'dirgesinger'], say: 'One webs your dice. One makes it hit harder.' }] },
   ],
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
@@ -171,7 +171,8 @@ export const TRAITS = {
   snuff: { name: 'Snuff', aim: 'Beat it to light it again.', text: () => 'Puts out your heart. It boosts nothing.' },
   fuse: { name: 'Fuse', aim: 'Beat it in time, or raise Shields.', text: (n) => `Bursts on its third turn: ${n} more damage, and it pays nothing.` },
   tend: { name: 'Mender', aim: 'Beat it, or nobody falls.', text: (n) => `Heals all the others ${n} every turn.` },
-  lump: { name: 'Big Lump', aim: 'Hit the dangerous ones first.', text: () => 'Lots of health. No tricks.' },
+  hungry: { name: 'Hungry', aim: 'Beat it before you feed it.', text: (n) => `Hits ${n} harder each time another monster falls.` },
+  lump: { name: 'Big Lump', aim: 'Hit the dangerous ones first.', text: () => 'Lots of health. No tricks.' }, // nobody has this now: for a Mungo already standing in a saved run
   flee: { name: 'Flies Off', aim: 'Chase it, or stay on the Queen?', text: (n) => `${n} gold if you beat it in 2 turns.` },
   brood: { name: 'The Nest', aim: 'Clear the little ones, or race her?', text: () => 'An egg hatches every third turn.' },
   breath: { name: 'Last Stand', aim: 'Every die you have strikes now.', text: (n) => `Fire every second turn: ${n} more damage.` },
@@ -207,7 +208,7 @@ export const MONSTERS = Object.fromEntries([
   m('hivedrone', 'Glass-Hive Stinger', 2, 96, 6, 0, 11, { rage: 2 }),
   m('gargoyle', 'Vault Sentinel', 2, 104, 10, 4, 12, { stone: 1 }),
   m('moonjelly', 'Peepers, the Moon-Jelly', 2, 92, 4, 0, 12, { tend: 18 }),
-  m('mungo', 'Big Mungo', 2, 185, 4, 0, 14, { lump: 1 }),
+  m('mungo', 'Big Mungo', 2, 112, 4, 0, 14, { hungry: 2 }), // he used to just stand there with 185 health, hitting for 4: a friend, holding a place something meaner would have had (Dave)
 
   m('ogre', 'Hill Ogre', 3, 138, 10, 1, 18, { slam: 1 }),
   m('treant', 'The Wrath-Oak', 3, 112, 6, 0, 18, { regrow: 14 }),

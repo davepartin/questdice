@@ -154,9 +154,9 @@ export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best', fi
   const card = o.cards[best.i]; E.takeCard(s, best.i, best.step, best.side); return { deck: d, card, step: best.step, offered, gold };
 }
 // Simple habits, to see what choosing a target is worth: the weakest, the hardest hitter, or the one whose trait costs most if it stays
-const GRIEF = { howl: 5, rage: 5, regrow: 4, drain: 4, snuff: 4, call: 4, thief: 3, web: 3, pierce: 3, bounty: 3, slam: 2, thorns: -2, armour: -1 };
+const GRIEF = { howl: 5, rage: 5, hungry: 4, regrow: 4, drain: 4, snuff: 4, call: 4, thief: 3, web: 3, pierce: 3, bounty: 3, slam: 2, thorns: -2, armour: -1 };
 // what a monster costs you each turn it lives: its own hits, what it adds to the others', and what grows, heals or is stolen
-const trouble = (s, f) => { const t = f.traits; const others = s.foes.filter((x) => x !== f && x.hp > 0).length; return (1 + f.die) / 2 + f.bonus + (t.slam ? 2 + f.bonus / 3 : 0) + (t.howl || 0) * others + (t.rage || 0) * 3 + (t.drain ? 3 : 0) + (t.snuff ? 4 : 0) + (t.thief ? 2 : 0) + (t.pierce ? 3 : 0) + (t.web ? 5 : 0) + (f.fuseIn ? t.fuse / f.fuseIn : 0) + (t.tend || 0) * others * 0.7 + (f.fleeIn ? 6 : 0) + (t.call ? 4 : 0) + (t.regrow || 0) * 0.3; };
+const trouble = (s, f) => { const t = f.traits; const others = s.foes.filter((x) => x !== f && x.hp > 0).length; return (1 + f.die) / 2 + f.bonus + (t.slam ? 2 + f.bonus / 3 : 0) + (t.howl || 0) * others + (t.rage || 0) * 3 + (t.hungry || 0) * 1.5 + (t.drain ? 3 : 0) + (t.snuff ? 4 : 0) + (t.thief ? 2 : 0) + (t.pierce ? 3 : 0) + (t.web ? 5 : 0) + (f.fuseIn ? t.fuse / f.fuseIn : 0) + (t.tend || 0) * others * 0.7 + (f.fleeIn ? 6 : 0) + (t.call ? 4 : 0) + (t.regrow || 0) * 0.3; };
 const AIM = { weakest: (s, f) => -f.hp - (E.isRock(f) ? 1e4 : 0), // the one real players use nearly every turn
   healthiest: (s, f) => f.hp, hardest: (s, f) => E.hitOf(s, f), trait: (s, f) => Math.max(0, ...Object.keys(f.traits).map((t) => GRIEF[t] || 0)) * 100 - f.hp, clever: (s, f) => trouble(s, f) / Math.max(6, f.hp) * (E.isRock(f) ? 0 : f.faded ? 0.1 : f.cracked ? 2 : 1),
   // someone who reads the table: finish the one that matters most if you can, or else wear down the one that costs you most for its health

@@ -180,6 +180,13 @@ test('magic saves up to 20, and a run begun when it was 10 gets the room when it
   const s = armed(3); assert.deepEqual([D.HERO.maxMagic, s.maxMagic], [20, 20]); const board = { NW: 1, W: 3, N: 3, C: 6, E: 3, S: 3 }; set(s, board); s.hp = s.maxHp = 9999; s.magic = 15; E.lockIn(s); assert.equal(s.magic, 20, 'never past the limit');
   for (const extra of [0, 5]) { const old = armed(3); delete old.magicBase; old.maxMagic = 10 + extra; old.magic = 7; const now = E.carryOn(JSON.parse(JSON.stringify(old))); assert.deepEqual([now.maxMagic, now.magic], [20 + extra, 7]); assert.equal(E.carryOn(now).maxMagic, 20 + extra, 'only once'); }
 });
+test('Big Mungo is hungry: every other monster that falls makes him hit harder, and he says so', () => {
+  const s = armed(6); const f = s.foes[0]; const mk = (uid, id, hp, more) => ({ ...structuredClone(f), uid, id, name: D.MONSTERS[id].name, hp, maxHp: 200, traits: { ...D.MONSTERS[id].traits }, faded: false, roll: 1, bonus: 0, slamIn: 0, ...more }); s.hp = s.maxHp = 999; s.clock = 2;
+  const board = { NW: 3, NE: 2, W: 2, E: 4, N: 1, S: 1, C: 1 }; s.foes = [mk(1, 'mungo', 200), mk(2, 'puffball', 1)]; set(s, board); assert.ok(E.setTarget(s, 2)); let ev = E.lockIn(s); const m = () => s.foes.find((x) => x.uid === 1); const n = D.MONSTERS.mungo.traits.hungry;
+  assert.deepEqual([m().bonus, m().fed], [n, 1]); assert.deepEqual(ev.filter((e) => e.t === 'feed').map((e) => [e.uid, e.n]), [[1, n]]); assert.match(E.foeNow(m(), s).hungry, /once/);
+  s.phase = 'shape'; s.picks = []; s.foes = [m(), mk(3, 'puffball', 150)]; set(s, board); E.setTarget(s, 3); ev = E.lockIn(s); assert.equal(m().bonus, n, 'nobody fell, so he goes without'); assert.ok(!ev.some((e) => e.t === 'feed'));
+  const old = JSON.parse(JSON.stringify(s)); old.foes[0].traits = { lump: 1 }; assert.ok(D.TRAITS[Object.keys(E.carryOn(old).foes[0].traits)[0]], 'one already standing in a saved run still has words');
+});
 test('every trait says what it does and why it matters when you choose who to hit', () => {
   for (const [id, t] of Object.entries(D.TRAITS)) { assert.ok(t.name && t.text(3), id); assert.ok(typeof t.aim === 'string' && t.aim.length > 12 && t.aim.length < 62, `${id}: a short reason`); }
   for (const k of Object.values(D.SYMS)) assert.equal(k.aim, undefined); for (const M of Object.values(D.MONSTERS)) for (const id of Object.keys(M.traits)) assert.ok(D.TRAITS[id], `${M.name}: ${id}`);
