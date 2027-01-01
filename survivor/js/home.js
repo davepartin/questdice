@@ -59,7 +59,7 @@ function shareBtn(r) {
 const openTest = (root) => sheet(root, (shut) => h('div.hm-ask.hm-told', h('h2', 'You are a playtester'),
   h('p', 'Thank you! Dave is still shaping this game, and seeing real runs is how it gets better.'),
   h('p', 'The game saves the name you type, your kind of phone, the choices you make, and what you say when a run ends. Only Dave and the AI helping him build the game see it. Any name will do, and Dave can take your runs out if you ask.'),
-  h('p', 'If you join the leaderboard, everyone who plays can see the name you pick for it, your best round and the gold you brought home.'),
+  h('p', 'In a ranked quest, everyone who plays can see the name you typed, your best round and the gold you brought home. A practice quest stays off the leaderboard.'),
   h('button.btn.main', { onclick: tap(shut, 'uiClose') }, 'Got it')));
 function askHow(root) {
   const say = { again: '', best: '', stuck: '' }; let told = ''; const tell = () => { const now = JSON.stringify(say); if (now === told || now === '{"again":"","best":"","stuck":""}') return; told = now; answer({ ...say }); };
@@ -104,7 +104,7 @@ export function mountHome(root, ctx) {
       h('div.hm-call', h('p', `${SEASON.id === 'pre' ? 'The ' : ''}${SEASON.name} has begun`), h('h2', 'Bring the gold home'), h('p.how', 'Beat the Ember Queen. Most gold wins.')), // Dave: new and clean, one thing to read and one thing to do
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
         : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'Play')]),
-      h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), sending ? 'Leaderboard' : 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
+      h('nav.hm-nav', h('button', { onclick: tap(() => { const free = slots.findIndex((x) => !x); openRecords(el, false, null, free >= 0 && (() => nameHim(free, true))); }, 'uiOpen') }, glyph('cup'), sending ? 'Leaderboard' : 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
       sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, h('u', 'Dave can see how your runs go')),
     ].filter(Boolean));
   }
@@ -130,24 +130,30 @@ export function mountHome(root, ctx) {
     const counts = r.round > 1 || r.stats?.kills > 0;
     const close = sheet(el, (shut) => h('div.hm-ask', pic(heroArt(looks(r.look)), 'stand'), h('h2', `Retire ${name}?`),
       h('p', old ? 'The rules have changed. ' : '', counts ? `Round ${r.round} goes into your records.` : old ? '' : 'This hero is gone for good.'),
-      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = { ...endOf(r), season: r.log?.season || 'pre' }; } catch { end = { id: r.id, name, look: r.look, round: r.round, score: 0, made: 0, home: 0, lost: r.gold }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
+      h('div.pair', h('button.btn', { onclick: tap(shut, 'uiClose') }, old ? 'Not yet' : 'Keep fighting'), h('button.btn.danger', { onclick: tap(() => { if (counts) { let end; try { end = { ...endOf(r), season: r.log?.season || 'pre', ranked: r.log?.ranked ?? null }; } catch { end = { id: r.id, name, look: r.look, round: r.round, score: 0, made: 0, home: 0, lost: r.gold }; } addRecord({ ...end, name, retired: true, killer: null, killerId: null }); } if (!old) atOnce(r, { end: 'retired' }); clearSlot(i); shut(); draw(); }, 'deathEmber') }, 'Retire'))));
     return close;
   }
 
   // A new Knight: a name, a look, and into the fight. While typing, the name moves up out of the keyboard's way.
-  function openNew(slot) {
-    const called = (s) => (tidy(s) === NAMELESS ? '' : tidy(s)); const asked = sending && !leaders.joined(); let show = false; // once he has joined, his name there is his own business (Leaderboard, Change)
+  function openNew(slot) { if (sending) askKind(el, (ranked) => nameHim(slot, ranked)); else nameHim(slot, null); }
+  function nameHim(slot, ranked) {
+    const called = (s) => (tidy(s) === NAMELESS ? '' : tidy(s));
     const prefs = loadPrefs(); let look = looks(prefs.look); let going = false;
     const figure = pic(heroArt(look), 'stand'); const name = h('input', { type: 'text', maxlength: NAME_MAX, value: called(prefs.name), placeholder: 'Type your name', 'aria-label': 'Your name', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' });
     name.addEventListener('focus', () => { name.closest('.hm-page').classList.add('typing'); const was = name.value; name.select(); setTimeout(() => { try { if (name.value === was) name.setSelectionRange(0, 99); } catch { /* fine */ } }, 30); }); name.addEventListener('blur', () => { name.value = called(name.value); scrollTo(0, 0); setTimeout(() => name.closest('.hm-page')?.classList.remove('typing'), 200); }); name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
     const row = h('div.looks', { role: 'radiogroup', 'aria-label': 'Look' }, HERO_LOOKS.map((k) => h('button', { role: 'radio', 'aria-label': LOOK_NAME[k] || k, 'data-look': k, onclick: tap(() => { look = k; figure.src = heroArt(k); figure.classList.remove('hop'); void figure.offsetWidth; figure.classList.add('hop'); mark(); }, 'select') }, pic(heroArt(k), 'stand'))));
     const mark = () => { for (const b of row.children) b.setAttribute('aria-checked', String(b.dataset.look === look)); }; mark();
-    const join = asked && h('button.hm-switch', { role: 'switch', 'aria-checked': 'false', onclick: tap(() => { show = !show; join.setAttribute('aria-checked', String(show)); if (show && !called(name.value)) name.focus(); }, 'select') }, h('span', h('b', 'Put me on the leaderboard'), h('small', 'Everyone sees your name and best run.')), h('i'));
-    const fight = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs({ ...who, met: true }); if (show) leaders.join(who.name); ctx.start(slot, who); }; const met = !!loadPrefs().met;
+    const fight = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs({ ...who, met: true, ...(ranked ? { board: who.name } : {}) }); ctx.start(slot, who, ranked); }; const met = !!loadPrefs().met;
     const begin = () => { if (met) fight(); else page(el, 'The Dice Grid', 'hm-meet', () => [...meet(look), h('button.btn.main.big', { onclick: () => { play('lockIn'); fight(); } }, 'Into the fight')]); };
-    page(el, 'New Knight', 'hm-make', () => [h('div.stage', h('div.light'), figure), h('label.plaque', name), row, join,
-      h('button.btn.main.big', { onclick: () => { if (show && !called(name.value)) { play('error'); name.focus(); return; } play(met ? 'lockIn' : 'uiOpen'); begin(); } }, met ? 'Into the fight' : 'Next')]);
+    page(el, ranked == null ? 'New Knight' : ranked ? 'Ranked quest' : 'Practice quest', 'hm-make', () => [h('div.stage', h('div.light'), figure), h('label.plaque', name, ranked && h('span', 'This name goes on the leaderboard')), row,
+      h('button.btn.main.big', { onclick: () => { if (ranked && !called(name.value)) { play('error'); name.focus(); return; } play(met ? 'lockIn' : 'uiOpen'); begin(); } }, met ? 'Into the fight' : 'Next')]);
   }
+}
+
+// Before the first roll (Dave: "I should be asked that before I ever start playing"). Only the best ranked quest counts, so a bad one never hurts.
+function askKind(root, then) {
+  const kind = (ranked, name, say) => h(`button.btn.hm-kind${ranked ? '.main' : ''}`, { onclick: () => { play('select'); shut(); then(ranked); } }, h('b', name), h('small', say));
+  const shut = sheet(root, () => h('div.hm-ask', h('h2', 'Ranked or practice?'), kind(true, 'Ranked quest', 'Your name and best run go on the leaderboard.'), kind(false, 'Practice quest', 'Just for fun. Stays off the leaderboard.')));
 }
 
 // Her throne on the town's gold: the picture, the fire's own light, and a few sparks going up.
@@ -197,31 +203,31 @@ function openHow(root, then) {
 // ------------------------------------------------------------------ the leaderboard, and this phone's own runs beside it
 const actWord = (r) => (r.round >= RUN.finish ? 'the Ember Queen' : `${actName(r.round)}, round ${r.round},`);
 const fate = (r) => (r.won ? 'Beat the Ember Queen' : r.killer ? `Fell to ${theFoe(r.killer)}` : r.retired ? 'Retired, still standing' : '');
-function openRecords(root, own = false, then) { // own: open on this phone's runs
+function openRecords(root, own = false, then, go) { // own: open on this phone's runs. go: begins a new quest
   if (!sending) { page(root, 'Records', 'hm-records', myRuns, then); return; } // a copy on someone's computer has no leaderboard
   const body = h('div.hm-side', { role: 'tabpanel' }); const tabs = h('div.hm-tabs', { role: 'tablist' }, ['Everyone', 'My runs'].map((t, i) => h('button', { role: 'tab', onclick: tap(() => pick(i)) }, t)));
-  const pick = (i) => { [...tabs.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === i))); if (i) body.replaceChildren(...myRuns()); else everyone(body, root); };
-  page(root, 'Leaderboard', 'hm-records', () => [tabs, body], then); pick(own ? 1 : 0);
+  const pick = (i) => { [...tabs.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === i))); if (i) body.replaceChildren(...myRuns()); else everyone(body, root, go && (() => { close(); go(); })); };
+  const close = page(root, 'Leaderboard', 'hm-records', () => [tabs, body], then); pick(own ? 1 : 0);
 }
 // Whoever brought gold home stands first, most gold at the top; then everyone still trying, farthest round at the top.
-async function everyone(body, root) {
+async function everyone(body, root, go) {
   const put = (...x) => body.replaceChildren(...x.flat().filter(Boolean)); const mark = h('div.none', h('p', 'Looking…')); put(mark); let t;
-  try { t = await leaders.table(); } catch (e) { if (mark.isConnected) put(h('div.none', pic(foeArt(RUN.boss), 'stand'), h('h3', e.status === 403 ? 'Opening soon' : 'No signal'), h('p', e.status === 403 ? 'The leaderboard is almost ready.' : 'The leaderboard could not be reached.'), h('button.btn', { onclick: tap(() => everyone(body, root)) }, 'Try again'))); return; }
+  try { t = await leaders.table(); } catch (e) { if (mark.isConnected) put(h('div.none', pic(foeArt(RUN.boss), 'stand'), h('h3', e.status === 403 ? 'Opening soon' : 'No signal'), h('p', e.status === 403 ? 'The leaderboard is almost ready.' : 'The leaderboard could not be reached.'), h('button.btn', { onclick: tap(() => everyone(body, root, go)) }, 'Try again'))); return; }
   if (!mark.isConnected) return; // he has gone on to his own runs
   const row = (x) => { const name = leaders.nameOf(x.name) || NAMELESS; return h('li', { class: `${x.won && x.place <= 3 ? `top t${x.place}` : ''}${x.me ? ' me' : ''}` }, h('div.line', h('span.rank', String(x.place)), pic(heroArt(looks(x.look)), 'face'), h('span.who', h('b', { style: fit(name), dir: 'auto' }, name), x.me && h('small', 'You')), h('span.far', x.won ? h('b', n0(x.gold), icon('gold')) : h('b', `Round ${x.round}`)))); };
-  const home = t.all.filter((x) => x.won); const road = t.all.filter((x) => !x.won); const name = leaders.joined(); const again = () => everyone(body, root);
+  const home = t.all.filter((x) => x.won); const road = t.all.filter((x) => !x.won); const best = leaders.myBest(); const name = leaders.joined() && (t.me?.name || leaders.joined()); const again = () => everyone(body, root, go);
   const list = h('ol.list', h('li.before.season', h('b', SEASON.name), SEASON.id === 'pre' ? 'Your best run counts. It starts fresh for Season 1.' : 'Your best run counts.'), home.length > 0 && [h('li.before', h('b', 'Home with the gold')), home.map(row)], road.length > 0 && [h('li.before', h('b', 'Still on the road')), road.map(row)], !t.all.length && h('li.before.empty', 'No one is on it yet. Be the first!'));
-  const say = !leaders.myBest() ? 'Your first finished run goes up by itself.' : t.state === 'off' ? 'Your line was taken down. Ask Dave about it.' : !t.me ? 'Your best run goes up as soon as it can be sent.' : null;
-  put(list, name ? h('p.kept', say && [say, h('br')], 'You are ', h('b', name), ' here. ', h('button.hm-link', { onclick: tap(() => openJoin(root, again), 'uiOpen') }, 'Change')) : h('div.hm-join', h('button.btn.main', { onclick: tap(() => openJoin(root, again), 'uiOpen') }, 'Join the leaderboard')));
+  const say = !best ? 'Your first ranked quest goes up by itself.' : t.state === 'off' ? 'Your line was taken down. Ask Dave about it.' : !t.me ? 'Your best run goes up as soon as it can be sent.' : null;
+  put(list, name ? h('p.kept', say && [say, h('br')], 'You are ', h('b', name), ' here. ', h('button.hm-link', { onclick: tap(() => openJoin(root, again), 'uiOpen') }, 'Change')) : best ? h('div.hm-join', h('button.btn.main', { onclick: tap(() => openJoin(root, again), 'uiOpen') }, `Put my ${best.won ? `${n0(best.home)} gold` : `round ${best.round}`} on it`)) : go && h('div.hm-join', h('button.btn.main', { onclick: tap(go, 'uiOpen') }, 'Play a ranked quest')));
   list.querySelector('.me')?.scrollIntoView({ block: 'nearest' });
 }
-// Joining is a choice: a name for the board, and a plain word about who sees it. The same sheet changes the name, or leaves.
+// For a run from before there was a choice, or one played without a name: the name, and a plain word about who sees it. The same sheet changes the name, or leaves.
 function openJoin(root, then) {
   const was = leaders.joined(); const prefs = loadPrefs(); const mine = leaders.nameOf(prefs.name); let quiet; let busy = false;
   const name = h('input', { type: 'text', maxlength: leaders.NAME_MOST, value: was || (mine === NAMELESS ? '' : mine), placeholder: 'Your name', 'aria-label': 'Your name on the leaderboard', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' }); const note = h('p.note', { role: 'status' });
   const close = sheet(root, (shut) => h('form.hm-tell.hm-name', { onsubmit: async (e) => { e.preventDefault(); if (busy) return; if (!leaders.nameOf(name.value)) { play('error'); note.textContent = 'Type a name first.'; name.focus(); return; } busy = true; play('lockIn'); name.blur(); note.textContent = 'One moment…'; await leaders.join(name.value); shut(); then?.(); } },
-    h('h2', was ? 'Your board name' : 'Join the leaderboard'), h('label', h('span', 'What should we call you?'), name), h('p', 'Everyone who plays can see this name, your best round and your gold. Nothing else. A nickname is fine.'), note,
-    h('div.pair', was ? h('button.btn', { type: 'button', onclick: async () => { if (busy) return; busy = true; play('click'); note.textContent = 'One moment…'; try { await leaders.leave(); shut(); then?.(); } catch { busy = false; note.textContent = 'That did not go through. Try again with a signal.'; } } }, 'Leave') : h('button.btn', { type: 'button', onclick: tap(shut, 'uiClose') }, 'Not now'), h('button.btn.main', was ? 'Save' : 'Join'))), { onclose: () => { quiet(); scrollTo(0, 0); } });
+    h('h2', was ? 'Your board name' : 'The leaderboard'), h('label', h('span', 'What should we call you?'), name), h('p', 'Everyone who plays can see this name, your best round and your gold. Nothing else. A nickname is fine.'), note,
+    h('div.pair', was ? h('button.btn', { type: 'button', onclick: async () => { if (busy) return; busy = true; play('click'); note.textContent = 'One moment…'; try { await leaders.leave(); shut(); then?.(); } catch { busy = false; note.textContent = 'That did not go through. Try again with a signal.'; } } }, 'Leave') : h('button.btn', { type: 'button', onclick: tap(shut, 'uiClose') }, 'Not now'), h('button.btn.main', was ? 'Save' : 'Add me'))), { onclose: () => { quiet(); scrollTo(0, 0); } });
   quiet = typing(root.lastElementChild); return close;
 }
 function myRuns() {
@@ -229,7 +235,7 @@ function myRuns() {
   return [all.length ? h('ol.list', all.map((r, n) => { const i = r.home == null ? n - now : n;
     const more = h('div.more'); const name = tidy(r.name);
     const head = h('button', { 'aria-expanded': 'false', onclick: () => { const open = head.getAttribute('aria-expanded') !== 'true'; play('click'); head.setAttribute('aria-expanded', String(open)); more.replaceChildren(...(open ? [h('div.last', board(r.dice, 44), h('div.facts', fact(n0(r.kills), 'Kills'), fact(n0(r.stats?.best), 'Best blow'), fact(n0(r.turns), 'Turns'), fact(n0(r.stats?.upgrades), 'Upgrades'))), shareBtn({ ...r, name })] : [])); if (open) li.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } },
-      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', when(r.at))), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', r.won || r.home == null ? `${r.won ? '' : `${actName(r.round)}, `}${n0(r.made)} gold` : actName(r.round))));
+      h('span.rank', String(i + 1)), h('span.who', h('b', { style: fit(name) }, name), h('small', fate(r)), h('small.date', `${when(r.at)}${r.ranked === false ? ', practice' : ''}`)), h('span.far', h('b', r.won ? 'Won!' : `Round ${r.round}`), h('small', r.won || r.home == null ? `${r.won ? '' : `${actName(r.round)}, `}${n0(r.made)} gold` : actName(r.round))));
     const li = h('li', { class: i < 3 ? `top t${i + 1}` : '' }, head, more); return r.home == null && !i ? [h('li.before', h('b', 'Older runs'), 'Scored by all the gold you gathered'), li] : li;
   })) : h('div.none', pic(heroArt(looks(loadPrefs().look)), 'stand'), h('h3', 'No records yet'), h('p', 'Your first Knight sets the mark to beat.')), h('p.kept', 'Kept on this phone only.')];
 }
@@ -263,18 +269,23 @@ export function mountOver(root, ctx, { slot, end, place, tip }) {
   const all = loadRecords().filter((r) => r.home != null); const best = all[0]; const name = tidy(end.name); const look = looks(end.look); const top = place === 0; let gone = false;
   const rank = top ? 'Your best yet!' : place > 0 && place < 10 ? `Your ${nth(place + 1)} best run` : best ? (best.won ? `Your best: ${n0(best.made)} gold brought home` : `Your best is round ${best.round}`) : '';
   const leave = (fn) => () => { if (gone) return; gone = true; fn(); };
-  const badge = h('button.ho-rank.go', { onclick: tap(() => { clearTimeout(ask); if (leaders.joined()) openRecords(el, false, stand); else openJoin(el, stand); }, 'uiOpen') });
-  const say = (text) => badge.replaceChildren(...[rank && h('small', rank), h('b', glyph('cup'), text)].filter(Boolean));
-  const stand = () => { if (!leaders.joined()) { say('Join the leaderboard'); return; } say('See the leaderboard'); leaders.table().then((t) => { if (t.me) say(`${nth(t.me.place)} on the leaderboard`); }, () => { /* no signal: it goes up next time */ }); }; stand();
+  const go = (who, ranked) => leave(() => { play('lockIn'); if (ranked) savePrefs({ board: who }); ctx.start(slot, { name: who, look }, ranked); })();
+  const again = () => { // a ranked quest is followed by another; after anything else, ask
+    clearTimeout(ask); if (!sending || end.ranked) { go(name, sending ? true : null); return; }
+    askKind(el, (ranked) => { if (!ranked || name !== NAMELESS) go(name, ranked); else openJoin(el, () => go(leaders.joined(), true)); });
+  };
+  const practice = end.ranked === false; const badge = practice ? h('div.ho-rank.go') : h('button.ho-rank.go', { onclick: tap(() => { clearTimeout(ask); if (leaders.joined()) openRecords(el, false, stand); else openJoin(el, stand); }, 'uiOpen') });
+  const say = (text) => badge.replaceChildren(...[rank && h('small', rank), h('b', !practice && glyph('cup'), text)].filter(Boolean));
+  const stand = () => { if (practice) { say('Practice quest'); return; } if (!leaders.joined()) { say('Put it on the leaderboard'); return; } say('See the leaderboard'); leaders.table().then((t) => { if (t.me) say(`${nth(t.me.place)} on the leaderboard`); }, () => { /* no signal: it goes up next time */ }); }; stand();
   const el = h('div', { class: `screen ho${top ? ' top' : ''}${end.won ? ' won' : ''}` },
     h('div.ho-sky', { 'aria-hidden': 'true' }, pic(bgArt(end.won ? 'camp' : 'the-glass-fields'), 'sky')),
-    h('div.ho-head', h('p', { style: fit(callHim(name)) }, `${callHim(name)} ${end.won ? 'is home' : end.round >= RUN.finish ? 'reached the Ember Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), sending ? badge : rank && h('div.ho-rank', top && glyph('cup'), rank)),
+    h('div.ho-head', h('p', { style: fit(callHim(name) + (!end.won && end.round >= RUN.finish ? '1234' : '')) }, `${callHim(name)} ${end.won ? 'is home' : end.round >= RUN.finish ? 'reached the Queen' : `reached ${actName(end.round)}`}`), h('h1', end.won ? 'Victory!' : `Round ${end.round}`), sending ? badge : rank && h('div.ho-rank', top && glyph('cup'), rank)),
     end.won ? feast(end, look) : h('div.ho-scene', { 'aria-hidden': 'true' }, pic(heroArt(look), 'stand'), end.killerId && pic(foeArt(end.killerId), 'foe')),
     end.won ? [h('div.ho-score', h('b', icon('gold'), n0(end.made)), h('span', top || !best?.won ? 'You brought it home. Can you bring more?' : `You brought it home. The most is ${n0(best.made)}.`)), tale(end)] // a player: "What's the goal with more gold at the end?"
       : [road(end.round), h('p.ho-fell', end.killer ? ['Felled by ', h('b', { style: { '--n': theFoe(end.killer).length } }, theFoe(end.killer))] : 'You gave it everything')], tip && h('p.ho-tip', h('b', 'Next time: '), tip),
     end.won ? h('div.facts.four', fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.low?.hp ?? end.stats?.upgrades), end.stats?.low ? 'Low health' : 'Upgrades'))
       : h('div.ho-last', board(end.dice, innerHeight < 660 ? 39 : 46), h('div.facts', fact(n0(end.lost), end.killerId === RUN.boss ? 'Gold she kept' : 'Gold lost', 'wide'), fact(n0(end.kills), 'Kills'), fact(n0(end.stats?.best), 'Best blow'), fact(n0(end.turns), 'Turns'), fact(n0(end.stats?.upgrades), 'Upgrades'))),
-    h('div.ho-btns', h('button.btn.main.big', { onclick: leave(() => { play('lockIn'); ctx.start(slot, { name, look }); }) }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
+    h('div.ho-btns', h('button.btn.main.big', { onclick: again }, end.won ? 'Play again' : 'Try again'), h('div', { class: sending ? 'trio' : 'pair' }, shareBtn({ ...end, name }), sending && h('button.btn', { onclick: tap(() => { clearTimeout(ask); askHow(el); }, 'uiOpen') }, 'Tell Dave'), h('button.btn', { onclick: leave(() => { play('click'); ctx.home(); }) }, 'Home'))));
   root.append(el); if (!isMuted()) music.start(end.won ? 'victory' : 'camp'); const cheer = top && setTimeout(() => play('level'), 900);
   const runs = loadPrefs().runs || 1; const ask = sending && (runs === 1 || runs % 3 === 0) ? setTimeout(() => askHow(el), 2600) : 0; // comes up by itself after the first run and every third; the button is always there
   return { destroy() { clearTimeout(cheer); clearTimeout(ask); el.remove(); } };

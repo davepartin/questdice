@@ -19,8 +19,12 @@ test('a better run takes its place, a worse one does not, and nothing is sent wh
   const n = sent.length; assert.equal(await L.post(), 'ok'); S.addRecord({ id: 'b', round: 12, won: false, made: 0, home: 0, season: SEASON.id }); arrive('b'); assert.equal(await L.post(), 'ok'); assert.equal(sent.length, n);
   S.addRecord({ id: 'c', round: 25, won: true, made: 160, home: 160, season: SEASON.id }); arrive('c'); assert.equal(await L.post(), 'ok'); assert.deepEqual([shown().run, shown().gold, shown().rank], ['c', '160', '1160']); S.addRecord({ id: 'z', round: 25, won: true, made: 900, home: 900, season: 'another' }); assert.equal(L.myBest().id, 'c');
 });
+test('a practice quest never counts, however good; a ranked one goes up under the name it was played with', async () => {
+  S.addRecord({ id: 'p', name: 'Dave', round: 25, won: true, made: 800, home: 800, season: SEASON.id, ranked: false }); arrive('p'); assert.equal(L.myBest().id, 'c'); assert.equal(await L.post(), 'ok'); assert.equal(shown().gold, '160');
+  S.addRecord({ id: 'q', name: 'Sir Davey', round: 25, won: true, made: 170, home: 170, season: SEASON.id, ranked: true }); arrive('q'); assert.equal(await L.post(), 'ok'); assert.deepEqual([shown().run, shown().name], ['q', 'Sir Davey']); assert.equal(await L.join('Dave P'), 'ok'); assert.equal(shown().name, 'Dave P');
+});
 test('with no signal it waits, and goes up the next time', async () => {
-  S.addRecord({ id: 'd', round: 25, won: true, made: 212, home: 212, season: SEASON.id }); arrive('d'); line = 'down'; assert.equal(await L.post(), 'wait'); assert.equal(shown().gold, '160'); line = 'up'; assert.equal(await L.post(), 'ok'); assert.equal(shown().gold, '212');
+  S.addRecord({ id: 'd', round: 25, won: true, made: 212, home: 212, season: SEASON.id }); arrive('d'); line = 'down'; assert.equal(await L.post(), 'wait'); assert.equal(shown().gold, '170'); line = 'up'; assert.equal(await L.post(), 'ok'); assert.equal(shown().gold, '212');
 });
 test('most gold first, then the farthest round; equal runs share a place', async () => {
   other('ann', 1212, 1); other('bob', 1300, 2); other('cat', 21, 3); other('dan', 21, 4); other('eve', 14, 5); const t = await L.table(); assert.deepEqual(t.all.map((x) => [x.place, x.id]), [[1, 'bob'], [2, 'ann'], [2, 'me'], [4, 'cat'], [4, 'dan'], [6, 'eve']]); assert.equal(t.me.place, 2);
