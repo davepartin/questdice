@@ -10,8 +10,8 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .btn .gl { margin-right: .5em; vertical-align: -.2em; }
 
 /* ---------------------------------------------------------------- the camp behind the title */
-.hm-camp { position: absolute; inset: 0; overflow: hidden; --bh: 60cqh; --fx: 50%; --fy: calc(var(--bh) * .53); }
-.hm-camp .sky { position: absolute; left: 0; top: 0; width: 100%; height: var(--bh); object-fit: cover; object-position: 63.5% 0; }
+.hm-camp { position: absolute; inset: 0; overflow: hidden; --bh: 66cqh; --fx: 50%; --fy: calc(var(--bh) * .6); }
+.hm-camp .sky { position: absolute; left: 0; top: 0; width: 100%; height: var(--bh); object-fit: cover; object-position: 50% 0; }
 .hm-camp::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(6, 8, 20, .62), rgba(6, 8, 20, .12) 26%, transparent calc(var(--bh) * .55), #0b0a12 calc(var(--bh) * .985)), radial-gradient(120% 60cqh at 50% var(--fy), transparent 30%, rgba(6, 6, 14, .55)); }
 .hm-camp .fire { position: absolute; left: var(--fx); top: var(--fy); width: 130cqw; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 170, 70, .5), rgba(255, 130, 40, .18) 45%, transparent); mix-blend-mode: screen; animation: hm-flicker 3.1s ease-in-out infinite; }
 @keyframes hm-flicker { 0%, 100% { opacity: .75; } 18% { opacity: 1; } 31% { opacity: .7; } 52% { opacity: .95; } 70% { opacity: .66; } 84% { opacity: .9; } }
@@ -26,19 +26,13 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .hm-title span { display: block; background: linear-gradient(#fff3cd 12%, #f6c869 46%, #b06f1e 60%, #f3c874 86%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hm-title .a { font-size: min(15.2cqw, 74px); letter-spacing: -.01em; }
 .hm-title .b { margin-top: .28em; font-size: min(7.6cqw, 38px); letter-spacing: .34em; padding-left: .34em; text-transform: uppercase; }
-.hm-gap { flex: 1 1 0; min-height: 6px; }
 .hm-warn { flex: none; text-wrap: balance; margin: 10px 14px 0; padding: 8px 12px; border-radius: 10px; background: #5a1420; border: 1px solid #ff8d8d; font-size: 15px; text-align: center; } .hm-warn b { display: block; font-size: 18px; }
-.hm-best { flex: none; align-self: center; display: flex; align-items: center; gap: .45em; max-width: calc(100% - 24px); min-height: 44px; margin: 0 0 10px; padding: 0 16px; border: 1px solid rgba(255, 215, 130, .45); border-radius: 22px; background: rgba(14, 12, 20, .78); font-size: 17px; cursor: pointer; white-space: nowrap; color: var(--gold-hi); }
-.hm-best b { font: 700 19px/1 var(--title); color: var(--gold); } .hm-best i { font-style: normal; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 
-/* first visit: three Knights wait by the fire */
-.live0 .hm-camp { --bh: 88cqh; } .live1 .hm-camp { --bh: 70cqh; } .live2 .hm-camp { --bh: 64cqh; }
-.hm-band { flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
-.hm-band img { flex: none; width: min(47cqw, 30cqh); filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .6)) brightness(.82); margin-bottom: 4.5cqh; }
-.hm-band img:nth-child(1) { margin-right: max(-22cqw, -14cqh); } .hm-band img:nth-child(3) { margin-left: max(-19cqw, -12cqh); scale: -1 1; }
-.hm-band img:nth-child(2) { z-index: 2; width: min(62cqw, 39cqh); margin-bottom: -.5cqh; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .65)) brightness(1.06); translate: 5cqw 0; }
-.live0 .hm-heroes { padding: 0 20px 12px; text-align: center; } .live0 .hm-heroes p { color: var(--dim); font-size: 17px; text-wrap: balance; }
-.btn.hm-first { min-height: 64px; font-size: 29px; }
+/* one thing to look at, one thing to read, one thing to do: her on the town's gold, and your Knight walking in */
+.hm-duel { flex: 1 1 0; min-height: 6px; position: relative; margin-top: 6px; container-type: size; } @container (max-height: 105px) { .hm-duel img { visibility: hidden; } } .hm-duel img { position: absolute; bottom: -8px; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .75)); } .hm-duel .queen { left: 50%; width: 92cqw; height: 100%; translate: -42% 0; object-position: 50% 100%; } .hm-duel .you { left: 0; width: 46cqw; height: 62%; object-position: 0 100%; } .hm-duel .you[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-8deg) brightness(.98) contrast(1.08) drop-shadow(0 10px 12px rgba(0, 0, 0, .75)); }
+.hm-call { flex: none; padding: 0 12px 14px; text-align: center; text-shadow: 0 2px 10px #000, 0 0 3px #000; } .hm-call p { font: 700 min(5cqw, 21px)/1.2 var(--title); color: #f3e6cc; } .hm-call h2 { margin: 2px 0 6px; font-size: min(7.7cqw, 38px); font-weight: 900; line-height: 1.1; white-space: nowrap; color: var(--gold-hi); } .hm-call .how { white-space: nowrap; font: 600 min(18px, 4.5cqw)/1.3 var(--body); color: #e4dccb; }
+.live0 .hm-heroes { padding: 0 20px 16px; } .live1 .hm-call, .live2 .hm-call, .live3 .hm-call { padding-bottom: 10px; } .live1 .how, .live2 .how, .live3 .how { display: none; } @container (max-height: 600px) { .live3 .hm-call, .live2 .hm-call p { display: none; } }
+.btn.hm-first { min-height: 68px; font-size: 34px; }
 
 /* the three places */
 .hm-heroes { flex: none; display: flex; flex-direction: column; gap: 9px; padding: 0 12px 10px; }
@@ -74,7 +68,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 
 /* the test version: one line under the buttons, and the questions after a run */
 .hm-nav:has(+ .hm-test) { padding-bottom: 0; }
-@media (max-width: 350px) { .hm-nav { grid-template-columns: 1fr 1fr 46px; gap: 6px; padding-left: 8px; padding-right: 8px; } .hm-nav button { gap: 4px; font-size: 14px; } .hm-nav .gl { width: 16px; height: 16px; } }
+@media (max-width: 350px) { .hm-hero { grid-template-columns: 76px minmax(0, 1fr) auto; column-gap: 4px; } .hm-hero .stand { width: 100px; } .hm-hero .go { padding-inline: 9px; font-size: 17px; } .hm-hero .hp b { font-size: 12px; white-space: nowrap; } .hm-nav { grid-template-columns: 1fr 1fr 46px; gap: 6px; padding-left: 8px; padding-right: 8px; } .hm-nav button { gap: 4px; font-size: 14px; } .hm-nav .gl { width: 16px; height: 16px; } }
 .hm-test { flex: none; text-wrap: balance; min-height: 44px; margin: 0; padding: 4px 12px max(4px, var(--sb)); border: 0; background: none; color: #cfc8bd; font-size: 14.5px; line-height: 1.25; text-shadow: 0 1px 3px #000; cursor: pointer; } .hm-test u { text-underline-offset: 3px; text-decoration-color: rgba(255, 220, 150, .5); }
 .hm-told p { font-size: 17px; } .hm-told .btn { width: 100%; } .hm-ask.hm-told p { text-wrap: pretty; }
 .hm-tell { display: flex; flex-direction: column; gap: 12px; text-align: left; } .hm-tell h2 { font-size: 25px; color: var(--gold-hi); text-align: center; } .hm-tell span { display: block; margin-bottom: 5px; font-weight: 700; font-size: 17px; }
@@ -178,3 +172,7 @@ img[src$="miniatures/knight.webp"] { filter: sepia(1) saturate(2.1) hue-rotate(-
 .hm-tell input { display: block; width: 100%; height: 54px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(0, 0, 0, .36); color: var(--text); font: 700 21px/1 var(--body); -webkit-user-select: text; user-select: text; } .hm-tell input:focus { outline: 2px solid var(--gold); outline-offset: 0; } .hm-name p { margin: 0; font-size: 16px; line-height: 1.35; color: #cfc8bd; } .hm-name .note { color: var(--gold-hi); font-weight: 700; } .hm-name .note:empty { display: none; }
 /* on the ending, the badge says where you stand and takes you there */
 .ho-rank.go { flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; color: var(--text); font-family: inherit; cursor: pointer; } .ho-rank.go small { font-size: 14px; font-weight: 600; opacity: .85; } .ho-rank.go b { display: inline-flex; align-items: center; gap: .45em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .ho.top .ho-rank.go { color: #231502; }
+
+/* the switch under his name */
+.hm-switch { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 54px; align-items: center; gap: 12px; margin: 0 14px 14px; padding: 9px 14px; min-height: 60px; border: 1px solid var(--line); border-radius: 14px; background: rgba(12, 12, 22, .6); text-align: left; cursor: pointer; } .hm-switch b { display: block; font-size: 17px; } .hm-switch small { display: block; text-wrap: balance; margin-top: 2px; font-size: 14.5px; line-height: 1.25; color: #cfc8bd; } .hm-switch i { position: relative; width: 54px; height: 32px; border-radius: 16px; background: rgba(255, 255, 255, .2); transition: background .15s; } .hm-switch i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: translate .15s; } .hm-switch[aria-checked="true"] { border-color: var(--gold); } .hm-switch[aria-checked="true"] i { background: #35a866; } .hm-switch[aria-checked="true"] i::after { translate: 22px 0; }
+.plaque input::placeholder { color: rgba(42, 24, 4, .5); } .hm-make.typing .hm-switch { display: none; }

@@ -94,18 +94,18 @@ export function mountHome(root, ctx) {
   draw(); return { destroy() { el.remove(); } };
 
   function draw() {
-    const slots = loadSlots(); const all = loadRecords(); const best = all.find((r) => r.won) || all[0]; const live = slots.filter(Boolean).length; const health = storeHealth();
+    const slots = loadSlots(); const live = slots.filter(Boolean).length; const health = storeHealth();
     el.className = `screen hm live${live}`;
     el.replaceChildren(...[
       scenery(),
       h('h1.hm-title', { 'aria-label': 'QuestDice Survivor' }, h('span.a', 'QuestDice'), h('span.b', 'Survivor')),
       health !== 'ok' && h('p.hm-warn', { role: 'status' }, h('b', 'This phone is not saving'), health === 'full' ? 'It is out of room. Keep this page open.' : 'Turn off Private Browsing, or keep this page open.'),
-      live ? h('div.hm-gap') : h('div.hm-band', { 'aria-hidden': 'true' }, HERO_LOOKS.slice(0, SLOTS_MAX).map((k) => pic(heroArt(k), 'stand'))),
-      best && h('button.hm-best', { onclick: tap(() => openRecords(el, true), 'uiOpen') }, glyph('cup'), h('span', best.home == null ? 'Old best' : 'Best'), h('b', best.won ? `${n0(best.made)} gold` : `Round ${best.round}`), h('i', best.name)),
+      h('div.hm-duel', { 'aria-hidden': 'true' }, pic(foeArt(RUN.boss), 'queen'), pic(heroArt(looks(slots.find(Boolean)?.look || loadPrefs().look)), 'you')),
+      h('div.hm-call', h('p', `${SEASON.id === 'pre' ? 'The ' : ''}${SEASON.name} has begun`), h('h2', 'Bring the gold home'), h('p.how', 'Beat the Ember Queen. Most gold wins.')), // Dave: new and clean, one thing to read and one thing to do
       h('main.hm-heroes', live ? [slots.map((r, i) => r && heroRow(r, i)), live < SLOTS_MAX && h('div.hm-open', slots.map((r, i) => !r && emptyPlace(i)))]
-        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'New Knight'), h('p', 'Win back the town’s gold from the Ember Queen! Spend it wisely to upgrade your hero. You’re competing to bring the most home.')]),
+        : [h('button.btn.main.hm-first', { onclick: tap(() => openNew(0), 'uiOpen') }, 'Play')]),
       h('nav.hm-nav', h('button', { onclick: tap(() => openRecords(el), 'uiOpen') }, glyph('cup'), sending ? 'Leaderboard' : 'Records'), h('button', { onclick: tap(() => openHow(el), 'uiOpen') }, glyph('book'), 'How to play'), soundBtn()),
-      sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, 'This is a test version. ', h('u', 'Dave can see how your runs go.')),
+      sending && h('button.hm-test', { onclick: tap(() => openTest(el), 'uiOpen') }, h('u', 'Dave can see how your runs go')),
     ].filter(Boolean));
   }
   function soundBtn() {
@@ -136,22 +136,24 @@ export function mountHome(root, ctx) {
 
   // A new Knight: a name, a look, and into the fight. While typing, the name moves up out of the keyboard's way.
   function openNew(slot) {
+    const called = (s) => (tidy(s) === NAMELESS ? '' : tidy(s)); const asked = sending && !leaders.joined(); let show = false; // once he has joined, his name there is his own business (Leaderboard, Change)
     const prefs = loadPrefs(); let look = looks(prefs.look); let going = false;
-    const figure = pic(heroArt(look), 'stand'); const name = h('input', { type: 'text', maxlength: NAME_MAX, value: tidy(prefs.name), 'aria-label': 'Name', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' });
-    name.addEventListener('focus', () => { name.closest('.hm-page').classList.add('typing'); const was = name.value; name.select(); setTimeout(() => { try { if (name.value === was) name.setSelectionRange(0, 99); } catch { /* fine */ } }, 30); }); name.addEventListener('blur', () => { name.value = tidy(name.value); scrollTo(0, 0); setTimeout(() => name.closest('.hm-page')?.classList.remove('typing'), 200); }); name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+    const figure = pic(heroArt(look), 'stand'); const name = h('input', { type: 'text', maxlength: NAME_MAX, value: called(prefs.name), placeholder: 'Type your name', 'aria-label': 'Your name', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' });
+    name.addEventListener('focus', () => { name.closest('.hm-page').classList.add('typing'); const was = name.value; name.select(); setTimeout(() => { try { if (name.value === was) name.setSelectionRange(0, 99); } catch { /* fine */ } }, 30); }); name.addEventListener('blur', () => { name.value = called(name.value); scrollTo(0, 0); setTimeout(() => name.closest('.hm-page')?.classList.remove('typing'), 200); }); name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
     const row = h('div.looks', { role: 'radiogroup', 'aria-label': 'Look' }, HERO_LOOKS.map((k) => h('button', { role: 'radio', 'aria-label': LOOK_NAME[k] || k, 'data-look': k, onclick: tap(() => { look = k; figure.src = heroArt(k); figure.classList.remove('hop'); void figure.offsetWidth; figure.classList.add('hop'); mark(); }, 'select') }, pic(heroArt(k), 'stand'))));
     const mark = () => { for (const b of row.children) b.setAttribute('aria-checked', String(b.dataset.look === look)); }; mark();
-    const fight = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs({ ...who, met: true }); ctx.start(slot, who); }; const met = !!loadPrefs().met;
+    const join = asked && h('button.hm-switch', { role: 'switch', 'aria-checked': 'false', onclick: tap(() => { show = !show; join.setAttribute('aria-checked', String(show)); if (show && !called(name.value)) name.focus(); }, 'select') }, h('span', h('b', 'Put me on the leaderboard'), h('small', 'Everyone sees your name and best run.')), h('i'));
+    const fight = () => { if (going) return; going = true; const who = { name: tidy(name.value), look }; savePrefs({ ...who, met: true }); if (show) leaders.join(who.name); ctx.start(slot, who); }; const met = !!loadPrefs().met;
     const begin = () => { if (met) fight(); else page(el, 'The Dice Grid', 'hm-meet', () => [...meet(look), h('button.btn.main.big', { onclick: () => { play('lockIn'); fight(); } }, 'Into the fight')]); };
-    page(el, 'New Knight', 'hm-make', () => [h('div.stage', h('div.light'), figure), h('label.plaque', name, h('span', 'Tap to change the name')), row,
-      h('button.btn.main.big', { onclick: () => { play(met ? 'lockIn' : 'uiOpen'); begin(); } }, met ? 'Into the fight' : 'Next')]);
+    page(el, 'New Knight', 'hm-make', () => [h('div.stage', h('div.light'), figure), h('label.plaque', name), row, join,
+      h('button.btn.main.big', { onclick: () => { if (show && !called(name.value)) { play('error'); name.focus(); return; } play(met ? 'lockIn' : 'uiOpen'); begin(); } }, met ? 'Into the fight' : 'Next')]);
   }
 }
 
-// The camp at night: the picture, the fire's own light, and a few sparks going up.
+// Her throne on the town's gold: the picture, the fire's own light, and a few sparks going up.
 function scenery() {
   const sparks = calm() ? null : h('div.sparks', Array.from({ length: 12 }, (_, i) => h('i', { style: { '--x': `${Math.round((Math.random() - 0.5) * 90)}px`, '--d': `${(i * 0.45 + Math.random() * 0.4).toFixed(2)}s`, '--t': `${(3.6 + Math.random() * 2.6).toFixed(2)}s`, '--s': `${(2 + Math.random() * 2.5).toFixed(1)}px` } })));
-  return h('div.hm-camp', { 'aria-hidden': 'true' }, pic(bgArt('practice-camp'), 'sky'), h('div.fire'), sparks);
+  return h('div.hm-camp', { 'aria-hidden': 'true' }, pic(bgArt('the-ember-throne'), 'sky'), h('div.fire'), sparks);
 }
 
 // ------------------------------------------------------------------ how to play
