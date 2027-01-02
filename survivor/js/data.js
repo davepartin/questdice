@@ -17,7 +17,7 @@ export const SIDES = { weapon: ['NW', 'NE'], talent: ['SW', 'SE'] }; // where a 
 export const SYMS = {
   atk: { name: 'Attack', color: '#ff4a4a', how: 'Hurts the monster you are aiming at.' },
   block: { name: 'Shields', color: '#3aa4ff', how: 'Stops damage when they hit back.' },
-  pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Goes straight through armor.' },
+  pierce: { name: 'Pierce', color: '#ff8a1a', how: 'Hits like Attack, and only Pierce breaks armor.' },
   magic: { name: 'Magic', color: '#b46cff', how: 'Pays for your powers.' },
   heal: { name: 'Heal', color: '#38e87a', how: 'Health back, before they hit you.' },
   gold: { name: 'Gold', color: '#ffd21a', how: 'Buys bigger upgrades. What you keep is your score.' },
@@ -35,7 +35,7 @@ export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 // `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 export const WEAPONS = {
   sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
-  dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue: it slips in and slips away.' },
+  dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue, and its bonus is Pierce.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
   shield: { name: 'Shield', job: 'block', big: 1, turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
@@ -91,7 +91,7 @@ export const POWERS = {
   press: { name: 'Press the Attack', how: 'One more blow on your target. Cheap, so you can use it often.', cost: [1, 1, 2, 2, 3], pay: [{ atk: 4 }, { atk: 6 }, { atk: 8 }, { atk: 10 }, { atk: 12 }], art: 'ranger-quickdraw' },
   shieldup: { name: 'Shield Up', how: 'Stops that much damage when the monsters hit back.', cost: [2, 2, 3, 3, 4], pay: [{ block: 6 }, { block: 8 }, { block: 10 }, { block: 13 }, { block: 16 }], art: 'dwarf-brace' },
   counter: { name: 'Counterstrike', how: 'Blocks damage, and any Shields left over strike your target.', cost: [2, 2, 3, 3, 4], pay: [{ block: 4 }, { block: 5 }, { block: 7 }, { block: 9 }, { block: 11 }], counter: true, art: 'knight-riposte' },
-  pinpoint: { name: 'Find the Gap', how: 'Adds to your blow, and goes straight through armor.', cost: [2, 2, 3, 3, 4], pay: [{ pierce: 5 }, { pierce: 7 }, { pierce: 9 }, { pierce: 11 }, { pierce: 14 }], art: 'ranger-aimed' },
+  pinpoint: { name: 'Find the Gap', how: 'Adds Pierce to your blow. Only Pierce breaks armor.', cost: [2, 2, 3, 3, 4], pay: [{ pierce: 5 }, { pierce: 7 }, { pierce: 9 }, { pierce: 11 }, { pierce: 14 }], art: 'ranger-aimed' },
   secondwind: { name: 'Second Wind', how: 'You heal before the monsters hit back.', cost: [3, 3, 4, 4, 5], pay: [{ heal: 7 }, { heal: 9 }, { heal: 11 }, { heal: 14 }, { heal: 17 }], art: 'wizard-light' },
   dressing: { name: 'Field Dressing', how: 'Heals you and blocks damage, both at once.', cost: [2, 2, 3, 3, 4], pay: [{ heal: 3, block: 3 }, { heal: 4, block: 4 }, { heal: 5, block: 5 }, { heal: 7, block: 7 }, { heal: 9, block: 9 }], art: 'bard-mending' },
   judgment: { name: 'Judgment', how: 'Hits every monster on the table. Armor cannot stop it.', cost: [5, 5, 6, 6, 7], pay: [{ all: 5 }, { all: 7 }, { all: 9 }, { all: 11 }, { all: 13 }], art: 'wizard-meteor' },
@@ -149,6 +149,8 @@ export const RUN = {
     { from: 14, to: 17, of: [{ ids: ['treant', 'direbear'], say: 'One heals. One gets angrier.' }, { ids: ['ironwarden', 'direbear'], say: 'One wears armor. One gets angrier.' }, { ids: ['treant', 'dirgesinger'], say: 'One heals. One makes it hit harder.' }] },
     { from: 20, to: 22, of: [{ ids: ['mungo', 'direbear'], say: 'One gets hungrier. One gets angrier.' }, { ids: ['mungo', 'stormtyrant'], say: 'One gets hungrier. One goes past your Shields.' }, { ids: ['foxrogue', 'direbear'], say: 'One carries gold. One gets angrier.' }, { ids: ['silkwood', 'dirgesinger'], say: 'One webs your dice. One makes it hit harder.' }] },
   ],
+  // one in armor comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. They end early enough to leave room for the pairs
+  plated: [{ from: 3, to: 5, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
@@ -160,7 +162,7 @@ export const TRAITS = {
   thief: { name: 'Thief', aim: 'Beat it to get it back.', text: (n) => `Steals ${n} gold when it hurts you.` },
   howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
   pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
-  armour: { name: 'Armor', aim: 'Three of a kind knocks it off.', text: (n) => (n ? `Blocks ${n} of your Attack, not Pierce.` : 'Knocked off!') }, // the dice are the answer to it: any three of a kind, and it is off for good
+  armour: { name: 'Armor', aim: 'White 2s and 6s are Pierce.', text: (n) => (n ? `Stops all Attack. ${n} Pierce breaks it for good.` : 'Broken!') }, // a wall only Pierce brings down (Dave's friends: "right now we never need it")
   rage: { name: 'Rage', aim: 'Beat it early.', text: (n) => `Hits ${n} harder every turn.` },
   drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => `Takes ${n} magic when it hurts you.` },
   web: { name: 'Web', aim: 'Beat it to free them.', text: () => 'Sticks one more die every turn, up to 3.' },
@@ -194,10 +196,12 @@ export const MONSTERS = Object.fromEntries([
   m('hedgeboar', 'Razorback', 1, 84, 4, 0, 7, { rage: 2 }),
   m('magpies', 'Magpie Gang', 1, 66, 4, 0, 5, { bounty: 15 }),
   m('wisp', 'Will-o’-the-Wisp', 1, 57, 4, 0, 8, { fade: 1 }),
+  m('shellback', 'Shellback', 1, 58, 4, 1, 8, { armour: 8 }), // the one who teaches it: comes in act one of every run (RUN.plated)
   m('puffball', 'Puffball', 1, 56, 4, 0, 7, { regrow: 7 }),
   m('bonfire', 'Wildfire', 1, 68, 4, 0, 9, { fuse: 20 }),
 
-  m('skeleton', 'Bone Soldier', 2, 66, 4, 0, 10, { armour: 8 }),
+  m('skeleton', 'Bone Soldier', 2, 70, 6, 4, 10, { armour: 12 }),
+  m('tuskraider', 'Tusk Raider', 2, 78, 6, 4, 12, { armour: 10, thief: 10 }),
   m('spider', 'Crypt Spider', 2, 108, 6, 1, 10, { web: 1 }),
   m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 5 }),
   m('gloomstalker', 'Gloom Stalker', 2, 97, 6, 1, 11, { slam: 1 }),
@@ -213,7 +217,8 @@ export const MONSTERS = Object.fromEntries([
 
   m('ogre', 'Hill Ogre', 3, 138, 10, 1, 18, { slam: 1 }),
   m('treant', 'The Wrath-Oak', 3, 112, 6, 0, 18, { regrow: 14 }),
-  m('ironwarden', 'Ironclad Warden', 3, 112, 6, 0, 18, { armour: 14 }),
+  m('ironwarden', 'Ironclad Warden', 3, 82, 8, 0, 18, { armour: 14 }),
+  m('slagcolossus', 'Slag Colossus', 3, 82, 8, 0, 18, { armour: 14, thorns: 4 }),
   m('direbear', 'Gravelhide, the Dire Bear', 3, 122, 8, 0, 18, { rage: 3 }),
   m('yeti', 'Big Muriel', 3, 151, 8, 3, 18, { taunt: 1 }),
   m('bonewarden', 'Bone Warden', 3, 136, 8, 2, 20, { call: 1 }, 'skeleton'),
@@ -222,7 +227,7 @@ export const MONSTERS = Object.fromEntries([
 
   m('goblinking', 'The Goblin King', 4, 259, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
   m('magpieking', 'The Magpie King', 4, 259, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 215, 8, 0, 36, { armour: 14, slam: 1 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 160, 8, 1, 36, { armour: 18, slam: 1 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
   { ...m('vharaxis', 'The Ember Queen', 4, 550, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 550 health (Dave), with little ones hatching all through the fight: more to choose between, and no longer. At 850 a low-damage hero had no chance at all ("too hard and too long")
@@ -233,8 +238,8 @@ export const MONSTERS = Object.fromEntries([
 
 // The homecoming. Each creature carried one of the Queen's embers; now it is out, and they are all at your table. What each one does there
 export const AT_THE_TABLE = {
-  goblin: 'has given back the spoons. Most of them.', wolf: 'is asleep on your feet.', cultist: 'lights the candles, very carefully.', shieldbearer: 'holds the door for everyone.', hedgeboar: 'is on a fourth bowl of apples.', magpies: 'has decorated the whole table.', wisp: 'is the best lantern in town.', puffball: 'has been hugged by every child here.', bonfire: 'is cooking the supper.',
-  skeleton: 'keeps losing a hand in the pudding.', spider: 'has knitted you a scarf.', wraith: 'came for the soup, and stayed for the songs.', gloomstalker: 'saved you the good chair.', chainbinder: 'has counted the gold back, twice.', dirgesinger: 'finally knows a happy song.', cinderling: 'is keeping the bread warm.', nightblade: 'is slicing the pie. Very thin. Very fast.', foxrogue: 'is telling your story better than you do.', hivedrone: 'brought the honey.', gargoyle: 'sits very still, every other song.', moonjelly: 'has mended every broken plate.', mungo: 'needed three chairs.',
-  ogre: 'is carrying the children around on one arm.', treant: 'gives the whole square its shade.', ironwarden: 'has taken the helmet off at last. Nice smile.', direbear: 'is letting the little ones comb his fur.', yeti: 'made the ice cream.', bonewarden: 'is waiting on tables, eight plates at a time.', stormtyrant: 'promised good weather for the harvest.', lampsnuffer: 'went round and lit every lamp.',
+  goblin: 'has given back the spoons. Most of them.', wolf: 'is asleep on your feet.', cultist: 'lights the candles, very carefully.', shieldbearer: 'holds the door for everyone.', hedgeboar: 'is on a fourth bowl of apples.', magpies: 'has decorated the whole table.', wisp: 'is the best lantern in town.', puffball: 'has been hugged by every child here.', bonfire: 'is cooking the supper.', shellback: 'is giving rides around the square.',
+  skeleton: 'keeps losing a hand in the pudding.', tuskraider: 'brought back everything, and a cake.', spider: 'has knitted you a scarf.', wraith: 'came for the soup, and stayed for the songs.', gloomstalker: 'saved you the good chair.', chainbinder: 'has counted the gold back, twice.', dirgesinger: 'finally knows a happy song.', cinderling: 'is keeping the bread warm.', nightblade: 'is slicing the pie. Very thin. Very fast.', foxrogue: 'is telling your story better than you do.', hivedrone: 'brought the honey.', gargoyle: 'sits very still, every other song.', moonjelly: 'has mended every broken plate.', mungo: 'needed three chairs.',
+  ogre: 'is carrying the children around on one arm.', treant: 'gives the whole square its shade.', ironwarden: 'has taken the helmet off at last. Nice smile.', slagcolossus: 'is letting the children toast bread on one knee.', direbear: 'is letting the little ones comb his fur.', yeti: 'made the ice cream.', bonewarden: 'is waiting on tables, eight plates at a time.', stormtyrant: 'promised good weather for the harvest.', lampsnuffer: 'went round and lit every lamp.',
   goblinking: 'wears a paper crown, and loves it.', magpieking: 'has given back the town bell.', fallenchampion: 'stood up again when you came in.', silkwood: 'made all the tablecloths.', hivequeen: 'sent forty jars of honey.', tuskwarlord: 'lost at arm-wrestling to your grandmother.', lich: 'remembers everybody’s name.', 'training-dummy': 'got a new bag of straw.',
 };

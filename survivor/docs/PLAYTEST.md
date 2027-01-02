@@ -722,3 +722,27 @@ So there is a real choice, and no plan is best at both. With a Gold Die: 277 gol
 - **Real winners**, none of whom was trying to save, had 551, 212, 152, 138, 121, 68, 65, 51, 30 and 28 gold when she landed.
 - The Queen is beaten about as often as before without Goldbelly.
 - **Making 2x and 3x exact** on the four hero cards where they are not (Max Health 10/16/24, Rest 20/34/full, Deep Well 3/5/8, Fortune 8/13/18) would lift a good player from 45 to 49%, and from 37 to 42% when saving from round 19. Not done.
+
+## Only Pierce breaks armor
+
+Playtesters: "we have this whole Pierce system in the game, but we never need it." Measured in 80 real runs, they were right:
+
+- Pierce was 12% of the damage in act one and 6% against the Queen.
+- Only three monsters wore armor, none of them in act one. 4 runs in 10 never met one.
+- A three of a kind knocked armor off in 53 of 72 meetings, so it was mostly solved by accident.
+
+Now armor stops Attack, Splash and Counterstrike until Pierce has broken it, and it stays broken. At least one in armor comes in every act, and Shellback, the teacher, by round 5. Practice players, two batches of about 600 to 750 runs each (280 for the strongest), same seeds before and after:
+
+| wins | before | now |
+| --- | --- | --- |
+| average | 16%, 16% | 21%, 22% |
+| good | 46%, 46% | 43%, 44% |
+| strongest | 84% | 88% |
+
+So the average player does a little better, the good one about the same. An average player meets about 4 in armor a run, and needs one or two turns of Pierce for each. Shellback is beaten 98% of the time or more.
+
+**Is a Pierce card now a must-have? No.** A good player wins 42% taking what comes, 44% set on Find the Gap, and 40% with the Dagger and Find the Gap both refused. The Dagger is the strongest weapon for this player at 50% and 52%, against 46% and 44% for the sword; it was 49% before the change too. Real players took it 1 time in 10 it was offered. Left alone, to be watched.
+
+Tried and dropped: armored monsters that barely hit (the average player won 23 to 25%, because they filled a seat and did no harm), and a Tusk Raider with rage (killed the average player in 1 meeting of 5).
+
+400 runs begun under the old rules were carried over part way, 89 of them with armor on the table, and all went on.
