@@ -26,7 +26,7 @@ The run is saved in run1.json, so you play it a few steps at a time. Put a comma
 THE RULES
 You throw your dice onto the dice grid, 3 by 3:  NW weapon, N head, NE weapon / W left hand, C heart, E right hand / SW talent, S feet, SE talent.
 You start with four white dice (N, W, E, S) and the heart. Cards fill the empty places.
-- White dice pay their number: 1 and 5 heal, 2 and 6 pierce armor, 3 and 7 magic, 4 and 8 gold.
+- White dice pay their number: 1 and 5 heal, 2 and 6 Pierce (it goes through a monster's Shields), 3 and 7 magic, 4 and 8 gold.
 - A hand also adds its number to the weapon above it, or punches if there is none.
 - Weapon sides are red (Attack) or blue (Shields).
 - The heart is in the center. It boosts: it has no power of its own, but every die showing its symbol pays more. A 5 boosts blue sides, a 6 red sides.
