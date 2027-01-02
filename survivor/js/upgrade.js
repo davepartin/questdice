@@ -25,7 +25,7 @@ function powerDoes(id, lv, words = true) {
 // how many red sides and how many blue
 const mixOf = (d) => { const n = (c) => E.facesOf(d).filter((f) => f.side === c).length; const [red, blue] = [n('atk'), n('block')]; return h('p.up-mix', ...[red ? h('b.s-atk', `${blue ? red : 'All'} red`) : null, blue ? h('b.s-block', `${red ? blue : 'All'} blue`) : null].filter(Boolean)); };
 const heartDie = (n) => h('b', { class: `s-${HEART_SYM[n]}` }, String(n));
-const bonusLine = (id, metal) => { const W = WEAPONS[id]; return evenly(id, metal) ? h('p', 'All red, and every side has ', h('span', { class: `up-word s-${W.sym}` }, SYMS[W.sym].name, icon(W.sym))) : h('p', amount(W.sym, W.per), ` ${symbolOn(metal)}`); };
+const bonusLine = (id, metal) => { const W = WEAPONS[id]; return evenly(id, metal) ? h('p', h('span', { class: `up-word s-${W.sym}` }, SYMS[W.sym].name, icon(W.sym)), ' on every side') : h('p', amount(W.sym, W.per), ` ${symbolOn(metal)}`); };
 const bonusHow = (id, metal) => how(evenly(id, metal) ? 'The harder it hits, the less it blocks.' : SYMS[WEAPONS[id].sym].how);
 const symbolOn = (metal) => ['on its top number', 'on its top half', 'on every number'][metal];
 const dieLine = (d) => (d.weapon ? [icon(WEAPONS[d.weapon].job), ` d${d.size}`] : [`d${d.size}`]);
@@ -74,8 +74,8 @@ function say(run, c, step, side) {
     const same = before?.[c.kind] === c.id; const kick = same ? `Bigger ${WEAPONS[c.id].name}` : before ? `Trade your ${before.weapon ? WEAPONS[before.weapon].name : TALENTS[before.talent].name}` : c.kind === 'talent' ? 'New talent' : c.id === 'shield' || c.id === 'tower' ? 'New shield' : 'New weapon'; const grew = before ? h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`)) : null;
     if (c.kind === 'talent') { const T = TALENTS[c.id]; return { art: [`t${c.id}${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot }))], kick, name: T.name, lines: [grew, h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() }; }
     const W = WEAPONS[c.id]; const other = run.dice[SIDES.weapon.find((k) => k !== slot)]; const two = other && WEAPONS[other.weapon].job === W.job;
-    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: other?.weapon === c.id && !same ? `Second ${W.name}` : W.name,
-      lines: [grew, mixOf(after), after.metal >= 0 ? bonusLine(c.id, after.metal) : before ? null : how(W.job === 'atk' ? 'Roll red to hit.' : 'Roll blue to block.'), after.metal >= 0 && (!before || evenly(c.id, after.metal)) ? bonusHow(c.id, after.metal) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
+    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: same ? dieName(before, slot) : other?.weapon === c.id ? `Second ${W.name}` : W.name,
+      lines: same ? [grew, mixOf(after)] : [grew, mixOf(after), after.metal >= 0 ? bonusLine(c.id, after.metal) : before ? null : how(W.job === 'atk' ? 'Roll red to hit.' : 'Roll blue to block.'), after.metal >= 0 && (!before || evenly(c.id, after.metal)) ? bonusHow(c.id, after.metal) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
     const P = POWERS[c.id]; const old = c.kind === 'level' ? E_lv(run, c.id) : null; const lv = lvOf(run, c, step, side); const cost = P.cost[lv]; const gone = c.swap && side ? powerName(side, E_lv(run, side)) : null;
@@ -146,12 +146,13 @@ export function openUpgrade(root, run, { save } = {}) {
       foes.setAttribute('aria-label', `The monsters still standing will hit you for ${sum}. Tap to see them.`);
       return hud.querySelector(grew ? `.up-stat.s-${grew}` : '.up-peek'); // where a card you take flies to
     }
-    const count = () => (run.picks.length > 1 ? h('span.up-count', `${run.picks.length} upgrades`) : null);
+    const count = () => h('div.up-side', run.picks.length > 1 && !run.picks[0].each ? h('span.up-count', `${run.picks.length} left`) : null);
+    const where = () => h('div.up-round', h('b', 'Round ', String(run.round), h('small', `/${run.finish}`)), h('span', E.actName(run.round))); // so nobody has to remember it (Dave)
 
     // ---- step one: three decks, face down
     function decks() {
       pick = null; drawHud(); const p = run.picks[0]; const open = E.decksOpen(run); const gone = p.gone || [];
-      title.replaceChildren(h('h2', { class: p.each ? 'long' : '' }, p.each ? 'One from each deck' : 'Pick a deck'), count() || '');
+      title.replaceChildren(where(), h('h2', { class: p.each ? 'long' : '' }, p.each ? 'One from each deck' : 'Pick a deck'), count());
       const act = E.levelOf(run.round); const thin = E.isThin(run) && open.includes('hero') && !loadPrefs().tipsOff && run.nudge !== act; // once an act, and never in the way
       foot.replaceChildren(thin ? h('p.up-hint.thin', icon('heal'), h('span', `Only ${run.maxHp} health. `, h('b', 'Hero cards can raise it.'))) : h('p.up-hint', 'You see three cards. Keep one.')); if (thin) { run.nudge = act; kept(); }
       stage.className = 'up-stage decks';
@@ -174,7 +175,7 @@ export function openUpgrade(root, run, { save } = {}) {
     let made = [];
     function cards(from = null) {
       const { deck, cards: list } = run.offer; pick = null; drawHud();
-      title.replaceChildren(h('h2', run.picks[0].first ? 'Your first weapon' : 'Keep one'), count() || '');
+      title.replaceChildren(where(), h('h2', { class: run.picks[0].first ? 'long' : '' }, run.picks[0].first ? 'Your first weapon' : 'Keep one'), count());
       stage.className = `up-stage cards ${deck} n${list.length}`;
       made = list.map((c, i) => {
         const parts = { art: h('div.up-art'), say: h('div.up-say'), base: h('div.up-base'), more: h('div.up-more') };

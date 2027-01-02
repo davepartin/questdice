@@ -45,7 +45,8 @@ export function carryOn(s) {
   for (const f of s.foes) { // no monster takes your gold any more, or hits harder for it. What one was holding comes back
     delete f.traits.thief; delete f.traits.greed; if (f.carried) s.gold += f.carried; delete f.carried; const most = MONSTERS[f.id]?.traits.armour; if (f.traits.armour > most) f.traits.armour = most;
   }
-  if (s.next && tooSoon(s.next, s.round + 1)) { delete s.plated?.[levelOf(s.round + 1)]; s.next = drawFoe(s, s.round + 1); } // Shellback used to come sooner
+  for (const f of s.foes) { const M = MONSTERS[f.id]; if (f.traits.armour && !f.helper && f.maxHp > M.hp) { f.hp = Math.max(1, Math.round(f.hp * M.hp / f.maxHp)); f.maxHp = M.hp; } } // those with Shields had more health
+  if (s.next && s.next !== RUN.boss && notNow(s, s.next, s.round + 1)) { delete s.plated?.[levelOf(s.round + 1)]; s.next = drawFoe(s, s.round + 1); } // Shellback used to come sooner, and two with Shields could stand together
   s.score = s.gold; // the score was once points, and then all the gold ever made
   const base = s.magicBase || 10; if (base !== HERO.maxMagic) { s.maxMagic += HERO.maxMagic - base; s.magicBase = HERO.maxMagic; } // room for more magic reaches a run that has already begun
   return s;
@@ -67,14 +68,14 @@ export const bossOf = (s) => s.foes.find((f) => f.last); // the one that ends it
 // Is it time for a pair (RUN.pairs)? Once in each stretch of rounds, at a random one, and only two that are not here yet. -> the first of them, and s.mate is the other
 function drawPair(s, round) {
   const i = RUN.pairs.findIndex((w) => round >= w.from && round <= w.to); if (i < 0 || s.paired?.[i]) return null; const w = RUN.pairs[i]; if (rand(s) * (w.to - round + 1) >= 1) return null;
-  const king = s.foes.some((f) => f.lv === 4); const can = w.of.filter(({ ids }) => !ids.some((id) => s.foes.some((f) => f.id === id && !f.helper) || (king && MONSTERS[id].lv === 4))); if (!can.length) return null;
+  const king = s.foes.some((f) => f.lv === 4); const can = w.of.filter(({ ids }) => !ids.some((id) => s.foes.some((f) => f.id === id && !f.helper) || (MONSTERS[id].traits.armour && wallUp(s)) || (king && MONSTERS[id].lv === 4))); if (!can.length) return null;
   const was = Object.values(s.paired || {}).flat(); const fresh = can.filter(({ ids }) => !ids.some((id) => was.includes(id) || (MONSTERS[id].traits.armour && s.met.includes(id)))); const from = fresh.length ? fresh : can; // two you have not had as a pair in this run, if there are any
   const { ids: [a, b] } = from[Math.floor(rand(s) * from.length)]; s.paired = { ...s.paired, [i]: [a, b] }; s.mate = { id: b, of: a }; if ([a, b].some((id) => MONSTERS[id].traits.armour)) s.plated = { ...s.plated, [levelOf(round)]: 1 }; for (const d of s.decks) for (const id of [a, b]) if (d.includes(id)) d.splice(d.indexOf(id), 1); return a;
 }
 export const pairSays = (a, b) => RUN.pairs.flatMap((w) => w.of).find(({ ids }) => ids.includes(a) && ids.includes(b))?.say || '';
 // One with Shields comes in every act, whatever the deck holds, so Pierce is always worth having (RUN.plated)
 function drawPlated(s, round) {
-  const act = levelOf(round); const w = RUN.plated[act - 1]; if (!w || s.plated?.[act] || round < w.from || rand(s) * (w.to - round + 1) >= 1) return null; // after `to` it is simply the next one: a pair may have had its place
+  const act = levelOf(round); const w = RUN.plated[act - 1]; if (!w || s.plated?.[act] || wallUp(s) || round < w.from || rand(s) * (w.to - round + 1) >= 1) return null; // after `to` it is simply the next one: a pair may have had its place
   const king = s.foes.filter((f) => f.lv === 4).length >= RUN.kings; const can = w.of.filter((id) => !s.foes.some((f) => f.id === id && !f.helper) && !(king && MONSTERS[id].lv === 4)); const fresh = can.filter((id) => !s.met.includes(id)); const from = fresh.length ? fresh : can; if (!from.length) return null;
   const id = from[Math.floor(rand(s) * from.length)]; for (const d of s.decks) if (d.includes(id)) d.splice(d.indexOf(id), 1); return id;
 }
@@ -84,10 +85,12 @@ function pickFoe(s, round) {
   if (s.mate && s.mate.uid && round < s.finish) return s.mate.id; const wall = drawPlated(s, round); if (wall) return wall; const two = drawPair(s, round); if (two) return two;
   let lv = levelOf(round); if (lv === 4 && s.foes.filter((f) => f.lv === 4).length >= RUN.kings) lv = 3; // never a table of nothing but bosses
   const deck = s.decks[lv - 1];
-  if (!deck.length) deck.push(...shuffle(s, Object.keys(MONSTERS).filter((k) => MONSTERS[k].lv === lv && !MONSTERS[k].solo && !s.foes.some((f) => f.id === k && !f.helper))));
+  if (!deck.some((k) => !notNow(s, k, round))) deck.unshift(...shuffle(s, Object.keys(MONSTERS).filter((k) => MONSTERS[k].lv === lv && !MONSTERS[k].solo && !deck.includes(k) && !s.foes.some((f) => f.id === k && !f.helper)))); // nobody left in it who may come now
   if (round === 2) { const i = deck.findIndex((k) => RUN.gentle.includes(k)); if (i >= 0) return deck.splice(i, 1)[0]; }
-  let i = deck.length - 1; while (i > 0 && tooSoon(deck[i], round)) i -= 1; return deck.splice(i, 1)[0];
+  let i = deck.length - 1; while (i > 0 && notNow(s, deck[i], round)) i -= 1; return deck.splice(i, 1)[0];
 }
+const wallUp = (s) => s.foes.some((f) => f.traits.armour && !f.helper && f.hp > 0); // one with Shields at a time (Dave's friends: two together was too much)
+const notNow = (s, id, round) => tooSoon(id, round) || (MONSTERS[id].traits.armour && wallUp(s));
 const tooSoon = (id, round) => { const w = RUN.plated[levelOf(round) - 1]; return !!w && round < w.from && w.of.includes(id); }; // one with Shields, before you can have an answer to it
 export const healthOf = (id, round) => Math.round(MONSTERS[id].hp * (MONSTERS[id].solo ? 1 : RUN.young[round] || 1)); // the first few come young
 function makeFoe(s, id, { helper = false, young = false } = {}) { // young: one of the Queen's, small whatever it copies
@@ -201,7 +204,7 @@ export function shortOf(s) {
 }
 
 // ------------------------------------------------------------------ powers
-export function powerInfo(s, id) { const p = s.powers.find((x) => x.id === id); if (!p) return null; const P = POWERS[id]; const cost = P.cost[p.lv]; const why = s.phase !== 'shape' ? 'Roll first' : s.used.includes(id) ? 'Used this turn' : s.magic < cost ? `Need ${cost - s.magic} more magic` : ''; return { id, lv: p.lv, name: powerName(id, p.lv), cost, pay: P.pay[p.lv], counter: !!P.counter, ok: !why, why }; }
+export function powerInfo(s, id) { const p = s.powers.find((x) => x.id === id); if (!p) return null; const P = POWERS[id]; const cost = P.cost[p.lv]; const why = s.phase !== 'shape' ? 'Roll first' : s.used.includes(id) ? 'Used this turn' : s.magic < cost ? `Need ${cost - s.magic} more magic` : ''; const shut = !why && Object.keys(P.pay[p.lv]).every((k) => k === 'atk') && !!s.foes.find((f) => f.uid === s.target)?.traits.armour; return { id, lv: p.lv, name: powerName(id, p.lv), cost, pay: P.pay[p.lv], counter: !!P.counter, ok: !why && !shut, shut, why: shut ? 'Its Shields stop this. Aim at another, or use Pierce' : why }; } // shut: all Attack, and the one you aim at has Shields, so the magic would be wasted
 export function usePower(s, id) {
   const i = powerInfo(s, id); if (!i?.ok) return false;
   s.magic -= i.cost; s.used.push(id);
@@ -224,20 +227,22 @@ export function turnHeart(s, dir) { const v = heartTo(s, dir); if (v == null || 
 // Your blow lands first, then every monster still standing hits back. Nothing here is random, so preview() can say exactly what will happen.
 function clash(s, ev) {
   const T = tally(s); const tgt = s.foes.find((f) => f.uid === s.target); let thorn = 0; let spill = null;
+  const wall = (f, n, fromPower = 0) => (f.traits.armour ? Math.min(n, f.traits.armour + fromPower) : 0); // what its Shields stop: that much of what the dice throw, and everything a power added (Dave: a power that hurt Shellback stopped working on the bigger ones). Only Pierce goes by
+  const might = s.mods.atk || 0; const wide = s.mods.splash || 0;
   const twice = (f) => (f.cracked ? 2 : 1); // fresh out of the rock, everything hurts it double
   const hurt = (f, n, how) => { const d = Math.min(f.hp, Math.max(0, n) * twice(f)); f.hp -= d; s.stats.dealt += d; ev.push({ t: how, uid: f.uid, n: d, left: f.hp }); return d; };
   if (tgt && T.atk + T.pierce > 0) {
-    const stop = tgt.faded ? T.atk : Math.min(T.atk, tgt.traits.armour || 0); tgt.swings += 1; // its Shields block your Attack every turn, as yours block theirs; Pierce goes through both
+    const stop = tgt.faded ? T.atk : wall(tgt, T.atk, might); tgt.swings += 1; // its Shields block your Attack every turn, as yours block theirs; Pierce goes through both
     if (stop) ev.push({ t: 'stopped', uid: tgt.uid, n: stop, why: isRock(tgt) ? 'stone' : tgt.faded ? 'faded' : 'armour' });
     const through = isRock(tgt) ? 0 : T.pierce; const d = hurt(tgt, T.atk - stop + through, 'hit');
     if (tgt.traits.thorns && d > 0) { thorn = tgt.traits.thorns; ev.push({ t: 'thorns', uid: tgt.uid, n: thorn }); }
     // What the target did not need is lost: that is the choice. But a straight carries it on, all of it, to the one monster you would aim at next, and there it stops (Dave)
     const over = T.atk - stop + through - Math.ceil(d / twice(tgt)); const next = tgt.hp <= 0 && over > 0 && T.combos.some((c) => c.kind === 'straight') ? nextAim(s) : null;
-    if (next && !next.faded) { const n = hurt(next, over - Math.min(over, next.traits.armour || 0), 'spill'); if (n) { spill = { uid: next.uid, from: tgt.uid, n }; Object.assign(ev[ev.length - 1], { from: tgt.uid }); } else ev.pop(); }
+    if (next && !next.faded) { const n = hurt(next, over - wall(next, over, might), 'spill'); if (n) { spill = { uid: next.uid, from: tgt.uid, n }; Object.assign(ev[ev.length - 1], { from: tgt.uid }); } else ev.pop(); }
     s.stats.best = Math.max(s.stats.best, d + (spill?.n || 0));
   }
   for (const f of s.foes) {
-    if (f.hp <= 0) continue; const sp = f === tgt || f.faded ? 0 : Math.max(0, T.splash - (f.traits.armour || 0)); const all = f.faded ? 0 : Math.max(0, T.all - (f.traits.armour || 0));
+    if (f.hp <= 0) continue; const sp = f === tgt || f.faded ? 0 : T.splash - wall(f, T.splash, wide); const all = f.faded ? 0 : Math.max(0, T.all - (f.traits.armour || 0));
     if (sp + all > 0) hurt(f, sp + all, 'splash');
   }
   let shields = T.block; let taken = 0;
@@ -335,6 +340,7 @@ export function cardPool(s, deck) {
   if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
   return out;
 }
+const twins = (s, a, b) => a.kind === 'weapon' && b.kind === 'grow' && s.dice[b.slot]?.weapon === a.id; // a Sword card on your Sword makes it one bigger, and so does its own card: never both in one deal
 export const decksOpen = (s) => { const p = s.picks[0]; if (p?.first) return ['dice']; const gone = p?.each ? p.gone || [] : []; const open = Object.keys(DECKS).filter((d) => cardPool(s, d).length); const left = open.filter((d) => !gone.includes(d)); return left.length ? left : open; };
 export const isThin = (s) => s.maxHp <= HERO.hp && s.round >= RUN.levelAt[1]; // past act one, and still with the health you began with: nobody has beaten the Queen that way
 const skipIfEmpty = (s) => { if (!decksOpen(s).length) { s.picks = []; s.phase = 'roll'; } };
@@ -342,7 +348,7 @@ export function chooseDeck(s, deck) {
   if (s.phase !== 'deck' || !decksOpen(s).includes(deck)) return false;
   const pool = cardPool(s, deck); const cards = [];
   if (s.picks[0].first) { s.offer = { deck, cards: FIRST.map((id) => pool.find((c) => c.key === `weapon:${id}`)) }; s.phase = 'card'; return s.offer; } // your first card is a weapon
-  const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; cards.push(...pool.splice(pool.indexOf(from[i]), 1)); };
+  const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; const c = pool.splice(pool.indexOf(from[i]), 1)[0]; cards.push(c); for (const x of pool.filter((y) => twins(s, c, y) || twins(s, y, c))) pool.splice(pool.indexOf(x), 1); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
   if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
   if (deck === 'dice' && SIDES.weapon.every((k) => s.dice[k])) { const mine = pool.filter((c) => (c.kind === 'grow' || c.kind === 'metal') && SIDES.weapon.includes(c.slot)); if (mine.length) draw(mine); } // both hands full: one of the three is always for a weapon you hold, so there is hope in this deck

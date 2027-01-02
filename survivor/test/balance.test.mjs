@@ -15,7 +15,7 @@ test('an ordinary run is about the right length, the start is kind, and monsters
   between(S.round[1], 14, 26, 'the round a middle run reaches'); // 23 or 24 in big samples
   between(S.turns, 26, 52, 'the turns a middle run takes'); // about 45 in big samples; 48 games can land 6 either side by luck
   const wall = (x) => !!MONSTERS[x.id].traits.armour; const plain = S.fell.filter((x) => !wall(x)); const walls = S.fell.filter(wall); // this player is stronger than any real one
-  between(S.one(plain) / plain.length, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.one(walls) / walls.length, 0, 0.7, 'the same for those with Shields, which are not worn down by what they block: one great blow over the top is a fair answer'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
+  between(S.one(plain) / plain.length, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.one(walls) / walls.length, 0, 0.9, 'the same for those with Shields (about 0.68 in big samples for this player, who is far stronger than people: theirs was 4 in 22), which are not worn down by what they block: one great blow over the top is a fair answer'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
 });
 
 test('no first weapon is far stronger than the others', async () => {

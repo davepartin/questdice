@@ -796,3 +796,23 @@ The kings have 250 health and hit for d10 + 4 (259 and + 6), which makes up for 
 **The Gold Sword.** A good player who goes for a Sword and is handed the metal at round 10, about 550 runs each: Silver 53%, Gold under the old rule (4 Shields on every side, 8 on the top) 61%, Gold now 62%, a Gold Dagger 58%. So it is worth the same as before, and plays differently.
 
 A hasty Knight gets about a round further than before (21.8 on average against 20.6, 500 runs each) and wins as often (47% and 46%): fewer fall early to Shellback. The limit in `test/balance.test.mjs` was 22, right on the true figure for a Sword, so it is 24 now.
+
+## Less health behind the Shields, one at a time, and powers stay out
+
+From 16 real runs on the two newest versions. People throw 2 Pierce in a usual turn in every act (the middle of all turns), and about 4, 7 and 12 when they aim at one with Shields in acts one, two and three. So 30 and 40 health took longer than anybody stayed: the Tusk Raider stood 10 turns and cost 33 health, the Ironclad Warden and the Slag Colossus 6 to 7 turns, and two together stood for as long as 11 turns in one run.
+
+| | health before | now | hit |
+| --- | --- | --- | --- |
+| Shellback | 24 | 14 | d4 + 1 (was + 2) |
+| Bone Soldier, Tusk Raider | 30 | 20 | d6 + 3 (was + 4) |
+| Ironclad Warden | 40 | 28 | same |
+| Slag Colossus | 38 | 26 | same |
+| The Fallen Champion | 75 | 55 | same |
+
+Their Shields are as they were. Attack from powers no longer counts against Shields. With the old health that alone took the good practice player from 42 to 30%, and Shellback ended 7% of runs, which is why his health came down so far.
+
+With all of it, 530 to 690 runs each on two sets of seeds: good 46 and 47% (42 and 42), average 25 and 27% (23 and 24). Shellback stands 3.9 turns and ends 1.5% of runs.
+
+Pierce being worth more, the Dagger went to 60% against 48 to 52% for the Sword, the Battle Axe and the Staff. Its icon pays 4 Pierce now, not 5: 55%. Find the Gap makes no difference (50% with it and without).
+
+Do they fall in one blow now? Of the 22 first blows real people threw at one with full health, 4 would have felled it under these numbers. The strongest practice player fells 68% of them in one turn (63% before), so the limit in `test/balance.test.mjs`, which plays only a few runs, is 0.9 and not 0.7.

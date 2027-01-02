@@ -36,7 +36,7 @@ export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 // `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 export const WEAPONS = {
   sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, even: true, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
-  dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue, and its bonus is Pierce.' },
+  dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 4, art: 'dagger', line: 'Red and blue, and its bonus is Pierce.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
   shield: { name: 'Shield', job: 'block', big: 1, turns: [6, 8], sym: 'heal', per: 4, art: 'shield', line: 'Mostly blue, with a little red as it grows.' },
@@ -163,7 +163,7 @@ export const RUN = {
 export const TRAITS = {
   howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
   pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
-  armour: { name: 'Shields', aim: 'Pierce goes through. White 2s and 6s are Pierce.', text: (n) => (n ? `Block ${n} of your Attack every turn.` : 'All gone.') }, // the same rule as your own, the other way round (Dave). High enough that an ordinary blow bounces off, so Pierce is needed
+  armour: { name: 'Shields', aim: 'Pierce goes through. White 2s and 6s are Pierce.', text: (n) => (n ? `Block ${n} of your Attack every turn, and all Attack from powers.` : 'All gone.') }, // the same rule as your own, the other way round (Dave). High enough that an ordinary blow bounces off, so Pierce is needed
   rage: { name: 'Rage', aim: 'Beat it early.', text: (n) => `Hits ${n} harder every turn.` },
   drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => (n >= 99 ? 'Takes all your magic when it hurts you.' : `Takes ${n} magic when it hurts you.`) },
   web: { name: 'Web', aim: 'Beat it to free them.', text: () => 'Sticks one more die every turn, up to 3.' },
@@ -197,12 +197,12 @@ export const MONSTERS = Object.fromEntries([
   m('hedgeboar', 'Razorback', 1, 84, 4, 0, 7, { rage: 2 }),
   m('magpies', 'Magpie Gang', 1, 66, 4, 0, 5, { bounty: 15 }),
   m('wisp', 'Will-o’-the-Wisp', 1, 57, 4, 0, 8, { fade: 1 }),
-  m('shellback', 'Shellback', 1, 24, 4, 2, 8, { armour: 15 }), // the one who teaches it: comes in act one of every run (RUN.plated)
+  m('shellback', 'Shellback', 1, 14, 4, 1, 8, { armour: 15 }), // the one who teaches it: comes in act one of every run (RUN.plated)
   m('puffball', 'Puffball', 1, 56, 4, 0, 7, { regrow: 7 }),
   m('bonfire', 'Wildfire', 1, 68, 4, 0, 9, { fuse: 20 }),
 
-  m('skeleton', 'Bone Soldier', 2, 30, 6, 4, 10, { armour: 30 }),
-  m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30 }),
+  m('skeleton', 'Bone Soldier', 2, 20, 6, 3, 10, { armour: 30 }),
+  m('tuskraider', 'Tusk Raider', 2, 20, 6, 3, 12, { armour: 30 }),
   m('spider', 'Crypt Spider', 2, 108, 6, 1, 10, { web: 1 }),
   m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 99 }),
   m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 2, 11, { slam: 3 }),
@@ -218,8 +218,8 @@ export const MONSTERS = Object.fromEntries([
 
   m('ogre', 'Hill Ogre', 3, 130, 10, 2, 18, { slam: 3 }),
   m('treant', 'The Wrath-Oak', 3, 112, 6, 0, 18, { regrow: 14 }),
-  m('ironwarden', 'Ironclad Warden', 3, 40, 8, 1, 18, { armour: 40 }),
-  m('slagcolossus', 'Slag Colossus', 3, 38, 8, 1, 18, { armour: 40, thorns: 4 }),
+  m('ironwarden', 'Ironclad Warden', 3, 28, 8, 1, 18, { armour: 40 }),
+  m('slagcolossus', 'Slag Colossus', 3, 26, 8, 1, 18, { armour: 40, thorns: 4 }),
   m('direbear', 'Gravelhide, the Dire Bear', 3, 122, 8, 0, 18, { rage: 3 }),
   m('yeti', 'Big Muriel', 3, 151, 8, 3, 18, { taunt: 1 }),
   m('bonewarden', 'Bone Warden', 3, 136, 8, 2, 20, { call: 1 }, 'skeleton'),
@@ -228,7 +228,7 @@ export const MONSTERS = Object.fromEntries([
 
   m('goblinking', 'The Goblin King', 4, 250, 10, 4, 36, { call: 1 }, 'goblin'),
   m('magpieking', 'The Magpie King', 4, 250, 10, 4, 36, { howl: 6 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 3 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 55, 8, 2, 36, { armour: 50, slam: 3 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
   { ...m('vharaxis', 'The Ember Queen', 4, 550, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 550 health (Dave), with little ones hatching all through the fight: more to choose between, and no longer. At 850 a low-damage hero had no chance at all ("too hard and too long")
