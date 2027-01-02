@@ -757,3 +757,25 @@ Pierce is half of the harm done to monsters with Shields (46 to 51% for all thre
 **Judgment is blocked by Shields.** When it went through them it won 55% against 46% for the same player with no plan. Blocked it is 38 to 39% on the final numbers, level with Cleave (39%). It was 44% in the game before this.
 
 400 runs begun under the old rules were carried over part way, 89 of them with armor on the table, and all went on.
+
+## Greedy, the Wraith and the slam
+
+A playtester won with 329 gold and said he could stop buying early and still beat act four and the Queen. Replayed, he bought his last big upgrade in round 19 and lost about 1% of his health a turn in act four. The one boss he had there stood for 12 turns doing nearly nothing while he won 389 gold.
+
+Good practice player, 400 to 600 runs each (about 200 for the strongest):
+
+| wins | with Shields only | with these three |
+| --- | --- | --- |
+| good, spends as it goes | 42%, 45% | 45%, 39% |
+| average, spends as it goes | 23%, 25% | 22% |
+| strongest, spends as it goes | 91% | 92% |
+| **good, stops buying at round 19** | 35% | **22%** |
+| **strongest, stops buying at round 17** | 87% | **70%** |
+| good, set on a Gold Die | 41% | 31% |
+
+So it does nothing to those who spend, and makes saving a true gamble. It still pays when it works: about 300 gold at her door for the strongest player, against 55 for spending it all.
+
+- First numbers for the kings (d10 + 6, and greed on top) took the good player from 42 to 26%. They now have d8 + 1 and 240 health.
+- The Wraith gets at your magic 1.2 times a meeting instead of 2.6, because it is now worth stopping, and takes 10 instead of 5.
+- A slam lands for about 17 instead of 13, and two in three of them still hurt.
+- 400 runs begun under the live rules were carried over part way, and all went on.

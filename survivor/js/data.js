@@ -151,6 +151,7 @@ export const RUN = {
   ],
   // one with Shields comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. They end early enough to leave room for the pairs
   plated: [{ from: 3, to: 5, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
+  greedy: { from: 19, of: ['goblinking', 'magpieking'] }, // the first of act four is one of these: what you have saved up by then counts against you
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
@@ -160,15 +161,16 @@ export const RUN = {
 // text: what it does. aim: why that matters when you choose who to hit.
 export const TRAITS = {
   thief: { name: 'Thief', aim: 'Beat it to get it back.', text: (n) => `Steals ${n} gold when it hurts you.` },
+  greed: { name: 'Greedy', aim: 'Spend some, or beat it fast.', text: (n) => `Hits 1 harder for every ${n} gold you carry.` }, // your score is the gold you carry, so it has to be dangerous to carry a lot (Dave)
   howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
   pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
   armour: { name: 'Shields', aim: 'Pierce goes through. White 2s and 6s are Pierce.', text: (n) => (n ? `Block ${n} of your Attack every turn.` : 'All gone.') }, // the same rule as your own, the other way round (Dave). High enough that an ordinary blow bounces off, so Pierce is needed
   rage: { name: 'Rage', aim: 'Beat it early.', text: (n) => `Hits ${n} harder every turn.` },
-  drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => `Takes ${n} magic when it hurts you.` },
+  drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => (n >= 99 ? 'Takes all your magic when it hurts you.' : `Takes ${n} magic when it hurts you.`) },
   web: { name: 'Web', aim: 'Beat it to free them.', text: () => 'Sticks one more die every turn, up to 3.' },
   regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} every turn.` },
   fade: { name: 'Fade', aim: 'Hit someone else then.', text: () => 'Every other turn, only Pierce hurts it.' },
-  slam: { name: 'Slam', aim: 'Save Shields for it.', text: () => 'Hits double every third turn.' },
+  slam: { name: 'Slam', aim: 'Save Shields for it.', text: (n) => `Hits ${n > 1 ? 'triple' : 'double'} every third turn.` },
   call: { name: 'Spawn', aim: 'Beat it soon.', text: () => 'Spawns a minion every third turn. Minions pay nothing.' },
   stone: { name: 'Stone', aim: 'Then it cracks: your hits do double.', text: () => 'Solid rock every other turn.' },
   snuff: { name: 'Snuff', aim: 'Beat it to light it again.', text: () => 'Puts out your heart. It boosts nothing.' },
@@ -203,9 +205,9 @@ export const MONSTERS = Object.fromEntries([
   m('skeleton', 'Bone Soldier', 2, 30, 6, 4, 10, { armour: 30 }),
   m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30, thief: 10 }),
   m('spider', 'Crypt Spider', 2, 108, 6, 1, 10, { web: 1 }),
-  m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 5 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 97, 6, 1, 11, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 102, 6, 3, 10, { thief: 10 }),
+  m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 99 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 2, 11, { slam: 3 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 98, 6, 0, 10, { greed: 10 }),
   m('dirgesinger', 'Dirge Singer', 2, 100, 6, 1, 11, { howl: 7 }),
   m('cinderling', 'Cinderling', 2, 90, 6, 1, 11, { thorns: 2 }),
   m('nightblade', 'The Nightblade', 2, 88, 6, 0, 12, { pierce: 1 }),
@@ -215,7 +217,7 @@ export const MONSTERS = Object.fromEntries([
   m('moonjelly', 'Peepers, the Moon-Jelly', 2, 92, 4, 0, 12, { tend: 18 }),
   m('mungo', 'Big Mungo', 2, 112, 4, 0, 14, { hungry: 2 }), // he used to just stand there with 185 health, hitting for 4: a friend, holding a place something meaner would have had (Dave)
 
-  m('ogre', 'Hill Ogre', 3, 138, 10, 1, 18, { slam: 1 }),
+  m('ogre', 'Hill Ogre', 3, 130, 10, 2, 18, { slam: 3 }),
   m('treant', 'The Wrath-Oak', 3, 112, 6, 0, 18, { regrow: 14 }),
   m('ironwarden', 'Ironclad Warden', 3, 40, 8, 1, 18, { armour: 40 }),
   m('slagcolossus', 'Slag Colossus', 3, 38, 8, 1, 18, { armour: 40, thorns: 4 }),
@@ -225,9 +227,9 @@ export const MONSTERS = Object.fromEntries([
   m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 123, 8, 0, 20, { pierce: 1 }),
   m('lampsnuffer', 'The Lamp-Snuffer', 3, 108, 8, 4, 18, { snuff: 1 }),
 
-  m('goblinking', 'The Goblin King', 4, 259, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 259, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 1 }),
+  m('goblinking', 'The Goblin King', 4, 240, 8, 1, 36, { greed: 10, call: 1 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 240, 8, 1, 36, { greed: 10, howl: 4 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 3 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
   { ...m('vharaxis', 'The Ember Queen', 4, 550, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 550 health (Dave), with little ones hatching all through the fight: more to choose between, and no longer. At 850 a low-damage hero had no chance at all ("too hard and too long")

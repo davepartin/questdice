@@ -233,6 +233,7 @@ const RUN = {
   ],
   // one with Shields comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. They end early enough to leave room for the pairs
   plated: [{ from: 3, to: 5, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
+  greedy: { from: 19, of: ['goblinking', 'magpieking'] }, // the first of act four is one of these: what you have saved up by then counts against you
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
@@ -242,15 +243,16 @@ const RUN = {
 // text: what it does. aim: why that matters when you choose who to hit.
 const TRAITS = {
   thief: { name: 'Thief', aim: 'Beat it to get it back.', text: (n) => `Steals ${n} gold when it hurts you.` },
+  greed: { name: 'Greedy', aim: 'Spend some, or beat it fast.', text: (n) => `Hits 1 harder for every ${n} gold you carry.` }, // your score is the gold you carry, so it has to be dangerous to carry a lot (Dave)
   howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
   pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
   armour: { name: 'Shields', aim: 'Pierce goes through. White 2s and 6s are Pierce.', text: (n) => (n ? `Block ${n} of your Attack every turn.` : 'All gone.') }, // the same rule as your own, the other way round (Dave). High enough that an ordinary blow bounces off, so Pierce is needed
   rage: { name: 'Rage', aim: 'Beat it early.', text: (n) => `Hits ${n} harder every turn.` },
-  drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => `Takes ${n} magic when it hurts you.` },
+  drain: { name: 'Drain', aim: 'Block it, or beat it soon.', text: (n) => (n >= 99 ? 'Takes all your magic when it hurts you.' : `Takes ${n} magic when it hurts you.`) },
   web: { name: 'Web', aim: 'Beat it to free them.', text: () => 'Sticks one more die every turn, up to 3.' },
   regrow: { name: 'Regrow', aim: 'Stay on it until it falls.', text: (n) => `Heals ${n} every turn.` },
   fade: { name: 'Fade', aim: 'Hit someone else then.', text: () => 'Every other turn, only Pierce hurts it.' },
-  slam: { name: 'Slam', aim: 'Save Shields for it.', text: () => 'Hits double every third turn.' },
+  slam: { name: 'Slam', aim: 'Save Shields for it.', text: (n) => `Hits ${n > 1 ? 'triple' : 'double'} every third turn.` },
   call: { name: 'Spawn', aim: 'Beat it soon.', text: () => 'Spawns a minion every third turn. Minions pay nothing.' },
   stone: { name: 'Stone', aim: 'Then it cracks: your hits do double.', text: () => 'Solid rock every other turn.' },
   snuff: { name: 'Snuff', aim: 'Beat it to light it again.', text: () => 'Puts out your heart. It boosts nothing.' },
@@ -285,9 +287,9 @@ const MONSTERS = Object.fromEntries([
   m('skeleton', 'Bone Soldier', 2, 30, 6, 4, 10, { armour: 30 }),
   m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30, thief: 10 }),
   m('spider', 'Crypt Spider', 2, 108, 6, 1, 10, { web: 1 }),
-  m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 5 }),
-  m('gloomstalker', 'Gloom Stalker', 2, 97, 6, 1, 11, { slam: 1 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 102, 6, 3, 10, { thief: 10 }),
+  m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 99 }),
+  m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 2, 11, { slam: 3 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 98, 6, 0, 10, { greed: 10 }),
   m('dirgesinger', 'Dirge Singer', 2, 100, 6, 1, 11, { howl: 7 }),
   m('cinderling', 'Cinderling', 2, 90, 6, 1, 11, { thorns: 2 }),
   m('nightblade', 'The Nightblade', 2, 88, 6, 0, 12, { pierce: 1 }),
@@ -297,7 +299,7 @@ const MONSTERS = Object.fromEntries([
   m('moonjelly', 'Peepers, the Moon-Jelly', 2, 92, 4, 0, 12, { tend: 18 }),
   m('mungo', 'Big Mungo', 2, 112, 4, 0, 14, { hungry: 2 }), // he used to just stand there with 185 health, hitting for 4: a friend, holding a place something meaner would have had (Dave)
 
-  m('ogre', 'Hill Ogre', 3, 138, 10, 1, 18, { slam: 1 }),
+  m('ogre', 'Hill Ogre', 3, 130, 10, 2, 18, { slam: 3 }),
   m('treant', 'The Wrath-Oak', 3, 112, 6, 0, 18, { regrow: 14 }),
   m('ironwarden', 'Ironclad Warden', 3, 40, 8, 1, 18, { armour: 40 }),
   m('slagcolossus', 'Slag Colossus', 3, 38, 8, 1, 18, { armour: 40, thorns: 4 }),
@@ -307,9 +309,9 @@ const MONSTERS = Object.fromEntries([
   m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 123, 8, 0, 20, { pierce: 1 }),
   m('lampsnuffer', 'The Lamp-Snuffer', 3, 108, 8, 4, 18, { snuff: 1 }),
 
-  m('goblinking', 'The Goblin King', 4, 259, 10, 6, 36, { call: 1, thief: 20 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 259, 10, 6, 36, { howl: 6, thief: 20 }),
-  m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 1 }),
+  m('goblinking', 'The Goblin King', 4, 240, 8, 1, 36, { greed: 10, call: 1 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 240, 8, 1, 36, { greed: 10, howl: 4 }),
+  m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 3 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
   { ...m('vharaxis', 'The Ember Queen', 4, 550, 10, 7, 100, { rage: 2, brood: 1, breath: 75 }), solo: true }, // only ever the last (RUN.boss). Rage, so nobody waits her out for gold. 550 health (Dave), with little ones hatching all through the fight: more to choose between, and no longer. At 850 a low-damage hero had no chance at all ("too hard and too long")
@@ -402,6 +404,11 @@ function drawPair(s, round) {
   const { ids: [a, b] } = from[Math.floor(rand(s) * from.length)]; s.paired = { ...s.paired, [i]: [a, b] }; s.mate = { id: b, of: a }; if ([a, b].some((id) => MONSTERS[id].traits.armour)) s.plated = { ...s.plated, [levelOf(round)]: 1 }; for (const d of s.decks) for (const id of [a, b]) if (d.includes(id)) d.splice(d.indexOf(id), 1); return a;
 }
 const pairSays = (a, b) => RUN.pairs.flatMap((w) => w.of).find(({ ids }) => ids.includes(a) && ids.includes(b))?.say || '';
+// Act four opens with a king who can smell your gold (RUN.greedy)
+function drawGreedy(s, round) {
+  const w = RUN.greedy; if (round < w.from || s.greeted || s.foes.filter((f) => f.lv === 4).length >= RUN.kings) return null; s.greeted = true; if (w.of.some((id) => s.met.includes(id))) return null;
+  const id = w.of[Math.floor(rand(s) * w.of.length)]; for (const d of s.decks) if (d.includes(id)) d.splice(d.indexOf(id), 1); return id;
+}
 // One with Shields comes in every act, whatever the deck holds, so Pierce is always worth having (RUN.plated)
 function drawPlated(s, round) {
   const act = levelOf(round); const w = RUN.plated[act - 1]; if (!w || s.plated?.[act] || round < w.from || rand(s) * (w.to - round + 1) >= 1) return null; // after `to` it is simply the next one: a pair may have had its place
@@ -411,7 +418,7 @@ function drawPlated(s, round) {
 function drawFoe(s, round) { const id = pickFoe(s, round); if (id && id !== RUN.boss && MONSTERS[id].traits.armour) s.plated = { ...s.plated, [levelOf(round)]: 1 }; return id; }
 function pickFoe(s, round) {
   if (round >= s.finish) return round === s.finish ? RUN.boss : null;
-  if (s.mate && s.mate.uid && round < s.finish) return s.mate.id; const wall = drawPlated(s, round); if (wall) return wall; const two = drawPair(s, round); if (two) return two;
+  if (s.mate && s.mate.uid && round < s.finish) return s.mate.id; const king = drawGreedy(s, round); if (king) return king; const wall = drawPlated(s, round); if (wall) return wall; const two = drawPair(s, round); if (two) return two;
   let lv = levelOf(round); if (lv === 4 && s.foes.filter((f) => f.lv === 4).length >= RUN.kings) lv = 3; // never a table of nothing but bosses
   const deck = s.decks[lv - 1];
   if (!deck.length) deck.push(...shuffle(s, Object.keys(MONSTERS).filter((k) => MONSTERS[k].lv === lv && !MONSTERS[k].solo && !s.foes.some((f) => f.id === k && !f.helper))));
@@ -438,10 +445,12 @@ const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.tr
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
 const snuffed = (s) => !!s.foes?.some((f) => f.hp > 0 && f.traits.snuff); // the Lamp-Snuffer is here: the heart is out, and boosts nothing
 const isRock = (f) => !!(f.faded && f.traits.stone); // solid stone this turn: nothing hurts it, and it hurts nobody
-const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f) + unitedOn(s)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
+const greedOn = (s, f) => (f.traits.greed && !s.sealed ? Math.floor(s.gold / f.traits.greed) : 0); // the more gold you carry, the harder it hits: saving up is a risk, not a free ride
+const slamOf = (f) => (f.slamIn === 1 ? (f.traits.slam > 1 ? f.traits.slam : 2) : 1); // its big turn. (1 is from a run saved when a slam was only double)
+const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f) + unitedOn(s) + greedOn(s, f)) * slamOf(f) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
 const lastStand = (s) => !!s.foes?.some((f) => f.part === 3); // the Queen's last third: every die on the grid strikes
 // What her next egg holds: a little one like a monster this run has met, never the same one twice until all have come
-const eggOf = (s) => { const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
+const eggOf = (s) => { const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'greed', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
 const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
 const nextAim = (s) => { const g = mustHit(s); return [...(g.length ? g : s.foes.filter((f) => f.hp > 0))].sort((a, b) => (a.faded || a.traits.armour ? 1 : 0) - (b.faded || b.traits.armour ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0] || null; };
 function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = nextAim(s)?.uid ?? null; } // never left on one that attack passes through this turn, if there is another; and never started on a helper, which pays nothing, while a real one stands
@@ -731,6 +740,7 @@ function foeNow(f, s) {
     web: () => (f.webs?.length ? `${f.webs.length} stuck now.` : ''),
     brood: () => (s?.egg ? `Next egg: ${MONSTERS[s.egg.id].name}, in ${turns(s.egg.in)}.` : ''),
     breath: () => (f.breathIn === 1 ? 'Fire this turn!' : f.breathIn ? 'Fire next turn.' : ''),
+    greed: () => (s && greedOn(s, f) ? `You carry ${s.gold}: +${greedOn(s, f)}.` : ''),
     thief: () => (f.carried ? `Holding ${f.carried} of your gold.` : ''),
   };
   return Object.fromEntries(Object.keys(f.traits).filter((t) => say[t]).map((t) => [t, say[t]()]));
@@ -761,7 +771,7 @@ const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, wo
   kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, actName, levelOf, hitPlus, breathes, unitedOn, meanerBy, bossOf, pairSays, healthOf, howlOn, snuffed, isRock, hitOf, lastStand, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, isThin, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, actName, levelOf, hitPlus, breathes, unitedOn, meanerBy, bossOf, pairSays, healthOf, howlOn, snuffed, isRock, greedOn, slamOf, hitOf, lastStand, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, isThin, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
 })();
 
 // ==================== playing by hand ====================

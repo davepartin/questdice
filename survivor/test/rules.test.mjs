@@ -361,6 +361,21 @@ test('an ordinary blow bounces off: their Shields are higher than most blows of 
 test('the game never starts you on one with Shields, if there is another; a minion has half', () => {
   const s = walled(); s.foes[1].traits = {}; s.foes[1].hp = 190; s.foes[0].hp = 20; s.target = null; face(s, {}); E.lockIn(s); assert.equal(s.target, 51); assert.ok(E.setTarget(s, 50), 'you may still choose it'); const M = D.MONSTERS.skeleton.traits.armour; const b = E.newRun({ seed: 5 }); b.foes = [{ ...structuredClone(b.foes[0]), id: 'bonewarden', uid: 90, traits: D.MONSTERS.bonewarden.traits, hp: 400, maxHp: 400, callIn: 1, bonus: 0 }]; b.clock = 99; b.hp = b.maxHp = 999; E.roll(b); E.lockIn(b); assert.equal(b.foes.find((f) => f.helper).traits.armour, Math.ceil(M / 2));
 });
+test('greedy: the more gold you carry the harder it hits, and it counts what you roll this turn and what you have spent', () => {
+  const s = walled({}); s.foes.length = 1; const f = s.foes[0]; f.traits = { greed: 10 }; f.bonus = 2; f.roll = 3; s.dice.S = { size: 4 };
+  for (const [gold, more] of [[0, 0], [9, 0], [10, 1], [112, 11], [329, 32]]) { s.gold = gold; assert.equal(E.hitOf(s, f), 5 + more, `${gold} gold`); } s.gold = 329; assert.match(E.foeNow(f, s).greed, /329.*[+]32/); s.gold -= D.PRICE[2] * 3; assert.equal(E.hitOf(s, f), 5 + 5, 'buy three big upgrades and it calms down at once');
+  s.gold = 38; const T = face(s, { W: 1, E: 1, N: 3, S: 4, C: 1 }); assert.equal(T.gold, 4); const hp = s.hp; const pv = E.preview(s); E.lockIn(s); assert.equal(pv.hp, s.hp, 'you are told first'); assert.equal(hp - s.hp, Math.max(0, 5 + 4 - T.block) - Math.min(T.heal, 0), 'the 4 gold just rolled makes 42');
+  s.sealed = true; assert.equal(E.greedOn(s, f), 0, 'once the gold is sealed nobody can smell it');
+});
+test('act four opens with one of the two greedy kings, once, and never while another king stands', () => {
+  for (let seed = 1; seed < 40; seed++) { const s = E.newRun({ seed }); const came = {}; for (let g = 0; g < 60 && s.round < D.RUN.finish; g++) { s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; let at = s.round; for (const e of E.lockIn(s)) if (e.t === 'arrive') { at += 1; came[at] = e.id; } } assert.ok(D.RUN.greedy.of.includes(came[19]), `seed ${seed}: ${came[19]}`); assert.ok(D.MONSTERS[came[19]].traits.greed); }
+});
+test('the Wraith takes all your magic when it hurts you, and nothing when you stop it', () => {
+  for (const [block, left] of [[0, 0], [30, null]]) { const s = walled({}); s.foes.length = 1; Object.assign(s.foes[0], { traits: { ...D.MONSTERS.wraith.traits }, roll: 4, bonus: 2 }); s.magic = 12; const T = face(s, { N: 3, W: 1, E: 1, S: 4, C: 1 }); s.mods = { block }; const ev = E.lockIn(s); if (left === 0) { assert.equal(s.magic - E.springOf(s), 0); assert.equal(ev.find((e) => e.t === 'drain').n, Math.min(s.maxMagic, 12 + T.magic)); } else assert.ok(s.magic >= 12 && !ev.some((e) => e.t === 'drain')); }
+});
+test('a slam hits triple, and a run saved when it was double keeps its double', () => {
+  const s = walled({}); const f = s.foes[0]; Object.assign(f, { roll: 4, bonus: 2, slamIn: 1 }); f.traits = { slam: 3 }; assert.equal(E.hitOf(s, f), 18); f.traits = { slam: 1 }; assert.equal(E.hitOf(s, f), 12); f.slamIn = 2; assert.equal(E.hitOf(s, f), 6); for (const M of Object.values(D.MONSTERS)) if (M.traits.slam) assert.equal(M.traits.slam, 3, M.id); assert.match(D.TRAITS.slam.text(3), /triple/);
+});
 test('one with Shields comes in every act, and the first is always the one who teaches it', () => {
   for (let seed = 1; seed < 60; seed++) { const s = E.newRun({ seed }); const seen = [0, 0, 0, 0]; let first = null; for (let g = 0; g < 60 && s.round < D.RUN.finish; g++) { s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; let at = s.round; for (const e of E.lockIn(s)) if (e.t === 'arrive') { at += 1; if (D.MONSTERS[e.id].traits.armour) { seen[E.levelOf(at) - 1] += 1; first ||= e.id; } } }
     assert.equal(first, 'shellback', `seed ${seed}`); assert.ok(seen.every((n) => n >= 1 && n <= 4), `seed ${seed}: ${seen}`); }
