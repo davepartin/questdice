@@ -1,7 +1,7 @@
 // A quick guard on the balance: a computer Knight plays a few fixed games and this fails if the game has drifted badly.
 // The limits are wide on purpose. For real figures run tools/sim.mjs with 200 runs or more; for what they should be, see docs/PLAYTEST.md.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as E from '../js/engine.js'; import { WEAPONS } from '../js/data.js'; import { count, table, playRun } from '../tools/bot.mjs'; import { measure, summary } from '../tools/sim.mjs';
+import * as E from '../js/engine.js'; import { WEAPONS, MONSTERS } from '../js/data.js'; import { count, table, playRun } from '../tools/bot.mjs'; import { measure, summary } from '../tools/sim.mjs';
 const between = (n, lo, hi, what) => assert.ok(n >= lo && n <= hi, `${what} is ${typeof n === 'number' ? +n.toFixed(2) : n}; it should be between ${lo} and ${hi}. See docs/PLAYTEST.md`);
 
 test('the computer Knight adds up a board exactly as the rules do', () => {
@@ -14,7 +14,8 @@ test('an ordinary run is about the right length, the start is kind, and monsters
   const S = summary(await measure(48, { play: 'ordinary', seed: 900 }));
   between(S.round[1], 14, 26, 'the round a middle run reaches'); // 23 or 24 in big samples
   between(S.turns, 26, 52, 'the turns a middle run takes'); // about 45 in big samples; 48 games can land 6 either side by luck
-  between(S.oneBlow, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
+  const wall = (x) => !!MONSTERS[x.id].traits.armour; const plain = S.fell.filter((x) => !wall(x)); const walls = S.fell.filter(wall); // this player is stronger than any real one
+  between(S.one(plain) / plain.length, 0, 0.12, 'the share of monsters that fall from full health in one turn'); between(S.one(walls) / walls.length, 0, 0.7, 'the same for those with Shields, which are not worn down by what they block: one great blow over the top is a fair answer'); between(S.by5, 0, 0.09, 'the share of runs over by round 5');
 });
 
 test('no first weapon is far stronger than the others', async () => {

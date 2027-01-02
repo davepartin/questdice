@@ -22,7 +22,7 @@ export function record(n, how) {
     for (const x of e.ev) {
       if (['hit', 'splash', 'counter'].includes(x.t)) b.dealt += x.n; if (x.t === 'hit' && swings[x.uid]) swings[x.uid].n += 1;
       if (x.t === 'foe') { b.taken += x.hurt; if (ids[x.uid]) foe(ids[x.uid].id).hurt += x.hurt; }
-      if (x.t === 'fall' && x.picks) { r.first ??= e.s.turn - 1; foe(x.id).beat += 1; r.fell.push({ lv: D.MONSTERS[x.id].lv, round: e.before.round, blows: Math.max(1, swings[x.uid]?.n || 0), full: ids[x.uid]?.left === 1, turns: e.s.turn - (ids[x.uid]?.first ?? e.s.turn) + 1 }); }
+      if (x.t === 'fall' && x.picks) { r.first ??= e.s.turn - 1; foe(x.id).beat += 1; r.fell.push({ id: x.id, lv: D.MONSTERS[x.id].lv, round: e.before.round, blows: Math.max(1, swings[x.uid]?.n || 0), full: ids[x.uid]?.left === 1, turns: e.s.turn - (ids[x.uid]?.first ?? e.s.turn) + 1 }); }
     }
   });
   if (s.killer) foe(s.killer.id).killer += 1;

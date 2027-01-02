@@ -41,17 +41,17 @@ export function judge(s, T, magicWorth = 1) {
   for (const tgt of pool) {
     let v = 0; const dead = new Set(); let thorn = 0; const left = new Map(); const tend = live.reduce((a, f) => a + (f.traits.tend || 0), 0);
     for (const f of live) {
-      let d = 0; if (E.isRock(f)) d = 0; else if (f === tgt) { const k = Math.min(T.pierce, arm(f)); v += k * 2; d = (f.faded || k < arm(f) ? 0 : T.atk) + T.pierce - k; } else if (!f.faded && !arm(f)) d = T.splash;
-      if (!f.faded) d += T.all || 0; d *= x2(f); if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
+      let d = 0; if (E.isRock(f)) d = 0; else if (f === tgt) d = Math.max(0, T.atk - (f.faded ? T.atk : arm(f))) + T.pierce; else if (!f.faded) d = Math.max(0, T.splash - arm(f));
+      if (!f.faded) d += Math.max(0, (T.all || 0) - arm(f)); d *= x2(f); if (f === tgt && d > 0) thorn = f.traits.thorns || 0; const hit = Math.min(d, f.hp); left.set(f, f.hp - hit);
       v += hit * 0.8; if (d >= f.hp) { dead.add(f); v += worthOf(s, f); } else { if (f.traits.regrow) v -= Math.min(hit, f.traits.regrow) * 0.8; if (tend && !f.traits.tend) v -= Math.min(hit, tend) * 0.8; }
     }
     if (T.row && dead.has(tgt)) { // a straight carries what is left over on to the next one
-      const over = (tgt.faded ? 0 : T.atk) + T.pierce - arm(tgt) - Math.ceil(tgt.hp / x2(tgt)); const rest = live.filter((f) => f !== tgt); const g = rest.filter((f) => f.traits.taunt); const nx = [...(g.length ? g : rest)].sort((a, b) => (a.faded || arm(a) ? 1 : 0) - (b.faded || arm(b) ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0];
-      if (nx && !nx.faded && !arm(nx) && !dead.has(nx)) { const d = Math.min(left.get(nx), over * x2(nx)); v += d * 0.8; left.set(nx, left.get(nx) - d); if (d && !left.get(nx)) { dead.add(nx); v += worthOf(s, nx); } }
+      const over = T.atk - (tgt.faded ? T.atk : Math.min(T.atk, arm(tgt))) + T.pierce - Math.ceil(tgt.hp / x2(tgt)); const rest = live.filter((f) => f !== tgt); const g = rest.filter((f) => f.traits.taunt); const nx = [...(g.length ? g : rest)].sort((a, b) => (a.faded || arm(a) ? 1 : 0) - (b.faded || arm(b) ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0];
+      if (nx && !nx.faded && !dead.has(nx)) { const d = Math.min(left.get(nx), Math.max(0, over - arm(nx)) * x2(nx)); v += d * 0.8; left.set(nx, left.get(nx) - d); if (d && !left.get(nx)) { dead.add(nx); v += worthOf(s, nx); } }
     }
     let sh = T.block; let taken = thorn; const howl = (f) => live.reduce((a, x) => a + (x !== f && !dead.has(x) ? x.traits.howl || 0 : 0), 0);
     for (const f of live) { if (dead.has(f)) continue; if (E.isRock(f)) continue; const n = (f.roll + f.bonus + howl(f) + E.unitedOn(s, dead)) * (f.slamIn === 1 ? 2 : 1) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath || 0 : 0); const stop = f.traits.pierce ? 0 : Math.min(sh, n); sh -= stop; const net = n - stop; taken += net; if (net) v -= (f.traits.thief ? 2 : 0) + (f.traits.drain ? 2 : 0); }
-    if (T.counter && sh > 0) { const f = dead.has(tgt) ? live.find((x) => !dead.has(x)) : tgt; if (f && !f.faded && !arm(f)) { const d = Math.min(left.get(f), sh * x2(f)); v += d * 0.8; if (d && d >= left.get(f)) v += worthOf(s, f); } }
+    if (T.counter && sh > 0) { const f = dead.has(tgt) ? live.find((x) => !dead.has(x)) : tgt; if (f && !f.faded) { const d = Math.min(left.get(f), Math.max(0, sh - arm(f)) * x2(f)); v += d * 0.8; if (d && d >= left.get(f)) v += worthOf(s, f); } }
     const heal = Math.min(T.heal, need); const hp = s.hp + heal - taken;
     v += (heal - taken) * danger - (hp <= 0 ? 500 : hp < 8 ? (8 - hp) * 3 : 0) + (dead.size > 1 ? s.maxMagic - s.magic : Math.min(T.magic, s.maxMagic - s.magic)) * magicWorth + T.gold * 0.3;
     if (v > best.v) best = { v, target: tgt.uid, taken, hp };
@@ -157,11 +157,11 @@ export function takeUpgrade(s, { deck = 'mix', spend = 'best', pick = 'best', fi
 const GRIEF = { howl: 5, rage: 5, hungry: 4, regrow: 4, drain: 4, snuff: 4, call: 4, thief: 3, web: 3, pierce: 3, bounty: 3, slam: 2, thorns: -2, armour: -1 };
 // what a monster costs you each turn it lives: its own hits, what it adds to the others', and what grows, heals or is stolen
 const trouble = (s, f) => { const t = f.traits; const others = s.foes.filter((x) => x !== f && x.hp > 0).length; return (1 + f.die) / 2 + f.bonus + (t.slam ? 2 + f.bonus / 3 : 0) + (t.howl || 0) * others + (t.rage || 0) * 3 + (t.hungry || 0) * 1.5 + (t.drain ? 3 : 0) + (t.snuff ? 4 : 0) + (t.thief ? 2 : 0) + (t.pierce ? 3 : 0) + (t.web ? 5 : 0) + (f.fuseIn ? t.fuse / f.fuseIn : 0) + (t.tend || 0) * others * 0.7 + (f.fleeIn ? 6 : 0) + (t.call ? 4 : 0) + (t.regrow || 0) * 0.3; };
-const shut = (s, f) => E.isRock(f) || (f.traits.armour || 0) > E.tally(s).pierce; // this turn's Attack would do nothing to it
+const shut = (s, f) => { if (E.isRock(f)) return true; if (!f.traits.armour) return false; const T = E.tally(s); const d = Math.max(0, T.atk - f.traits.armour) + T.pierce; return d < f.hp && d < (T.atk + T.pierce) * 0.5; }; // its Shields would eat most of this blow
 const AIM = { weakest: (s, f) => -f.hp - (shut(s, f) ? 1e4 : 0), // the one real players use nearly every turn
   healthiest: (s, f) => f.hp, hardest: (s, f) => E.hitOf(s, f), trait: (s, f) => Math.max(0, ...Object.keys(f.traits).map((t) => GRIEF[t] || 0)) * 100 - f.hp, clever: (s, f) => trouble(s, f) / Math.max(6, f.hp) * (E.isRock(f) ? 0 : f.faded ? 0.1 : f.cracked ? 2 : 1),
   // someone who reads the table: finish the one that matters most if you can, or else wear down the one that costs you most for its health
-  reads: (s, f) => { if (!E.setTarget(s, f.uid)) return -1; const pv = E.preview(s); return s.foes.reduce((a, x) => { const left = Math.max(0, pv.foes[x.uid] ?? x.hp); const T = trouble(s, x) + (x.last ? 1 : 0); if (x.uid === f.uid && x.traits.armour) a += T * 0.45 * Math.min(1, Math.min(x.traits.armour, E.tally(s).pierce) * 3 / x.hp); return a + (left <= 0 ? T * (x.last ? 99 : 1) : T * 0.45 * ((x.hp - left) / x.hp)); }, 0); } };
+  reads: (s, f) => { if (!E.setTarget(s, f.uid)) return -1; const pv = E.preview(s); return s.foes.reduce((a, x) => { const left = Math.max(0, pv.foes[x.uid] ?? x.hp); const T = trouble(s, x) + (x.last ? 1 : 0); return a + (left <= 0 ? T * (x.last ? 99 : 1) : T * 0.45 * ((x.hp - left) / x.hp)); }, 0); } };
 export function playTurn(s, how = {}) {
   const { reroll = true, powers = true, throws = 9 } = how; const H = { look: 5, ...how }; E.roll(s);
   if (reroll) for (let g = 0; g < throws; g++) {

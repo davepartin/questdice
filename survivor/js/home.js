@@ -167,7 +167,7 @@ const demo = (size, weapon, metal = BASIC) => ({ size, ...(weapon ? { weapon, me
 let U = 1; const px = (n) => Math.round(n * U); // tall phones get bigger dice
 const sum = (weapon, v, hand) => h('div.sum', weapon ? [dieEl(demo(SIZES[WEAPONS[weapon].big || 0], weapon), v, { px: px(58), slot: 'NW' }), h('b', '+')] : null, dieEl(demo(SIZES[0]), hand, { px: px(58), slot: 'W' }), h('b', '='), amount(weapon ? WEAPONS[weapon].job : 'atk', (weapon ? v : 0) + hand), amount(whiteSym(hand), hand));
 const three = (n, cls) => h('div', { class: `three ${cls}` }, ['W', 'N', 'E'].map((slot) => dieEl(demo(SIZES[1]), n, { px: px(37), slot })));
-const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Breaks armor', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Buys upgrades. Keep some: it is your score', splash: 'Hurts all the others' };
+const SYM_LINE = { atk: 'Hurts your target', block: 'Stops their hits', pierce: 'Goes through Shields', magic: 'Pays for powers', heal: 'Gives back health', gold: 'Buys upgrades. Keep some: it is your score', splash: 'Hurts all the others' };
 const HOW = [
   () => ['The Dice Grid', ...meet(loadPrefs().look)],
   () => ['How you win', h('div.pack.queen', pic(foeArt(RUN.boss), 'stand')), h('p.big', h('em', 'Win back the town’s gold'), ' from the Ember Queen!'), h('p.big', 'Spend it wisely to upgrade your hero. You’re competing to ', h('em', 'bring the most home.')), h('p.fine', `She comes in round ${RUN.finish}. Fall, and you lose it all.`)],

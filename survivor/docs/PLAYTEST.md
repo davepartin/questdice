@@ -723,26 +723,37 @@ So there is a real choice, and no plan is best at both. With a Gold Die: 277 gol
 - The Queen is beaten about as often as before without Goldbelly.
 - **Making 2x and 3x exact** on the four hero cards where they are not (Max Health 10/16/24, Rest 20/34/full, Deep Well 3/5/8, Fortune 8/13/18) would lift a good player from 45 to 49%, and from 37 to 42% when saving from round 19. Not done.
 
-## Only Pierce breaks armor
+## Shields on monsters, and Pierce goes through
 
 Playtesters: "we have this whole Pierce system in the game, but we never need it." Measured in 80 real runs, they were right:
 
 - Pierce was 12% of the damage in act one and 6% against the Queen.
-- Only three monsters wore armor, none of them in act one. 4 runs in 10 never met one.
-- A three of a kind knocked armor off in 53 of 72 meetings, so it was mostly solved by accident.
+- Only three monsters had armor (8 to 14), none of them in act one. 4 runs in 10 never met one.
+- A three of a kind knocked it off in 53 of 72 meetings, so it was mostly solved by accident.
 
-Now armor stops Attack, Splash and Counterstrike until Pierce has broken it, and it stays broken. At least one in armor comes in every act, and Shellback, the teacher, by round 5. Practice players, two batches of about 600 to 750 runs each (280 for the strongest), same seeds before and after:
+Now the rule is the hero's own, the other way round: Shields block that much every turn, and Pierce goes through. At least one monster with Shields comes in every act, Shellback by round 5. Practice players, two batches of 500 to 700 runs each (about 215 for the strongest):
 
 | wins | before | now |
 | --- | --- | --- |
-| average | 16%, 16% | 21%, 22% |
-| good | 46%, 46% | 43%, 44% |
-| strongest | 84% | 88% |
+| average | 16%, 16% | 23%, 25% |
+| good | 46%, 47% | 42%, 45% |
+| strongest, better than any real player | 84% | 92% |
 
-So the average player does a little better, the good one about the same. An average player meets about 4 in armor a run, and needs one or two turns of Pierce for each. Shellback is beaten 98% of the time or more.
+Pierce is half of the harm done to monsters with Shields (46 to 51% for all three players). The other half is a blow big enough to go over the top.
 
-**Is a Pierce card now a must-have? No.** A good player wins 42% taking what comes, 44% set on Find the Gap, and 40% with the Dagger and Find the Gap both refused. The Dagger is the strongest weapon for this player at 50% and 52%, against 46% and 44% for the sword; it was 49% before the change too. Real players took it 1 time in 10 it was offered. Left alone, to be watched.
+| Shields, health | good wins | average wins | |
+| --- | --- | --- | --- |
+| 20/30/30/40/40/45, 20/26/26/36/32/60 | 54% | 33% | too easy |
+| 30/50/50/70/70/90, 24/30/30/38/36/70 | 26% | 14% | too hard, and Shellback stood 10 turns |
+| 20/30/30/40/40/50, 34/46/46/60/56/110, soft hits | 41% | 21% | the Bone Soldier stood 20 turns |
+| **20/30/30/40/40/50, 24/30/30/40/38/75** | 42%, 45% | 23%, 25% | chosen |
 
-Tried and dropped: armored monsters that barely hit (the average player won 23 to 25%, because they filled a seat and did no harm), and a Tusk Raider with rage (killed the average player in 1 meeting of 5).
+(In the order Shellback, Bone Soldier, Tusk Raider, Ironclad Warden, Slag Colossus, Fallen Champion.)
+
+**One-turn falls.** What is blocked does not wear them down, so one great blow over the top can take a monster with Shields from full health: 1 time in 4 for the good player, half the time for the strongest. All monsters together it is 7% and 16% (1% and 6% before). The balance test now judges the two kinds apart.
+
+**Is a Pierce card now a must-have? No.** A good player wins 44% taking what comes, 45% set on Find the Gap, and 42% with the Dagger and Find the Gap both refused. The Dagger is the strongest weapon at 49%, against 45% for the sword; it was 49% before the change too.
+
+**Judgment is blocked by Shields.** When it went through them it won 55% against 46% for the same player with no plan. Blocked it is 38 to 39% on the final numbers, level with Cleave (39%). It was 44% in the game before this.
 
 400 runs begun under the old rules were carried over part way, 89 of them with armor on the table, and all went on.
