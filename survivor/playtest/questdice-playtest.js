@@ -109,14 +109,15 @@ const SYMS = {
 // Weapons. job: its main colour (atk is red, block is blue). turns: the numbers that wear the other colour, the same at every size, so a growing
 // weapon keeps every side it had. A d4 is all one colour for a Sword; the first mixed side comes with the d6.
 // Later in a run a weapon can carry a bonus icon: on its top number (Bronze), its top half (Silver), or every number, the top one counting
-// double (Gold). `per` is what one icon pays. Basic (metal -1) has none.
+// double (Gold; `even` weapons are different, see the Sword). `per` is what one icon pays. Basic (metal -1) has none.
 const METALS = ['Bronze', 'Silver', 'Gold'];
 const BASIC = -1;
 const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 // Gold comes from the Gold Die, not from a weapon (Dave): a Sword that paid gold made you rich and hit as hard as ever. So the Sword parries.
+// `even` (Dave): a Gold Sword is all red, and every side also blocks for what it does not hit. On a d10 the 10 blocks 1 and the 1 blocks 10: a low roll is a wall and a high one a blow, never both.
 // `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
+  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, even: true, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
   dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue, and its bonus is Pierce.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
@@ -136,8 +137,9 @@ const TALENTS = {
 const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
 const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
 const WHITE = ['N', 'W', 'E', 'S'];
-const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includes(n) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
-const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
+const evenly = (weapon, metal) => !!WEAPONS[weapon].even && metal >= 2; // is this the Gold weapon that trades one for the other?
+const sideOf = (weapon, n, metal = BASIC) => { const W = WEAPONS[weapon]; return W.turns.includes(n) && !evenly(weapon, metal) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
+const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v, d.metal) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
 const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
 const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
 // The heart pays nothing itself: it boosts (Dave). Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
@@ -231,19 +233,16 @@ const RUN = {
     { from: 14, to: 17, of: [{ ids: ['treant', 'direbear'], say: 'One heals. One gets angrier.' }, { ids: ['ironwarden', 'direbear'], say: 'One has Shields. One gets angrier.' }, { ids: ['treant', 'dirgesinger'], say: 'One heals. One makes it hit harder.' }] },
     { from: 20, to: 22, of: [{ ids: ['mungo', 'direbear'], say: 'One gets hungrier. One gets angrier.' }, { ids: ['mungo', 'stormtyrant'], say: 'One gets hungrier. One goes past your Shields.' }, { ids: ['foxrogue', 'direbear'], say: 'One carries gold. One gets angrier.' }, { ids: ['silkwood', 'dirgesinger'], say: 'One webs your dice. One makes it hit harder.' }] },
   ],
-  // one with Shields comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. They end early enough to leave room for the pairs
-  plated: [{ from: 3, to: 5, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
-  greedy: { from: 19, of: ['goblinking', 'magpieking'] }, // the first of act four is one of these: what you have saved up by then counts against you
+  // one with Shields comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. None of these comes before the first of its rounds: in round 3 you have nothing to answer Shields with (Dave's friends). They end early enough to leave room for the pairs
+  plated: [{ from: 5, to: 6, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
 // The score is the gold you bring home: what is in your purse when the Queen lands, if you beat her (engine: earn, sealed).
 
-// Traits: one sentence each, and each one a reason to hit (or leave) that monster.
+// Traits: one sentence each, and each one a reason to hit (or leave) that monster. No monster touches your gold, or uses it against you (Dave: "Don't take gold from people. That is odd").
 // text: what it does. aim: why that matters when you choose who to hit.
 const TRAITS = {
-  thief: { name: 'Thief', aim: 'Beat it to get it back.', text: (n) => `Steals ${n} gold when it hurts you.` },
-  greed: { name: 'Greedy', aim: 'Spend some, or beat it fast.', text: (n) => `Hits 1 harder for every ${n} gold you carry.` }, // your score is the gold you carry, so it has to be dangerous to carry a lot (Dave)
   howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
   pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
   armour: { name: 'Shields', aim: 'Pierce goes through. White 2s and 6s are Pierce.', text: (n) => (n ? `Block ${n} of your Attack every turn.` : 'All gone.') }, // the same rule as your own, the other way round (Dave). High enough that an ordinary blow bounces off, so Pierce is needed
@@ -273,23 +272,23 @@ const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv,
 const MONSTERS = Object.fromEntries([
   { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first (RUN.first)
 
-  m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { thief: 6 }),
+  m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { slam: 3 }),
   m('wolf', 'Dire Wolf', 1, 84, 4, 1, 7, { howl: 4 }),
   m('cultist', 'Ember Mage', 1, 68, 4, 0, 8, { pierce: 1 }),
   m('shieldbearer', 'Shieldbearer', 1, 86, 4, 1, 8, { taunt: 1 }),
   m('hedgeboar', 'Razorback', 1, 84, 4, 0, 7, { rage: 2 }),
   m('magpies', 'Magpie Gang', 1, 66, 4, 0, 5, { bounty: 15 }),
   m('wisp', 'Will-o’-the-Wisp', 1, 57, 4, 0, 8, { fade: 1 }),
-  m('shellback', 'Shellback', 1, 24, 4, 2, 8, { armour: 20 }), // the one who teaches it: comes in act one of every run (RUN.plated)
+  m('shellback', 'Shellback', 1, 24, 4, 2, 8, { armour: 15 }), // the one who teaches it: comes in act one of every run (RUN.plated)
   m('puffball', 'Puffball', 1, 56, 4, 0, 7, { regrow: 7 }),
   m('bonfire', 'Wildfire', 1, 68, 4, 0, 9, { fuse: 20 }),
 
   m('skeleton', 'Bone Soldier', 2, 30, 6, 4, 10, { armour: 30 }),
-  m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30, thief: 10 }),
+  m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30 }),
   m('spider', 'Crypt Spider', 2, 108, 6, 1, 10, { web: 1 }),
   m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 99 }),
   m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 2, 11, { slam: 3 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 98, 6, 0, 10, { greed: 10 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 108, 6, 1, 10, { taunt: 1 }),
   m('dirgesinger', 'Dirge Singer', 2, 100, 6, 1, 11, { howl: 7 }),
   m('cinderling', 'Cinderling', 2, 90, 6, 1, 11, { thorns: 2 }),
   m('nightblade', 'The Nightblade', 2, 88, 6, 0, 12, { pierce: 1 }),
@@ -309,8 +308,8 @@ const MONSTERS = Object.fromEntries([
   m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 123, 8, 0, 20, { pierce: 1 }),
   m('lampsnuffer', 'The Lamp-Snuffer', 3, 108, 8, 4, 18, { snuff: 1 }),
 
-  m('goblinking', 'The Goblin King', 4, 240, 8, 1, 36, { greed: 10, call: 1 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 240, 8, 1, 36, { greed: 10, howl: 4 }),
+  m('goblinking', 'The Goblin King', 4, 250, 10, 4, 36, { call: 1 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 250, 10, 4, 36, { howl: 6 }),
   m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 3 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
@@ -328,12 +327,12 @@ const AT_THE_TABLE = {
   goblinking: 'wears a paper crown, and loves it.', magpieking: 'has given back the town bell.', fallenchampion: 'stood up again when you came in.', silkwood: 'made all the tablecloths.', hivequeen: 'sent forty jars of honey.', tuskwarlord: 'lost at arm-wrestling to your grandmother.', lich: 'remembers everybody’s name.', 'training-dummy': 'got a new bag of straw.',
 };
 
-return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, SEASON, RUN, TRAITS, MONSTERS, AT_THE_TABLE };
+return { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, evenly, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, SEASON, RUN, TRAITS, MONSTERS, AT_THE_TABLE };
 })();
 
 // ==================== the rules: pure functions on one run ====================
 const E = (() => {
-const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, SEASON, RUN, TRAITS, MONSTERS, AT_THE_TABLE } = D;
+const { SLOTS, SLOT_NAME, ROLE, LANES, SIZES, SIDES, SYMS, METALS, BASIC, metalName, WEAPONS, TALENTS, CYCLE, whiteSym, WHITE, evenly, sideOf, strengthOf, BODY_HOW, HEART, heartAdds, HEART_SYM, TRIPLE, STRAIGHT, HERO, FIRST, ROLLS, POWER_MAX, powerName, BASICS, POWERS, BOONS, DECKS, STEP_NAME, PRICE, OFFER, SEASON, RUN, TRAITS, MONSTERS, AT_THE_TABLE } = D;
 // QuestDice Survivor: the rules. Plain functions over one plain object, so a run can be saved after every tap, replayed and simulated.
 // No DOM, no clock, no Math.random: every die comes from the run's own seed (s.rng), so leaving and coming back never changes a roll.
 //
@@ -378,6 +377,10 @@ function carryOn(s) {
     s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
   }
   s.met ||= s.foes.filter((f) => !f.helper).map((f) => f.id); s.stats.by ||= {}; if (s.finish > RUN.finish && !bossOf(s)) { s.finish = Math.max(RUN.finish, s.round + 1); lastCall(s); } // she used to come later than she does now
+  for (const f of s.foes) { // no monster takes your gold any more, or hits harder for it. What one was holding comes back
+    delete f.traits.thief; delete f.traits.greed; if (f.carried) s.gold += f.carried; delete f.carried; const most = MONSTERS[f.id]?.traits.armour; if (f.traits.armour > most) f.traits.armour = most;
+  }
+  if (s.next && tooSoon(s.next, s.round + 1)) { delete s.plated?.[levelOf(s.round + 1)]; s.next = drawFoe(s, s.round + 1); } // Shellback used to come sooner
   s.score = s.gold; // the score was once points, and then all the gold ever made
   const base = s.magicBase || 10; if (base !== HERO.maxMagic) { s.maxMagic += HERO.maxMagic - base; s.magicBase = HERO.maxMagic; } // room for more magic reaches a run that has already begun
   return s;
@@ -404,11 +407,6 @@ function drawPair(s, round) {
   const { ids: [a, b] } = from[Math.floor(rand(s) * from.length)]; s.paired = { ...s.paired, [i]: [a, b] }; s.mate = { id: b, of: a }; if ([a, b].some((id) => MONSTERS[id].traits.armour)) s.plated = { ...s.plated, [levelOf(round)]: 1 }; for (const d of s.decks) for (const id of [a, b]) if (d.includes(id)) d.splice(d.indexOf(id), 1); return a;
 }
 const pairSays = (a, b) => RUN.pairs.flatMap((w) => w.of).find(({ ids }) => ids.includes(a) && ids.includes(b))?.say || '';
-// Act four opens with a king who can smell your gold (RUN.greedy)
-function drawGreedy(s, round) {
-  const w = RUN.greedy; if (round < w.from || s.greeted || s.foes.filter((f) => f.lv === 4).length >= RUN.kings) return null; s.greeted = true; if (w.of.some((id) => s.met.includes(id))) return null;
-  const id = w.of[Math.floor(rand(s) * w.of.length)]; for (const d of s.decks) if (d.includes(id)) d.splice(d.indexOf(id), 1); return id;
-}
 // One with Shields comes in every act, whatever the deck holds, so Pierce is always worth having (RUN.plated)
 function drawPlated(s, round) {
   const act = levelOf(round); const w = RUN.plated[act - 1]; if (!w || s.plated?.[act] || round < w.from || rand(s) * (w.to - round + 1) >= 1) return null; // after `to` it is simply the next one: a pair may have had its place
@@ -418,18 +416,19 @@ function drawPlated(s, round) {
 function drawFoe(s, round) { const id = pickFoe(s, round); if (id && id !== RUN.boss && MONSTERS[id].traits.armour) s.plated = { ...s.plated, [levelOf(round)]: 1 }; return id; }
 function pickFoe(s, round) {
   if (round >= s.finish) return round === s.finish ? RUN.boss : null;
-  if (s.mate && s.mate.uid && round < s.finish) return s.mate.id; const king = drawGreedy(s, round); if (king) return king; const wall = drawPlated(s, round); if (wall) return wall; const two = drawPair(s, round); if (two) return two;
+  if (s.mate && s.mate.uid && round < s.finish) return s.mate.id; const wall = drawPlated(s, round); if (wall) return wall; const two = drawPair(s, round); if (two) return two;
   let lv = levelOf(round); if (lv === 4 && s.foes.filter((f) => f.lv === 4).length >= RUN.kings) lv = 3; // never a table of nothing but bosses
   const deck = s.decks[lv - 1];
   if (!deck.length) deck.push(...shuffle(s, Object.keys(MONSTERS).filter((k) => MONSTERS[k].lv === lv && !MONSTERS[k].solo && !s.foes.some((f) => f.id === k && !f.helper))));
   if (round === 2) { const i = deck.findIndex((k) => RUN.gentle.includes(k)); if (i >= 0) return deck.splice(i, 1)[0]; }
-  return deck.pop();
+  let i = deck.length - 1; while (i > 0 && tooSoon(deck[i], round)) i -= 1; return deck.splice(i, 1)[0];
 }
+const tooSoon = (id, round) => { const w = RUN.plated[levelOf(round) - 1]; return !!w && round < w.from && w.of.includes(id); }; // one with Shields, before you can have an answer to it
 const healthOf = (id, round) => Math.round(MONSTERS[id].hp * (MONSTERS[id].solo ? 1 : RUN.young[round] || 1)); // the first few come young
 function makeFoe(s, id, { helper = false, young = false } = {}) { // young: one of the Queen's, small whatever it copies
   const M = MONSTERS[id]; const T = M.traits; const hp = T.flee ? M.hp : young ? Math.ceil(M.hp * RUN.brood.size) : helper ? Math.ceil(M.hp * 0.6) : healthOf(id, s.round);
   return { uid: ++s.uid, id, name: M.name, lv: M.lv, hp, maxHp: hp, die: M.die, bonus: T.flee ? 0 : young ? RUN.brood.hit : hitPlus(id, s.round), traits: { ...T, ...(T.armour && helper ? { armour: Math.ceil(T.armour / 2) } : {}), ...(T.fuse ? { fuse: T.fuse + (young ? RUN.brood.fuse : 2 * meanerBy(s.round)) } : {}) }, helper, ...(young ? { young } : {}), gold: helper ? 0 : M.gold,
-    roll: 0, age: 0, swings: 0, carried: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0, ...(T.fuse ? { fuseIn: 3 } : {}), ...(T.flee ? { fleeIn: 2 } : {}), ...(T.web ? { webs: [] } : {}), ...(id === RUN.boss ? { last: true, part: 1 } : {}) };
+    roll: 0, age: 0, swings: 0, slamIn: T.slam ? 3 : 0, callIn: T.call ? 3 : 0, faded: false, bountyLeft: T.bounty ? 2 : 0, ...(T.fuse ? { fuseIn: 3 } : {}), ...(T.flee ? { fleeIn: 2 } : {}), ...(T.web ? { webs: [] } : {}), ...(id === RUN.boss ? { last: true, part: 1 } : {}) };
 }
 // the last round is always hers: whoever was still waiting for room at a full table gives up the place
 const lastCall = (s) => { if (s.round + 1 >= s.finish && !bossOf(s)) s.next = RUN.boss; };
@@ -445,12 +444,11 @@ const howlOn = (s, f) => s.foes.reduce((a, x) => a + (x !== f && x.hp > 0 ? x.tr
 // Exactly what this monster will hit for this turn, as things stand. (Beat the wolf and everyone else's number drops.)
 const snuffed = (s) => !!s.foes?.some((f) => f.hp > 0 && f.traits.snuff); // the Lamp-Snuffer is here: the heart is out, and boosts nothing
 const isRock = (f) => !!(f.faded && f.traits.stone); // solid stone this turn: nothing hurts it, and it hurts nobody
-const greedOn = (s, f) => (f.traits.greed && !s.sealed ? Math.floor(s.gold / f.traits.greed) : 0); // the more gold you carry, the harder it hits: saving up is a risk, not a free ride
 const slamOf = (f) => (f.slamIn === 1 ? (f.traits.slam > 1 ? f.traits.slam : 2) : 1); // its big turn. (1 is from a run saved when a slam was only double)
-const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f) + unitedOn(s) + greedOn(s, f)) * slamOf(f) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
+const hitOf = (s, f) => (isRock(f) ? 0 : (f.roll + f.bonus + howlOn(s, f) + unitedOn(s)) * slamOf(f) + (f.fuseIn === 1 ? f.traits.fuse : 0) + (f.breathIn === 1 ? f.traits.breath : 0));
 const lastStand = (s) => !!s.foes?.some((f) => f.part === 3); // the Queen's last third: every die on the grid strikes
 // What her next egg holds: a little one like a monster this run has met, never the same one twice until all have come
-const eggOf = (s) => { const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'thief', 'greed', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
+const eggOf = (s) => { const can = s.met.filter((id) => { const M = MONSTERS[id]; const t = Object.keys(M.traits); return M.lv <= 2 && !M.solo && t.length && !t.some((x) => ['bounty', 'fade'].includes(x)); }); const left = can.filter((id) => !s.brood.includes(id)); const from = left.length ? left : can.length ? can : ['cinderling']; return from[Math.floor(rand(s) * from.length)]; };
 const mustHit = (s) => s.foes.filter((f) => f.hp > 0 && f.traits.taunt);
 const nextAim = (s) => { const g = mustHit(s); return [...(g.length ? g : s.foes.filter((f) => f.hp > 0))].sort((a, b) => (a.faded || a.traits.armour ? 1 : 0) - (b.faded || b.traits.armour ? 1 : 0) || (a.helper ? 1 : 0) - (b.helper ? 1 : 0) || a.hp - b.hp)[0] || null; };
 function pickTarget(s) { const g = mustHit(s); const pool = g.length ? g : s.foes.filter((f) => f.hp > 0); const now = pool.find((f) => f.uid === s.target); if (!now || (now.faded && pool.some((f) => !f.faded))) s.target = nextAim(s)?.uid ?? null; } // never left on one that attack passes through this turn, if there is another; and never started on a helper, which pays nothing, while a real one stands
@@ -474,9 +472,10 @@ function facesOf(d) { const id = d.weapon || d.talent || 'body'; let row = FACES
 function makeFaces(d) {
   const faces = Array.from({ length: d.size }, (_, i) => ({ n: i + 1 })); if (d.talent) for (const f of faces) f.sym = TALENTS[d.talent].sym;
   if (d.weapon) {
-    const W = WEAPONS[d.weapon]; const metal = d.metal || 0; for (const f of faces) f.side = sideOf(d.weapon, f.n);
+    const W = WEAPONS[d.weapon]; const metal = d.metal || 0; for (const f of faces) f.side = sideOf(d.weapon, f.n, metal);
     const n = metal >= 2 ? d.size : metal === 1 ? d.size / 2 : 1;
-    if (metal >= 0) faces.slice(-n).forEach((f, i, a) => { f.sym = W.sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; f.pays = f.count * W.per; });
+    if (evenly(d.weapon, metal)) for (const f of faces) Object.assign(f, { sym: W.sym, count: 1, pays: d.size + 1 - f.n });
+    else if (metal >= 0) faces.slice(-n).forEach((f, i, a) => { f.sym = W.sym; f.count = metal >= 2 && i === a.length - 1 ? 2 : 1; f.pays = f.count * W.per; });
   }
   return faces;
 }
@@ -580,15 +579,14 @@ function clash(s, ev) {
   const heal = Math.min(T.heal, s.maxHp - s.hp); s.hp += heal; s.stats.healed += heal; if (heal) ev.push({ t: 'heal', n: heal });
   s.magic = Math.min(s.maxMagic, s.magic + T.magic); earn(s, T.gold);
   if (bossOf(s)?.hp <= 0) return { T, taken: 0, spare: shields, spill, wins: true }; // the Queen is down, and it is over
-  // your shields meet the thieves and the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
-  let worst = null; const steal = []; const sly = (f) => (f.traits.thief || f.traits.drain ? 1 : 0);
+  // your shields meet the drainers first, then the hardest hitter: the same damage in all, spent where it saves you most
+  let worst = null; const got = []; const sly = (f) => (f.traits.drain ? 1 : 0);
   for (const f of s.foes.filter((x) => x.hp > 0).sort((a, b) => sly(b) - sly(a) || hitOf(s, b) - hitOf(s, a))) {
     const n = hitOf(s, f); const stop = f.traits.pierce ? 0 : Math.min(shields, n); shields -= stop; const net = n - stop; taken += net; s.stats.blocked += stop; if (net > 0) (s.stats.by ||= {})[f.id] = (s.stats.by[f.id] || 0) + net; if (isRock(f)) continue;
     if (net > 0 && (!worst || net > worst.net)) worst = { net, uid: f.uid, id: f.id, name: f.name };
-    if (net > 0) steal.push(f); ev.push({ t: 'foe', uid: f.uid, n, blocked: stop, hurt: net, slam: f.slamIn === 1, ...(f.fuseIn === 1 ? { burst: 1 } : {}), ...(f.breathIn === 1 ? { fire: 1 } : {}) });
+    if (net > 0) got.push(f); ev.push({ t: 'foe', uid: f.uid, n, blocked: stop, hurt: net, slam: f.slamIn === 1, ...(f.fuseIn === 1 ? { burst: 1 } : {}), ...(f.breathIn === 1 ? { fire: 1 } : {}) });
   }
-  for (const f of steal) {
-    if (f.traits.thief) { const g = Math.min(s.gold, f.traits.thief); s.gold -= g; f.carried += g; if (g) ev.push({ t: 'steal', uid: f.uid, n: g }); }
+  for (const f of got) {
     if (f.traits.drain) { const g = Math.min(s.magic, f.traits.drain); s.magic -= g; if (g) ev.push({ t: 'drain', uid: f.uid, n: g }); }
   }
   if (s.mods.counter && shields > 0) { const f = tgt?.hp > 0 ? tgt : s.foes.find((x) => x.hp > 0); if (f && !f.faded) hurt(f, Math.max(0, shields - (f.traits.armour || 0)), 'counter'); }
@@ -612,10 +610,10 @@ function turn(s) {
   if (s.hp < s.maxHp / 2 && (!s.stats.low || s.hp < s.stats.low.hp)) s.stats.low = { hp: s.hp, round: s.round };
   const many = ev.find((e) => e.t === 'multi'); if (many) { s.stats.multis = (s.stats.multis || 0) + 1; }
   for (const f of s.foes.filter((x) => x.hp <= 0)) {
-    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = s.sealed ? 0 : f.helper ? f.traits.flee || 0 : f.gold + bounty + s.purse; earn(s, g); s.gold += f.carried;
+    const bounty = f.bountyLeft > 0 ? f.traits.bounty : 0; const g = s.sealed ? 0 : f.helper ? f.traits.flee || 0 : f.gold + bounty + s.purse; earn(s, g);
     if (!f.helper) { s.stats.kills += 1; s.stats.byLevel[f.lv - 1] += 1; const n = RUN.picks[f.lv - 1]; for (let i = 0; i < n; i++) s.picks.push({ from: f.uid, foe: f.id, each: f.lv === 4, ...(f.id === RUN.first ? { first: true } : {}) }); }
     const other = f.mate && s.foes.find((x) => x.uid === f.mate); const both = !!f.alone; if (other) other.alone = true; if (both) s.picks.push({ from: f.uid, foe: f.id, each: false, pair: true }); // the second of a pair to fall: one more upgrade
-    ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g + f.carried, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] }); if (both) ev.push({ t: 'both', uid: f.uid });
+    ev.push({ t: 'fall', uid: f.uid, id: f.id, gold: g, bounty, picks: f.helper ? 0 : RUN.picks[f.lv - 1] }); if (both) ev.push({ t: 'both', uid: f.uid });
   }
   const fell = s.foes.filter((f) => f.hp <= 0).length; if (fell) for (const f of s.foes) if (f.hp > 0 && f.traits.hungry) { const n = f.traits.hungry * fell; f.bonus += n; f.fed = (f.fed || 0) + fell; ev.push({ t: 'feed', uid: f.uid, n }); } // every one that falls in front of it makes it stronger
   const won = bossOf(s)?.hp <= 0; const room = s.foes.length >= RUN.cap; s.foes = s.foes.filter((f) => f.hp > 0); const rest = room && s.foes.length > 0 && s.foes.length < RUN.cap && s.clock != null && breathes(s);
@@ -740,8 +738,6 @@ function foeNow(f, s) {
     web: () => (f.webs?.length ? `${f.webs.length} stuck now.` : ''),
     brood: () => (s?.egg ? `Next egg: ${MONSTERS[s.egg.id].name}, in ${turns(s.egg.in)}.` : ''),
     breath: () => (f.breathIn === 1 ? 'Fire this turn!' : f.breathIn ? 'Fire next turn.' : ''),
-    greed: () => (s && greedOn(s, f) ? `You carry ${s.gold}: +${greedOn(s, f)}.` : ''),
-    thief: () => (f.carried ? `Holding ${f.carried} of your gold.` : ''),
   };
   return Object.fromEntries(Object.keys(f.traits).filter((t) => say[t]).map((t) => [t, say[t]()]));
 }
@@ -771,7 +767,7 @@ const endOf = (s) => ({ id: s.id, name: s.name, look: s.look, round: s.round, wo
   kills: s.stats.kills, turns: s.turn, killer: s.killer?.name || null, killerId: s.killer?.id || null, met: [...(s.met || [])], brood: [...(s.brood || [])], dice: structuredClone(s.dice), powers: structuredClone(s.powers), stats: { ...s.stats }, seed: s.seed });
 
 
-return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, actName, levelOf, hitPlus, breathes, unitedOn, meanerBy, bossOf, pairSays, healthOf, howlOn, snuffed, isRock, greedOn, slamOf, hitOf, lastStand, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, isThin, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
+return { SLOT_NAME, ROLE, VERSION, rand, newRun, carryOn, actName, levelOf, hitPlus, breathes, unitedOn, meanerBy, bossOf, pairSays, healthOf, howlOn, snuffed, isRock, slamOf, hitOf, lastStand, mustHit, setTarget, springOf, slotsOn, facesOf, faceAt, roll, isWebbed, rerollInfo, canReroll, reroll, tally, shortOf, powerInfo, usePower, heartTo, basicInfo, mend, turnHeart, preview, lockIn, cardPool, decksOpen, isThin, chooseDeck, dieAfter, powerAfter, sidesFor, priceOf, canTake, takeCard, foeNow, tipFor, endOf };
 })();
 
 // ==================== playing by hand ====================
@@ -783,7 +779,7 @@ const pay = (p) => Object.entries(p).map(([k, n]) => (k === 'all' ? `${n} to eve
 const dieText = (d, k) => { const name = d.weapon ? `${D.metalName(d.metal)} ${D.WEAPONS[d.weapon].name}` : d.talent ? D.TALENTS[d.talent].name : D.SLOT_NAME[k]; const faces = d.weapon || d.talent ? ` [${E.facesOf(d).map((f) => `${f.n}${f.side ? (f.side === 'atk' ? 'r' : 'b') : ''}${'*'.repeat(f.count || 0)}`).join(' ')}]` : ''; return `${name} d${d.size}${faces}${d.weapon ? ` *=${D.WEAPONS[d.weapon].per} ${D.SYMS[D.WEAPONS[d.weapon].sym].name}` : ''}`; };
 function foes() {
   for (const f of s.foes) {
-    const tr = Object.entries(f.traits).map(([k, n]) => `${D.TRAITS[k].name}: ${D.TRAITS[k].text(n)}`).join(' '); const now = [E.isRock(f) ? 'SOLID ROCK NOW' : f.faded ? 'FADED NOW' : '', ...Object.entries(E.foeNow(f, s)).filter(([k, t]) => t && !['slam', 'call', 'bounty', 'fade', 'stone', 'thief'].includes(k)).map(([, t]) => t.replace(/[.]$/, '')), f.slamIn === 1 ? 'SLAMS THIS TURN' : f.slamIn ? `slam in ${f.slamIn - 1}` : '', f.callIn ? `spawns a minion in ${f.callIn}` : '', f.bountyLeft ? `bounty for ${f.bountyLeft} more turns` : '', f.carried ? `holds ${f.carried} of your gold` : '', f.helper && !f.traits.flee ? (f.young ? 'little one: no gold, no upgrade' : 'minion') : ''].filter(Boolean).join(', ');
+    const tr = Object.entries(f.traits).map(([k, n]) => `${D.TRAITS[k].name}: ${D.TRAITS[k].text(n)}`).join(' '); const now = [E.isRock(f) ? 'SOLID ROCK NOW' : f.faded ? 'FADED NOW' : '', ...Object.entries(E.foeNow(f, s)).filter(([k, t]) => t && !['slam', 'call', 'bounty', 'fade', 'stone'].includes(k)).map(([, t]) => t.replace(/[.]$/, '')), f.slamIn === 1 ? 'SLAMS THIS TURN' : f.slamIn ? `slam in ${f.slamIn - 1}` : '', f.callIn ? `spawns a minion in ${f.callIn}` : '', f.bountyLeft ? `bounty for ${f.bountyLeft} more turns` : '', f.helper && !f.traits.flee ? (f.young ? 'little one: no gold, no upgrade' : 'minion') : ''].filter(Boolean).join(', ');
     say(` ${f.uid === s.target ? '>' : ' '}#${f.uid} ${f.name} L${f.lv}  health ${f.hp}/${f.maxHp}  WILL HIT ${E.hitOf(s, f)}  | ${tr}${now ? ` (${now})` : ''}`);
   }
 }
@@ -816,7 +812,7 @@ function cardText(c) {
   const name = { grow: () => `Grow ${D.SLOT_NAME[c.slot]} (${c.slot}) from d${s.dice[c.slot]?.size}`, metal: () => `Better metal for your ${D.WEAPONS[c.id].name} (${c.slot})`, weapon: () => `${D.WEAPONS[c.id].name}: ${D.WEAPONS[c.id].line} Choose a side: ${E.sidesFor(s, c).join(' or ')}`, talent: () => `${D.TALENTS[c.id].name}. Choose a side: ${E.sidesFor(s, c).join(' or ')}`, learn: () => `Learn ${D.POWERS[c.id].name}${c.swap ? ` in place of one you have. Say which: ${E.sidesFor(s, c).join(' or ')}` : ''}`, level: () => `Stronger ${D.POWERS[c.id].name}`, boon: () => D.BOONS[c.id].name }[c.kind]();
   return `${name} | ${c.steps.map((S, i) => `${D.STEP_NAME[i]} upgrade, ${D.PRICE[i] ? `${D.PRICE[i]} gold` : 'free'}: ${step(S, i)}`).join(' | ')}`;
 }
-const WORDS = { four: () => 'FOUR stand together: beat one next turn, or they unite', unite: (e) => `THEY UNITE: together they hit ${e.n} harder than alone, and ${D.RUN.cap * D.RUN.unite} more every turn, until one falls`, breather: (e) => `a breather: the table was full, so the next one is ${e.turns} turns away`, hit: (e) => `${who(e)} takes ${e.n}`, spill: (e) => `the straight carries on: ${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}${e.burst ? ' IT BURSTS' : ''}${e.fire ? ' FIRE' : ''}`, feed: (e) => `${who(e)} is fed: it hits ${e.n} harder from now on`, steal: (e) => `${who(e)} steals ${e.n} gold`, bare: (e) => `three of a kind knocks the armor off ${e.uids.map((uid) => who({ uid })).join(' and ')}, for good`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => (e.by ? `#${e.by} mends ${who(e)} ${e.n}` : `${who(e)} regrows ${e.n}`), gone: (e) => (e.why === 'burst' ? `${who(e)} is gone: it burst, and pays nothing` : `${who(e)} flies off with its gold`), nest: () => 'HER EGGS ARE HATCHING, one every third turn until she falls: little copies of the ones you met, each shown a turn ahead', part: () => 'YOUR LAST STAND: every die strikes now. She breathes in: one turn before the fire, then every second turn', pair: (e) => `A PAIR: ${e.uids.map((uid) => who({ uid })).join(' and ')}. ${E.pairSays(...e.ids)} Beat both for one extra upgrade`, both: () => 'you beat both of the pair: one extra upgrade', hatch: (e) => `an egg hatches: ${e.id === 'goldbelly' ? 'Little Goldbelly' : `little ${D.MONSTERS[e.id].name}`}`, call: (e) => `${who(e)} spawns a minion: ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold${e.two ? ', and TWO come' : ''}`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES${e.flat ? ', and crushes everyone else. You have full health and magic. "You have beaten my children. Now face their mother."' : ''}`, over: () => 'YOU FALL' };
+const WORDS = { four: () => 'FOUR stand together: beat one next turn, or they unite', unite: (e) => `THEY UNITE: together they hit ${e.n} harder than alone, and ${D.RUN.cap * D.RUN.unite} more every turn, until one falls`, breather: (e) => `a breather: the table was full, so the next one is ${e.turns} turns away`, hit: (e) => `${who(e)} takes ${e.n}`, spill: (e) => `the straight carries on: ${who(e)} takes ${e.n}`, splash: (e) => `${who(e)} splashed ${e.n}`, counter: (e) => `${who(e)} countered ${e.n}`, stopped: (e) => `${who(e)} stops ${e.n} (${e.why})`, thorns: (e) => `thorns hurt you ${e.n}`, heal: (e) => `you heal ${e.n}`, foe: (e) => `${who(e)} hits ${e.n}, blocked ${e.blocked}, hurts ${e.hurt}${e.slam ? ' SLAM' : ''}${e.burst ? ' IT BURSTS' : ''}${e.fire ? ' FIRE' : ''}`, feed: (e) => `${who(e)} is fed: it hits ${e.n} harder from now on`, bare: (e) => `three of a kind knocks the armor off ${e.uids.map((uid) => who({ uid })).join(' and ')}, for good`, drain: (e) => `${who(e)} drains ${e.n} magic`, fall: (e) => `${who(e)} FALLS, +${e.gold} gold${e.bounty ? ' with bounty' : ''}`, regrow: (e) => (e.by ? `#${e.by} mends ${who(e)} ${e.n}` : `${who(e)} regrows ${e.n}`), gone: (e) => (e.why === 'burst' ? `${who(e)} is gone: it burst, and pays nothing` : `${who(e)} flies off with its gold`), nest: () => 'HER EGGS ARE HATCHING, one every third turn until she falls: little copies of the ones you met, each shown a turn ahead', part: () => 'YOUR LAST STAND: every die strikes now. She breathes in: one turn before the fire, then every second turn', pair: (e) => `A PAIR: ${e.uids.map((uid) => who({ uid })).join(' and ')}. ${E.pairSays(...e.ids)} Beat both for one extra upgrade`, both: () => 'you beat both of the pair: one extra upgrade', hatch: (e) => `an egg hatches: ${e.id === 'goldbelly' ? 'Little Goldbelly' : `little ${D.MONSTERS[e.id].name}`}`, call: (e) => `${who(e)} spawns a minion: ${D.MONSTERS[e.id].name}`, multi: (e) => `*** ${e.count === 2 ? 'DOUBLE' : 'MULTI'} KILL, magic fills to the top ***`, clear: (e) => `TABLE CLEAR, +${e.gold} gold${e.two ? ', and TWO come' : ''}`, arrive: (e) => `${D.MONSTERS[e.id].name} ARRIVES${e.flat ? ', and crushes everyone else. You have full health and magic. "You have beaten my children. Now face their mother."' : ''}`, over: () => 'YOU FALL' };
 const names = {}; const who = (e) => names[e.uid] || `#${e.uid}`; const name = () => { for (const f of s.foes) names[f.uid] = `${f.name}#${f.uid}`; };
 const steps = []; let cur = []; for (const w of words) if (w === ',') { steps.push(cur); cur = []; } else cur.push(w); steps.push(cur);
 for (const [cmd, ...a] of steps) {

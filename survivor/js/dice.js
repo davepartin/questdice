@@ -165,8 +165,8 @@ export function faceStrip(die, { compare = null, slot = null } = {}) {
   const tiles = facesOf(die).map((f, i) => {
     const o = old?.[i]; const v = f.n; let mark = '';
     if (old) {
-      if (!f.blank && (!o || o.blank)) { mark = 'up'; notes.push(`${v} is new`); } else if (f.blank && o && !o.blank) { mark = 'down'; notes.push(`${v} is lost`); } else if (!f.blank && o && ((f.sym || '') !== (o.sym || '') || (f.count || 0) !== (o.count || 0))) {
-        const more = f.sym && (!o.sym || (f.sym === o.sym && (f.count || 0) > (o.count || 0))); mark = more ? 'up' : 'other'; notes.push(more ? `more ${SYMS[f.sym].name} on ${v}` : `${v} changes`);
+      if (!f.blank && (!o || o.blank)) { mark = 'up'; notes.push(`${v} is new`); } else if (f.blank && o && !o.blank) { mark = 'down'; notes.push(`${v} is lost`); } else if (!f.blank && o && ((f.sym || '') !== (o.sym || '') || (f.pays || 0) !== (o.pays || 0))) {
+        const more = f.sym && (!o.sym || (f.sym === o.sym && (f.pays || 0) > (o.pays || 0))); mark = more ? 'up' : 'other'; notes.push(more ? `more ${SYMS[f.sym].name} on ${v}` : `${v} changes`);
       }
     }
     const F = faceOf(die, slot, v); const lift = F.bits.length ? 3 : 0;

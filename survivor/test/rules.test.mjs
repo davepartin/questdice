@@ -56,9 +56,9 @@ test('the white dice show the same symbols as the heart, round and round, and th
 });
 test('no weapon pays gold: the Sword parries, a side is boosted once, and 3x costs three times 2x', () => {
   assert.ok(Object.values(D.WEAPONS).every((W) => W.sym !== 'gold')); assert.deepEqual(D.PRICE, [0, 30, 90]);
-  const s = armed(1); delete s.dice.NE; s.dice.NW = { size: 6, weapon: 'sword', metal: 2 }; const per = D.WEAPONS.sword.per; const roll = (NW, C) => { set(s, { NW, W: 1, N: 2, E: 2, S: 1, C }); return E.tally(s); };
-  let T = roll(3, 1); assert.deepEqual([T.atk, T.block, T.gold], [3 + 1 + 2, per, 0], 'a red side hits and parries'); T = roll(6, 1); assert.equal(T.block, 2 * per, 'the top number twice');
-  T = roll(5, 5); assert.equal(T.block, 5 + 1 + per + D.HEART[1].colour, 'a blue side with a shield on it is one die, so the heart helps it once'); T = roll(3, 5); assert.equal(T.block, per + D.HEART[1].colour);
+  const s = armed(1); delete s.dice.NE; s.dice.NW = { size: 6, weapon: 'sword', metal: 1 }; const per = D.WEAPONS.sword.per; const roll = (NW, C) => { set(s, { NW, W: 1, N: 2, E: 2, S: 1, C }); return E.tally(s); };
+  let T = roll(4, 1); assert.deepEqual([T.atk, T.block, T.gold], [4 + 1 + 2, per, 0], 'a red side hits and parries');
+  T = roll(5, 5); assert.equal(T.block, 5 + 1 + per + D.HEART[1].colour, 'a blue side with a shield on it is one die, so the heart helps it once'); T = roll(4, 5); assert.equal(T.block, per + D.HEART[1].colour);
 });
 test('the heart adds 2 for every match on a 1 to 4, and 4 to every blue side on a 5 or red side on a 6', () => {
   const s = armed(1); const heart = (C, more = {}) => { set(s, { NW: 2, W: 1, NE: 3, E: 2, N: 1, C, S: 3, ...more }); const T = E.tally(s); return [T.from.filter((x) => x.why === 'heart').map((x) => [x.slot, x.n]), T.atk, T.block]; }; const { white, colour } = D.HEART[1]; assert.deepEqual([white, colour], [2, 4]);
@@ -166,10 +166,10 @@ test('gold buys a bigger step, never a second card; a boss pays one card from ea
   assert.deepEqual(got, [3, 2, 1]); assert.equal(s.phase, 'roll');
 });
 test('every monster has art, a trait with words, and a level', () => { for (const m of Object.values(D.MONSTERS)) { if (m.id !== D.RUN.first) assert.ok(D.TRAITS[Object.keys(m.traits)[0]]); assert.ok(m.lv >= 1 && m.lv <= 4); if (m.traits.call) assert.ok(D.MONSTERS[m.helper]); } });
-test('shields meet thieves and drainers first, then the hardest hitter', () => {
+test('shields meet the drainers first, then the hardest hitter', () => {
   const s = armed(2); const f = (uid, roll, traits) => ({ ...structuredClone(s.foes[0]), uid, roll, bonus: 0, traits, hp: 99, maxHp: 99, slamIn: 0, callIn: 0 });
-  s.foes = [f(1, 5, {}), f(2, 9, {}), f(3, 4, { thief: 5 })]; s.gold = 50; set(s, { NW: 2, W: 1, N: 1, C: 1, E: 1, S: 3 }); s.mods = { block: 12 }; s.target = 1; const g = E.tally(s).gold; E.lockIn(s);
-  assert.equal(s.gold, 50 + g, 'the thief was stopped'); assert.equal(s.foes.find((x) => x.uid === 3).carried, 0);
+  s.foes = [f(1, 5, {}), f(2, 9, {}), f(3, 4, { drain: 99 })]; s.magic = 9; set(s, { NW: 2, W: 1, N: 1, C: 1, E: 1, S: 3 }); s.mods = { block: 12 }; s.target = 1; const ev = E.lockIn(s);
+  assert.ok(s.magic >= 9 && !ev.some((e) => e.t === 'drain'), 'the drainer was stopped');
 });
 
 test('a reroll takes three dice at most, and every power, hero card and symbol says what it does', () => {
@@ -275,7 +275,7 @@ test('when the Queen falls you have won, at once, and it shows before you lock i
 });
 test('your score is the gold you have: dice and monsters fill the purse, every upgrade you pay for comes out of it', () => {
   const s = at(12, { hp: 900 }); E.roll(s); s.mods = { gold: 38 }; const T = E.tally(s); let gold = s.gold; E.lockIn(s); assert.deepEqual([s.gold, s.score], [gold + T.gold, gold + T.gold]);
-  const f = s.foes[0]; s.foes = [f, { ...structuredClone(f), uid: 880, hp: 900 }]; Object.assign(f, { hp: 1, carried: 20, traits: {}, bonus: 0 }); s.target = f.uid; s.phase = 'roll'; E.roll(s); s.mods = { atk: 9 }; const G = E.tally(s).gold; gold = s.gold; const fell = E.lockIn(s).find((e) => e.t === 'fall'); assert.equal(fell.gold, f.gold + 20); assert.deepEqual([s.gold, s.score], [gold + G + fell.gold, gold + G + fell.gold]);
+  const f = s.foes[0]; s.foes = [f, { ...structuredClone(f), uid: 880, hp: 900 }]; Object.assign(f, { hp: 1, traits: {}, bonus: 0 }); s.target = f.uid; s.phase = 'roll'; E.roll(s); s.mods = { atk: 9 }; const G = E.tally(s).gold; gold = s.gold; const fell = E.lockIn(s).find((e) => e.t === 'fall'); assert.equal(fell.gold, f.gold); assert.deepEqual([s.gold, s.score], [gold + G + fell.gold, gold + G + fell.gold]);
   s.phase = 'deck'; s.picks = [{ from: 1 }]; s.gold = 100; E.chooseDeck(s, 'hero'); const i = s.offer.cards.findIndex((c) => c.steps[1]); assert.ok(i >= 0); assert.ok(E.takeCard(s, i, 1)); assert.deepEqual([s.gold, s.score], [70, 70]);
 });
 test('once the Queen has landed no more gold is added: you fight her for what you carry, and a fall loses it', () => {
@@ -317,7 +317,7 @@ test('until you hold a talent, one of the three dice cards is always a talent', 
   let without = 0; for (let seed = 1; seed < 120; seed++) { const s = armed(seed); s.dice.SW = { size: 4, talent: 'magic' }; delete s.dice.SE; s.phase = 'deck'; s.picks = [{ from: 1 }]; if (!E.chooseDeck(s, 'dice').cards.some((c) => c.kind === 'talent')) without += 1; } assert.ok(without > 10, 'after the first it is luck again');
 });
 test('touching any monster in the game has something true to say, whatever its traits are doing', () => {
-  for (const id of Object.keys(D.MONSTERS)) for (const n of [1, 2, 3]) { const s = E.newRun({ seed: 9 }); const M = D.MONSTERS[id]; const T = M.traits; const f = { ...s.foes[0], id, name: M.name, traits: T, slamIn: T.slam ? n : 0, callIn: T.call ? n : 0, bountyLeft: T.bounty ? n - 1 : 0, carried: T.thief ? n - 1 : 0, faded: n === 1, ...(T.fuse ? { fuseIn: n } : {}), ...(T.flee ? { fleeIn: n } : {}), ...(T.breath ? { breathIn: n - 1 } : {}), ...(T.web ? { webs: ['N', 'W'].slice(0, n - 1) } : {}) }; s.egg = n > 1 ? { id: 'wolf', in: n - 1 } : null;
+  for (const id of Object.keys(D.MONSTERS)) for (const n of [1, 2, 3]) { const s = E.newRun({ seed: 9 }); const M = D.MONSTERS[id]; const T = M.traits; const f = { ...s.foes[0], id, name: M.name, traits: T, slamIn: T.slam ? n : 0, callIn: T.call ? n : 0, bountyLeft: T.bounty ? n - 1 : 0, faded: n === 1, ...(T.fuse ? { fuseIn: n } : {}), ...(T.flee ? { fleeIn: n } : {}), ...(T.breath ? { breathIn: n - 1 } : {}), ...(T.web ? { webs: ['N', 'W'].slice(0, n - 1) } : {}) }; s.egg = n > 1 ? { id: 'wolf', in: n - 1 } : null;
     const now = E.foeNow(f, s); for (const [t, words] of Object.entries(now)) { assert.ok(t in T, `${id}: ${t}`); assert.equal(typeof words, 'string'); assert.doesNotMatch(words, /undefined|NaN/, `${id}: ${words}`); }
     if (T.call) assert.match(now.call, new RegExp(D.MONSTERS[M.helper].name)); if (T.slam) assert.match(now.slam, n === 1 ? /this turn/ : /Next slam in/); }
 });
@@ -355,20 +355,23 @@ test('Shields block splash, Judgment and a counter too, and a three of a kind do
   const s = walled({ armour: 20 }); const T = face(s, { W: 1, E: 1, C: 1, N: 3, S: 3 }); assert.ok(T.combos.some((c) => c.kind === 'triple')); assert.equal(T.pierce, 0); s.mods = { splash: 9 }; const was = Math.max(0, E.tally(s).atk - 20); E.lockIn(s); assert.deepEqual(s.foes.map((f) => f.hp), [200 - was, 197], 'the one beside it has 6'); assert.deepEqual(s.foes.map((f) => f.traits.armour), [20, 6]);
   const j = walled({ armour: 20 }); face(j, { N: 3 }); j.mods = { all: 7 }; E.lockIn(j); assert.deepEqual(j.foes.map((f) => f.hp), [200, 199]);
 });
-test('an ordinary blow bounces off: their Shields are higher than most blows of their act, and their health is low', () => {
-  const usual = [16, 24, 33, 38]; for (const [id, M] of Object.entries(D.MONSTERS)) if (M.traits.armour) { assert.ok(M.traits.armour > usual[M.lv - 1], id); assert.ok(M.hp <= 80, id); }
+// Shellback, the one who teaches it, is a little kinder (Dave: 15)
+test('an ordinary blow bounces off: their Shields are about as high as a usual blow of their act or higher, and their health is low', () => {
+  const usual = [16, 24, 33, 38]; for (const [id, M] of Object.entries(D.MONSTERS)) if (M.traits.armour) { assert.ok(M.traits.armour >= usual[M.lv - 1] - (id === 'shellback' ? 1 : -1), id); assert.ok(M.hp <= 80, id); }
 });
 test('the game never starts you on one with Shields, if there is another; a minion has half', () => {
   const s = walled(); s.foes[1].traits = {}; s.foes[1].hp = 190; s.foes[0].hp = 20; s.target = null; face(s, {}); E.lockIn(s); assert.equal(s.target, 51); assert.ok(E.setTarget(s, 50), 'you may still choose it'); const M = D.MONSTERS.skeleton.traits.armour; const b = E.newRun({ seed: 5 }); b.foes = [{ ...structuredClone(b.foes[0]), id: 'bonewarden', uid: 90, traits: D.MONSTERS.bonewarden.traits, hp: 400, maxHp: 400, callIn: 1, bonus: 0 }]; b.clock = 99; b.hp = b.maxHp = 999; E.roll(b); E.lockIn(b); assert.equal(b.foes.find((f) => f.helper).traits.armour, Math.ceil(M / 2));
 });
-test('greedy: the more gold you carry the harder it hits, and it counts what you roll this turn and what you have spent', () => {
-  const s = walled({}); s.foes.length = 1; const f = s.foes[0]; f.traits = { greed: 10 }; f.bonus = 2; f.roll = 3; s.dice.S = { size: 4 };
-  for (const [gold, more] of [[0, 0], [9, 0], [10, 1], [112, 11], [329, 32]]) { s.gold = gold; assert.equal(E.hitOf(s, f), 5 + more, `${gold} gold`); } s.gold = 329; assert.match(E.foeNow(f, s).greed, /329.*[+]32/); s.gold -= D.PRICE[2] * 3; assert.equal(E.hitOf(s, f), 5 + 5, 'buy three big upgrades and it calms down at once');
-  s.gold = 38; const T = face(s, { W: 1, E: 1, N: 3, S: 4, C: 1 }); assert.equal(T.gold, 4); const hp = s.hp; const pv = E.preview(s); E.lockIn(s); assert.equal(pv.hp, s.hp, 'you are told first'); assert.equal(hp - s.hp, Math.max(0, 5 + 4 - T.block) - Math.min(T.heal, 0), 'the 4 gold just rolled makes 42');
-  s.sealed = true; assert.equal(E.greedOn(s, f), 0, 'once the gold is sealed nobody can smell it');
+test('no monster touches your gold or hits harder for it, and a run saved while one did gets back what it was holding', () => {
+  for (const M of Object.values(D.MONSTERS)) for (const k of Object.keys(M.traits)) { assert.ok(D.TRAITS[k], `${M.id}: ${k}`); assert.ok(!['thief', 'greed'].includes(k), M.id); assert.doesNotMatch(D.TRAITS[k].text(M.traits[k]), /steal|carry/i); }
+  for (let seed = 1; seed < 25; seed++) { const s = E.newRun({ seed }); for (let g = 0; g < 50 && s.round < D.RUN.finish; g++) { s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); if (g % 3) s.mods.all = 999; const gold = s.gold, T = E.tally(s); E.lockIn(s); assert.ok(s.sealed || s.gold >= gold + T.gold, `seed ${seed}`); } }
+  const old = walled({}); old.gold = 40; old.foes.length = 2; Object.assign(old.foes[0], { carried: 20, traits: { greed: 10, call: 1 } }); Object.assign(old.foes[1], { carried: 6, traits: { thief: 6 } }); const s = E.carryOn(JSON.parse(JSON.stringify(old))); assert.deepEqual([s.gold, s.score], [66, 66]); assert.deepEqual(s.foes.map((f) => f.traits), [{ call: 1 }, {}]); assert.equal(E.carryOn(s).gold, 66, 'only once'); E.hitOf(s, s.foes[0]);
 });
-test('act four opens with one of the two greedy kings, once, and never while another king stands', () => {
-  for (let seed = 1; seed < 40; seed++) { const s = E.newRun({ seed }); const came = {}; for (let g = 0; g < 60 && s.round < D.RUN.finish; g++) { s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; let at = s.round; for (const e of E.lockIn(s)) if (e.t === 'arrive') { at += 1; came[at] = e.id; } } assert.ok(D.RUN.greedy.of.includes(came[19]), `seed ${seed}: ${came[19]}`); assert.ok(D.MONSTERS[came[19]].traits.greed); }
+test('a Gold Sword is all red, and every side blocks for what it does not hit; the other metals are as they were', () => {
+  for (const size of D.SIZES) { const f = E.facesOf({ size, weapon: 'sword', metal: 2 }); assert.deepEqual(f.map((x) => [x.n, x.side, x.sym, x.pays]), Array.from({ length: size }, (_, i) => [i + 1, 'atk', 'block', size - i])); }
+  const sides = (d) => E.facesOf(d).map((x) => `${x.side}${x.pays || ''}`).join(' '); assert.equal(sides({ size: 10, weapon: 'sword', metal: 1 }), 'atk atk atk atk block atk4 atk4 block4 atk4 atk4'); assert.equal(E.facesOf({ size: 10, weapon: 'dagger', metal: 2 })[9].pays, 2 * D.WEAPONS.dagger.per); assert.equal(E.facesOf({ size: 10, weapon: 'dagger', metal: 2 })[4].side, 'block');
+  const s = armed(1); delete s.dice.NE; s.dice.NW = { size: 10, weapon: 'sword', metal: 2 }; const roll = (NW, C = 1) => { set(s, { NW, W: 1, N: 2, E: 2, S: 1, C }); const T = E.tally(s); return [T.atk, T.block]; };
+  assert.deepEqual(roll(10), [10 + 1 + 2, 1]); assert.deepEqual(roll(1), [1 + 1 + 2, 10]); assert.deepEqual(roll(5), [5 + 1 + 2, 6], 'the 5 used to be blue: the hand below still adds to the hit'); const up = D.HEART[1].colour; assert.deepEqual(roll(10, 5), [13, 1 + up], 'a 5 on the heart helps its Shields'); assert.deepEqual(roll(10, 6), [13 + up, 1], 'and a 6 its Attack');
 });
 test('the Wraith takes all your magic when it hurts you, and nothing when you stop it', () => {
   for (const [block, left] of [[0, 0], [30, null]]) { const s = walled({}); s.foes.length = 1; Object.assign(s.foes[0], { traits: { ...D.MONSTERS.wraith.traits }, roll: 4, bonus: 2 }); s.magic = 12; const T = face(s, { N: 3, W: 1, E: 1, S: 4, C: 1 }); s.mods = { block }; const ev = E.lockIn(s); if (left === 0) { assert.equal(s.magic - E.springOf(s), 0); assert.equal(ev.find((e) => e.t === 'drain').n, Math.min(s.maxMagic, 12 + T.magic)); } else assert.ok(s.magic >= 12 && !ev.some((e) => e.t === 'drain')); }
@@ -377,8 +380,12 @@ test('a slam hits triple, and a run saved when it was double keeps its double', 
   const s = walled({}); const f = s.foes[0]; Object.assign(f, { roll: 4, bonus: 2, slamIn: 1 }); f.traits = { slam: 3 }; assert.equal(E.hitOf(s, f), 18); f.traits = { slam: 1 }; assert.equal(E.hitOf(s, f), 12); f.slamIn = 2; assert.equal(E.hitOf(s, f), 6); for (const M of Object.values(D.MONSTERS)) if (M.traits.slam) assert.equal(M.traits.slam, 3, M.id); assert.match(D.TRAITS.slam.text(3), /triple/);
 });
 test('one with Shields comes in every act, and the first is always the one who teaches it', () => {
-  for (let seed = 1; seed < 60; seed++) { const s = E.newRun({ seed }); const seen = [0, 0, 0, 0]; let first = null; for (let g = 0; g < 60 && s.round < D.RUN.finish; g++) { s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; let at = s.round; for (const e of E.lockIn(s)) if (e.t === 'arrive') { at += 1; if (D.MONSTERS[e.id].traits.armour) { seen[E.levelOf(at) - 1] += 1; first ||= e.id; } } }
+  for (let seed = 1; seed < 60; seed++) { const s = E.newRun({ seed }); const seen = [0, 0, 0, 0]; let first = null; for (let g = 0; g < 60 && s.round < D.RUN.finish; g++) { s.hp = s.maxHp; s.phase = 'roll'; s.picks = []; E.roll(s); s.mods.all = 999; let at = s.round; for (const e of E.lockIn(s)) if (e.t === 'arrive') { at += 1; if (D.MONSTERS[e.id].traits.armour) { const w = D.RUN.plated[E.levelOf(at) - 1]; assert.ok(at >= w.from || !w.of.includes(e.id), `seed ${seed}: ${e.id} in round ${at}`); if (e.id === 'shellback') assert.ok(at === 5 || at === 6, `seed ${seed}: Shellback in round ${at}`); seen[E.levelOf(at) - 1] += 1; first ||= e.id; } } }
     assert.equal(first, 'shellback', `seed ${seed}`); assert.ok(seen.every((n) => n >= 1 && n <= 4), `seed ${seed}: ${seen}`); }
+});
+test('Shellback has 15 Shields and waits for round 5: one on its way sooner in a saved run gives up its place, and one already there is eased', () => {
+  assert.equal(D.MONSTERS.shellback.traits.armour, 15); const s = E.newRun({ seed: 4 }); s.round = 2; s.next = 'shellback'; s.plated = { 1: 1 }; const n = E.carryOn(JSON.parse(JSON.stringify(s))); assert.ok(n.next && n.next !== 'shellback'); assert.ok(!n.plated?.[1], 'it still comes later'); s.round = 4; assert.equal(E.carryOn(structuredClone(s)).next, 'shellback');
+  const t = walled({}); t.foes.length = 1; Object.assign(t.foes[0], { id: 'shellback', traits: { armour: 20 } }); assert.equal(E.carryOn(structuredClone(t)).foes[0].traits.armour, 15); t.foes[0].traits.armour = 8; assert.equal(E.carryOn(structuredClone(t)).foes[0].traits.armour, 8);
 });
 test('the Lamp-Snuffer puts your heart out: it boosts nothing until he falls, and it still counts for a straight', () => {
   const [s, uid] = meetOne('lampsnuffer'); s.phase = 'shape'; s.picks = []; s.board = Object.fromEntries(E.slotsOn(s).map((k) => [k, 1])); const hearts = () => E.tally(s).from.filter((x) => x.why === 'heart').length; assert.ok(E.snuffed(s)); assert.equal(hearts(), 0); const f = s.foes.find((x) => x.uid === uid); f.hp = 0; assert.ok(!E.snuffed(s)); assert.ok(hearts() > 0);
@@ -401,7 +408,7 @@ test('a minion spawned on the very turn she lands is squished before anyone hear
   const [s] = meetOne('bonewarden'); s.foes.find((x) => x.id === 'bonewarden').callIn = 1; E.roll(s); const ev = E.lockIn(s); assert.ok(s.foes.some((f) => f.uid === ev.find((e) => e.t === 'call').helper), 'on any other turn it is there');
 });
 test('her eggs hatch every third turn from the moment she lands until she falls, and in her last third every die strikes', () => {
-  const s = queen(); const q = () => E.bossOf(s); assert.equal(q().maxHp, 550); let ev = pass(s); assert.equal(s.foes.length, 1, 'she lands alone'); assert.ok(ev.some((e) => e.t === 'nest')); assert.ok(s.egg, 'the egg is shown a turn ahead'); const first = s.egg.id; assert.ok(['wolf', 'spider'].includes(first), 'a small copy of one you met; never a thief, never a big one'); assert.ok(!E.lastStand(s)); const plain = () => { s.phase = 'roll'; s.picks = []; E.roll(s); return E.tally(s); };
+  const s = queen(); const q = () => E.bossOf(s); assert.equal(q().maxHp, 550); let ev = pass(s); assert.equal(s.foes.length, 1, 'she lands alone'); assert.ok(ev.some((e) => e.t === 'nest')); assert.ok(s.egg, 'the egg is shown a turn ahead'); const first = s.egg.id; assert.ok(['wolf', 'spider', 'goblin'].includes(first), 'a small copy of one you met; never a big one'); assert.ok(!E.lastStand(s)); const plain = () => { s.phase = 'roll'; s.picks = []; E.roll(s); return E.tally(s); };
   ev = pass(s); const h = ev.find((e) => e.t === 'hatch'); assert.equal(h.id, first); const little = s.foes.find((f) => f.uid === h.helper); assert.equal(little.maxHp, Math.ceil(D.MONSTERS[first].hp * D.RUN.brood.size)); assert.ok(little.helper && little.young); assert.equal(s.egg.in, D.RUN.brood.every); const second = s.egg.id; assert.notEqual(second, first, 'not the same one twice');
   for (let i = 1; i <= D.RUN.brood.every; i++) { ev = pass(s); assert.equal(ev.some((e) => e.t === 'hatch'), i === D.RUN.brood.every); assert.ok(!ev.some((e) => e.t === 'nest')); } assert.ok(s.foes.some((f) => f.young && f.id === second));
   q().hp = Math.floor(q().maxHp * 0.5); ev = pass(s); assert.ok(!ev.some((e) => e.t === 'part'), 'nothing new at half'); q().hp = Math.floor(q().maxHp * 0.3); ev = pass(s); assert.ok(ev.some((e) => e.t === 'part' && e.n === 3)); assert.ok(s.egg, 'and her eggs go on'); assert.ok(E.lastStand(s)); const T = plain(); const all = D.SLOTS.filter((k) => s.dice[k]).reduce((a, k) => a + s.board[k], 0); assert.equal(T.from.filter((x) => x.why === 'last').reduce((a, x) => a + x.n, 0), all, 'every die strikes for its number');

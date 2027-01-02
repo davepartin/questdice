@@ -2,7 +2,7 @@
 //   openUpgrade(root, run, { save }) -> a promise that ends when run.phase is 'roll'. It can open part way (phase 'card' after a reload).
 // Nothing is decided here: the engine deals, prices and gives the cards. This file only shows them and passes on the taps.
 import { h, icon, amount, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, sleep, play, calm } from './ui.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, SIDES, LANES, SYMS, METALS, metalName, WEAPONS, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS, powerName } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, SIDES, LANES, SYMS, METALS, metalName, WEAPONS, evenly, TALENTS, HERO, BODY_HOW, HEART, HEART_SYM, POWERS, BOONS, DECKS, STEP_NAME, TRAITS, powerName } from './data.js';
 import * as E from './track.js'; import { loadPrefs } from './store.js';
 import { dieEl, faceStrip, dieName } from './dice.js';
 
@@ -25,6 +25,8 @@ function powerDoes(id, lv, words = true) {
 // how many red sides and how many blue
 const mixOf = (d) => { const n = (c) => E.facesOf(d).filter((f) => f.side === c).length; const [red, blue] = [n('atk'), n('block')]; return h('p.up-mix', ...[red ? h('b.s-atk', `${blue ? red : 'All'} red`) : null, blue ? h('b.s-block', `${red ? blue : 'All'} blue`) : null].filter(Boolean)); };
 const heartDie = (n) => h('b', { class: `s-${HEART_SYM[n]}` }, String(n));
+const bonusLine = (id, metal) => { const W = WEAPONS[id]; return evenly(id, metal) ? h('p', 'All red, and every side has ', h('span', { class: `up-word s-${W.sym}` }, SYMS[W.sym].name, icon(W.sym))) : h('p', amount(W.sym, W.per), ` ${symbolOn(metal)}`); };
+const bonusHow = (id, metal) => how(evenly(id, metal) ? 'The harder it hits, the less it blocks.' : SYMS[WEAPONS[id].sym].how);
 const symbolOn = (metal) => ['on its top number', 'on its top half', 'on every number'][metal];
 const dieLine = (d) => (d.weapon ? [icon(WEAPONS[d.weapon].job), ` d${d.size}`] : [`d${d.size}`]);
 
@@ -66,14 +68,14 @@ function say(run, c, step, side) {
   if (c.kind === 'metal') {
     const W = WEAPONS[c.id];
     return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: 'Bonus icon', name: W.name,
-      lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), h('p', amount(W.sym, W.per), ` ${symbolOn(S.metal)}`), how(SYMS[W.sym].how)], base: strip() };
+      lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), bonusLine(c.id, S.metal), bonusHow(c.id, S.metal)], base: strip() };
   }
   if (c.needsSide) { // a new weapon or talent, in an empty place or in place of another
     const same = before?.[c.kind] === c.id; const kick = same ? `Bigger ${WEAPONS[c.id].name}` : before ? `Trade your ${before.weapon ? WEAPONS[before.weapon].name : TALENTS[before.talent].name}` : c.kind === 'talent' ? 'New talent' : c.id === 'shield' || c.id === 'tower' ? 'New shield' : 'New weapon'; const grew = before ? h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`)) : null;
     if (c.kind === 'talent') { const T = TALENTS[c.id]; return { art: [`t${c.id}${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot }))], kick, name: T.name, lines: [grew, h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() }; }
     const W = WEAPONS[c.id]; const other = run.dice[SIDES.weapon.find((k) => k !== slot)]; const two = other && WEAPONS[other.weapon].job === W.job;
     return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: other?.weapon === c.id && !same ? `Second ${W.name}` : W.name,
-      lines: [grew, mixOf(after), after.metal >= 0 ? h('p', amount(W.sym, W.per), ` ${symbolOn(after.metal)}`) : before ? null : how(W.job === 'atk' ? 'Roll red to hit.' : 'Roll blue to block.'), after.metal >= 0 && !before ? how(SYMS[W.sym].how) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
+      lines: [grew, mixOf(after), after.metal >= 0 ? bonusLine(c.id, after.metal) : before ? null : how(W.job === 'atk' ? 'Roll red to hit.' : 'Roll blue to block.'), after.metal >= 0 && (!before || evenly(c.id, after.metal)) ? bonusHow(c.id, after.metal) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
     const P = POWERS[c.id]; const old = c.kind === 'level' ? E_lv(run, c.id) : null; const lv = lvOf(run, c, step, side); const cost = P.cost[lv]; const gone = c.swap && side ? powerName(side, E_lv(run, side)) : null;

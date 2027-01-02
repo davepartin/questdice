@@ -779,3 +779,20 @@ So it does nothing to those who spend, and makes saving a true gamble. It still 
 - The Wraith gets at your magic 1.2 times a meeting instead of 2.6, because it is now worth stopping, and takes 10 instead of 5.
 - A slam lands for about 17 instead of 13, and two in three of them still hurt.
 - 400 runs begun under the live rules were carried over part way, and all went on.
+
+## Gold left alone, a kinder Shellback, and the Gold Sword
+
+Dave did not like monsters that use your gold against you, so Greedy came out the day after it went in, and stealing with it. Friends met Shellback in rounds 3 and 4 with nothing to answer it; one of them hit it for ten turns. It now has 15 Shields (20) and comes in round 5 or 6, never sooner.
+
+| wins | Shields version | Greedy version | now |
+| --- | --- | --- | --- |
+| good player | 42%, 45% | 45%, 39% | 42%, 42% |
+| average player | 23%, 25% | 22% | 23%, 24% |
+| good, stops buying at round 19 | 35% | 22% | 33% |
+| strongest, stops buying at round 17 | 87% | 70% | 78% |
+
+The kings have 250 health and hit for d10 + 4 (259 and + 6), which makes up for the harder slams.
+
+**The Gold Sword.** A good player who goes for a Sword and is handed the metal at round 10, about 550 runs each: Silver 53%, Gold under the old rule (4 Shields on every side, 8 on the top) 61%, Gold now 62%, a Gold Dagger 58%. So it is worth the same as before, and plays differently.
+
+A hasty Knight gets about a round further than before (21.8 on average against 20.6, 500 runs each) and wins as often (47% and 46%): fewer fall early to Shellback. The limit in `test/balance.test.mjs` was 22, right on the true figure for a Sword, so it is 24 now.

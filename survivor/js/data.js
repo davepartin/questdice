@@ -27,14 +27,15 @@ export const SYMS = {
 // Weapons. job: its main colour (atk is red, block is blue). turns: the numbers that wear the other colour, the same at every size, so a growing
 // weapon keeps every side it had. A d4 is all one colour for a Sword; the first mixed side comes with the d6.
 // Later in a run a weapon can carry a bonus icon: on its top number (Bronze), its top half (Silver), or every number, the top one counting
-// double (Gold). `per` is what one icon pays. Basic (metal -1) has none.
+// double (Gold; `even` weapons are different, see the Sword). `per` is what one icon pays. Basic (metal -1) has none.
 export const METALS = ['Bronze', 'Silver', 'Gold'];
 export const BASIC = -1;
 export const metalName = (m = 0) => (m < 0 ? 'Basic' : METALS[m]);
 // Gold comes from the Gold Die, not from a weapon (Dave): a Sword that paid gold made you rich and hit as hard as ever. So the Sword parries.
+// `even` (Dave): a Gold Sword is all red, and every side also blocks for what it does not hit. On a d10 the 10 blocks 1 and the 1 blocks 10: a low roll is a wall and a high one a blow, never both.
 // `big: 1` starts one size bigger. Blue is wasted once every hit is stopped and red never is, so a shield needs the size to be worth as much as a sword.
 export const WEAPONS = {
-  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
+  sword: { name: 'Sword', job: 'atk', turns: [5, 8], sym: 'block', per: 4, even: true, art: 'sword', line: 'Mostly red, with a little blue as it grows.' },
   dagger: { name: 'Dagger', job: 'atk', turns: [2, 5, 8], sym: 'pierce', per: 5, art: 'dagger', line: 'Red and blue, and its bonus is Pierce.' },
   axe: { name: 'Battle Axe', job: 'atk', turns: [], sym: 'splash', per: 7, art: 'axe', line: 'All red. It never blocks.' },
   staff: { name: 'Staff', job: 'atk', turns: [3, 6, 9], sym: 'magic', per: 4, art: 'staff', line: 'Red and blue, and it feeds your powers.' },
@@ -54,8 +55,9 @@ export const TALENTS = {
 export const CYCLE = ['heal', 'pierce', 'magic', 'gold'];
 export const whiteSym = (n) => CYCLE[(n - 1) % CYCLE.length];
 export const WHITE = ['N', 'W', 'E', 'S'];
-export const sideOf = (weapon, n) => { const W = WEAPONS[weapon]; return W.turns.includes(n) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
-export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
+export const evenly = (weapon, metal) => !!WEAPONS[weapon].even && metal >= 2; // is this the Gold weapon that trades one for the other?
+export const sideOf = (weapon, n, metal = BASIC) => { const W = WEAPONS[weapon]; return W.turns.includes(n) && !evenly(weapon, metal) ? (W.job === 'atk' ? 'block' : 'atk') : W.job; }; // the colour of one side
+export const strengthOf = (dice, L, v) => { const d = dice[L.weapon]; return !d ? 'atk' : v ? sideOf(d.weapon, v, d.metal) : WEAPONS[d.weapon].job; }; // what a hand adds to: the colour its weapon rolled. With no weapon it punches
 const PAYS = 'Pays its number in its symbol, and helps line up three the same.'; const ADDS = 'Pays its number in its symbol, and adds it to the weapon above. A bare hand punches.';
 export const BODY_HOW = { N: PAYS, W: ADDS, E: ADDS, S: PAYS };
 // The heart pays nothing itself: it boosts (Dave). Its 1, 2, 3 and 4 are the same symbols as the white dice and add `white` to every die that shows one. Its 5 is
@@ -149,19 +151,16 @@ export const RUN = {
     { from: 14, to: 17, of: [{ ids: ['treant', 'direbear'], say: 'One heals. One gets angrier.' }, { ids: ['ironwarden', 'direbear'], say: 'One has Shields. One gets angrier.' }, { ids: ['treant', 'dirgesinger'], say: 'One heals. One makes it hit harder.' }] },
     { from: 20, to: 22, of: [{ ids: ['mungo', 'direbear'], say: 'One gets hungrier. One gets angrier.' }, { ids: ['mungo', 'stormtyrant'], say: 'One gets hungrier. One goes past your Shields.' }, { ids: ['foxrogue', 'direbear'], say: 'One carries gold. One gets angrier.' }, { ids: ['silkwood', 'dirgesinger'], say: 'One webs your dice. One makes it hit harder.' }] },
   ],
-  // one with Shields comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. They end early enough to leave room for the pairs
-  plated: [{ from: 3, to: 5, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
-  greedy: { from: 19, of: ['goblinking', 'magpieking'] }, // the first of act four is one of these: what you have saved up by then counts against you
+  // one with Shields comes in each act, by the last of these rounds, if the deck has not brought one sooner: you always know Pierce will be wanted. None of these comes before the first of its rounds: in round 3 you have nothing to answer Shields with (Dave's friends). They end early enough to leave room for the pairs
+  plated: [{ from: 5, to: 6, of: ['shellback'] }, { from: 8, to: 11, of: ['skeleton', 'tuskraider'] }, { from: 13, to: 16, of: ['ironwarden', 'slagcolossus'] }, { from: 20, to: 21, of: ['ironwarden', 'slagcolossus', 'fallenchampion'] }],
   kings: 1,          // bosses standing at once. While that many stand, the next monster is a level 3 one
   keep: 15,          // gold for keeping your dice, when every dice card would trade one away
 };
 // The score is the gold you bring home: what is in your purse when the Queen lands, if you beat her (engine: earn, sealed).
 
-// Traits: one sentence each, and each one a reason to hit (or leave) that monster.
+// Traits: one sentence each, and each one a reason to hit (or leave) that monster. No monster touches your gold, or uses it against you (Dave: "Don't take gold from people. That is odd").
 // text: what it does. aim: why that matters when you choose who to hit.
 export const TRAITS = {
-  thief: { name: 'Thief', aim: 'Beat it to get it back.', text: (n) => `Steals ${n} gold when it hurts you.` },
-  greed: { name: 'Greedy', aim: 'Spend some, or beat it fast.', text: (n) => `Hits 1 harder for every ${n} gold you carry.` }, // your score is the gold you carry, so it has to be dangerous to carry a lot (Dave)
   howl: { name: 'Howl', aim: 'Beat it first.', text: (n) => `The others hit ${n} harder.` },
   pierce: { name: 'Piercing', aim: 'Beat it soon.', text: () => 'Your Shields do not stop it.' },
   armour: { name: 'Shields', aim: 'Pierce goes through. White 2s and 6s are Pierce.', text: (n) => (n ? `Block ${n} of your Attack every turn.` : 'All gone.') }, // the same rule as your own, the other way round (Dave). High enough that an ordinary blow bounces off, so Pierce is needed
@@ -191,23 +190,23 @@ const m = (id, name, lv, hp, die, hit, gold, traits, helper) => ({ id, name, lv,
 export const MONSTERS = Object.fromEntries([
   { ...m('training-dummy', 'Training Dummy', 1, 25, 4, 0, 6, {}), solo: true }, // only ever the first (RUN.first)
 
-  m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { thief: 6 }),
+  m('goblin', 'Goblin Skulker', 1, 74, 4, 1, 7, { slam: 3 }),
   m('wolf', 'Dire Wolf', 1, 84, 4, 1, 7, { howl: 4 }),
   m('cultist', 'Ember Mage', 1, 68, 4, 0, 8, { pierce: 1 }),
   m('shieldbearer', 'Shieldbearer', 1, 86, 4, 1, 8, { taunt: 1 }),
   m('hedgeboar', 'Razorback', 1, 84, 4, 0, 7, { rage: 2 }),
   m('magpies', 'Magpie Gang', 1, 66, 4, 0, 5, { bounty: 15 }),
   m('wisp', 'Will-o’-the-Wisp', 1, 57, 4, 0, 8, { fade: 1 }),
-  m('shellback', 'Shellback', 1, 24, 4, 2, 8, { armour: 20 }), // the one who teaches it: comes in act one of every run (RUN.plated)
+  m('shellback', 'Shellback', 1, 24, 4, 2, 8, { armour: 15 }), // the one who teaches it: comes in act one of every run (RUN.plated)
   m('puffball', 'Puffball', 1, 56, 4, 0, 7, { regrow: 7 }),
   m('bonfire', 'Wildfire', 1, 68, 4, 0, 9, { fuse: 20 }),
 
   m('skeleton', 'Bone Soldier', 2, 30, 6, 4, 10, { armour: 30 }),
-  m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30, thief: 10 }),
+  m('tuskraider', 'Tusk Raider', 2, 30, 6, 4, 12, { armour: 30 }),
   m('spider', 'Crypt Spider', 2, 108, 6, 1, 10, { web: 1 }),
   m('wraith', 'Wraith', 2, 90, 6, 2, 11, { drain: 99 }),
   m('gloomstalker', 'Gloom Stalker', 2, 92, 6, 2, 11, { slam: 3 }),
-  m('chainbinder', 'Gold-Chain Jailer', 2, 98, 6, 0, 10, { greed: 10 }),
+  m('chainbinder', 'Gold-Chain Jailer', 2, 108, 6, 1, 10, { taunt: 1 }),
   m('dirgesinger', 'Dirge Singer', 2, 100, 6, 1, 11, { howl: 7 }),
   m('cinderling', 'Cinderling', 2, 90, 6, 1, 11, { thorns: 2 }),
   m('nightblade', 'The Nightblade', 2, 88, 6, 0, 12, { pierce: 1 }),
@@ -227,8 +226,8 @@ export const MONSTERS = Object.fromEntries([
   m('stormtyrant', 'Vexmor, the Storm-Tyrant', 3, 123, 8, 0, 20, { pierce: 1 }),
   m('lampsnuffer', 'The Lamp-Snuffer', 3, 108, 8, 4, 18, { snuff: 1 }),
 
-  m('goblinking', 'The Goblin King', 4, 240, 8, 1, 36, { greed: 10, call: 1 }, 'goblin'),
-  m('magpieking', 'The Magpie King', 4, 240, 8, 1, 36, { greed: 10, howl: 4 }),
+  m('goblinking', 'The Goblin King', 4, 250, 10, 4, 36, { call: 1 }, 'goblin'),
+  m('magpieking', 'The Magpie King', 4, 250, 10, 4, 36, { howl: 6 }),
   m('fallenchampion', 'The Fallen Champion', 4, 75, 8, 2, 36, { armour: 50, slam: 3 }),
   m('silkwood', 'The Grave-Silk Matriarch', 4, 259, 10, 3, 36, { web: 1, regrow: 12 }),
   m('hivequeen', 'The Glass-Hive Queen', 4, 231, 10, 1, 36, { call: 1, rage: 2 }, 'hivedrone'),
