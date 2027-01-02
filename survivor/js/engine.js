@@ -26,7 +26,7 @@ export function newRun({ name = 'Knight', look = 'knight-blue', seed = Math.floo
     // the dice on your body; a slot that is not here is still empty. basics: which of the two powers everyone gets have opened
     dice: { N: { size: 4 }, W: { size: 4 }, C: { size: 6 }, E: { size: 4 }, S: { size: 4 } },
     heart: 1, powers: HERO.powers.map((id) => ({ id, lv: 0 })), basics: Object.keys(BASICS).filter((k) => RUN.opens[k] <= 1), boons: {}, edge: 0, skin: 0, spring: 0, purse: 0, quick: 0,
-    board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
+    seen: {}, board: null, freeLeft: 0, paidLeft: 0, used: [], mods: {}, target: null, webbed: null,
     foes: [], uid: 0, decks: [[], [], [], []], next: null, met: [], egg: null, picks: [], offer: null, killer: null,
     stats: { kills: 0, byLevel: [0, 0, 0, 0], dealt: 0, taken: 0, blocked: 0, healed: 0, goldEarned: 0, triples: 0, straights: 0, multis: 0, clears: 0, best: 0, upgrades: 0, by: {}, low: null }, taken: [],
   };
@@ -41,7 +41,7 @@ export function carryOn(s) {
   if (!s.finish) { // begun when a run had no end: it ends in the same round as everyone's
     s.finish = Math.max(RUN.finish, s.round + 1); s.won = false; s.decks = s.decks.map((d) => d.filter((k) => k !== RUN.boss)); if (s.next === RUN.boss || s.round + 1 === s.finish) s.next = drawFoe(s, s.round + 1);
   }
-  s.met ||= s.foes.filter((f) => !f.helper).map((f) => f.id); s.stats.by ||= {}; if (s.finish > RUN.finish && !bossOf(s)) { s.finish = Math.max(RUN.finish, s.round + 1); lastCall(s); } // she used to come later than she does now
+  s.seen ||= {}; s.met ||= s.foes.filter((f) => !f.helper).map((f) => f.id); s.stats.by ||= {}; if (s.finish > RUN.finish && !bossOf(s)) { s.finish = Math.max(RUN.finish, s.round + 1); lastCall(s); } // she used to come later than she does now
   for (const f of s.foes) { // no monster takes your gold any more, or hits harder for it. What one was holding comes back
     delete f.traits.thief; delete f.traits.greed; if (f.carried) s.gold += f.carried; delete f.carried; const most = MONSTERS[f.id]?.traits.armour; if (f.traits.armour > most) f.traits.armour = most;
   }
@@ -319,11 +319,12 @@ function turn(s) {
 // ------------------------------------------------------------------ upgrades
 // Beat a monster, choose a deck, see three cards, keep one. The first step is free; gold buys a second or a third step on the same card.
 const bigger = (size, n) => SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + n)];
+const WHITES = ['N', 'W', 'E', 'S'];
 // Every card a deck could deal this hero right now: { key, kind, id, slot, steps: [..up to 3 previews], w }
 export function cardPool(s, deck) {
-  const out = [];
+  const out = []; const grow = (places) => { for (const k of places) { const d = s.dice[k]; if (!d) continue; const room = SIZES.length - 1 - SIZES.indexOf(d.size); if (room > 0) out.push({ key: `grow:${k}`, kind: 'grow', slot: k, w: 1, steps: Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(d.size, i + 1) })) }); } };
   if (deck === 'dice') {
-    for (const k of SLOTS) { const d = s.dice[k]; if (!d || k === 'C') continue; const room = SIZES.length - 1 - SIZES.indexOf(d.size); if (room > 0) out.push({ key: `grow:${k}`, kind: 'grow', slot: k, w: 1, steps: Array.from({ length: Math.min(3, room) }, (_, i) => ({ size: bigger(d.size, i + 1) })) }); }
+    grow([...SIDES.weapon, ...SIDES.talent]);
     // a new weapon or a new talent: you say left or right, and it fills an empty place or takes the place of what is there
     const deal = (kind, id, w) => { const c = { key: `${kind}:${id}`, kind, id, w, needsSide: true, steps: [{}, {}, {}] }; if (SIDES[kind].some((k) => dieAfter(s, c, 0, k))) out.push(c); };
     const held = (id) => SIDES.weapon.filter((k) => s.dice[k]?.weapon === id).length; const room = SIDES.weapon.some((k) => !s.dice[k]); const late = s.round >= RUN.specialAt;
@@ -337,6 +338,7 @@ export function cardPool(s, deck) {
     if (p) { const more = POWERS[id].cost.map((_, lv) => ({ lv })).slice(p.lv + 1, p.lv + 4); if (more.length) out.push({ key: `level:${id}`, kind: 'level', id, w: 1.3, steps: more }); }
     else if (!POWERS[id].starter) out.push({ key: `learn:${id}`, kind: 'learn', id, w: 1, ...(full ? { swap: true, steps: [{}, {}, {}] } : { steps: [0, 1, 2].map((lv) => ({ lv })) }) }); // no room: you say which one it takes the place of
   }
+  if (deck === 'hero') grow(WHITES); // the four white dice are the hero's own body (Dave), so they come with health and magic and not among the weapons
   if (deck === 'hero') for (const [id, B] of Object.entries(BOONS)) { if ((s.boons[id] || 0) >= (B.max ?? 99) || (B.hurtOnly && s.hp >= s.maxHp)) continue; out.push({ key: `boon:${id}`, kind: 'boon', id, w: 1, steps: B.steps.map((n) => ({ n })) }); }
   return out;
 }
@@ -348,9 +350,11 @@ export function chooseDeck(s, deck) {
   if (s.phase !== 'deck' || !decksOpen(s).includes(deck)) return false;
   const pool = cardPool(s, deck); const cards = [];
   if (s.picks[0].first) { s.offer = { deck, cards: FIRST.map((id) => pool.find((c) => c.key === `weapon:${id}`)) }; s.phase = 'card'; return s.offer; } // your first card is a weapon
-  const draw = (from) => { let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; const c = pool.splice(pool.indexOf(from[i]), 1)[0]; cards.push(c); for (const x of pool.filter((y) => twins(s, c, y) || twins(s, y, c))) pool.splice(pool.indexOf(x), 1); };
+  // A shuffled deck (Dave): what you have been shown goes to the bottom, so nothing comes again until the rest has had its turn. s.seen: what has gone by in each deck.
+  const seen = ((s.seen ||= {})[deck] ||= []); const fresh = (all) => { const from = all.filter((c) => !seen.includes(c.key)); if (from.length) return from; const back = all.map((c) => c.key); seen.splice(0, seen.length, ...seen.filter((k) => !back.includes(k))); return all; };
+  const draw = (all) => { const from = fresh(all); let r = rand(s) * from.reduce((a, c) => a + c.w, 0); let i = 0; while (i < from.length - 1 && (r -= from[i].w) > 0) i++; const c = pool.splice(pool.indexOf(from[i]), 1)[0]; cards.push(c); seen.push(c.key); for (const x of pool.filter((y) => twins(s, c, y) || twins(s, y, c))) pool.splice(pool.indexOf(x), 1); };
   if (deck === 'dice' && SIDES.weapon.some((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'weapon')); // while a hand is bare, one of the three is always a weapon
-  if (deck === 'dice' && SIDES.talent.every((k) => !s.dice[k])) draw(pool.filter((c) => c.kind === 'talent')); // and until you hold a talent, one of them is always that
+  if (deck === 'dice' && SIDES.talent.some((k) => !s.dice[k]) && pool.some((c) => c.kind === 'talent')) draw(pool.filter((c) => c.kind === 'talent')); // and while there is an empty place for a talent, one of them is always that
   if (deck === 'dice' && SIDES.weapon.every((k) => s.dice[k])) { const mine = pool.filter((c) => (c.kind === 'grow' || c.kind === 'metal') && SIDES.weapon.includes(c.slot)); if (mine.length) draw(mine); } // both hands full: one of the three is always for a weapon you hold, so there is hope in this deck
   if (deck === 'hero' && isThin(s)) draw(pool.filter((c) => c.id === 'health')); // and while you have only the health you began with, one of them raises it
   if (deck === 'power' && pool.some((c) => c.swap)) { draw(pool.filter((c) => c.swap)); while (cards.length < OFFER && pool.some((c) => !c.swap)) draw(pool.filter((c) => !c.swap)); } // three in hand: one new power, and the rest make yours stronger
@@ -419,7 +423,7 @@ const DECK_OF = { weapon: 'dice', grow: 'dice', metal: 'dice', talent: 'dice', l
 export function tipFor(s) {
   if (s.phase !== 'over' || s.won) return '';
   if (isThin(s) && s.round >= 10) return `Take a Max Health card. You still had only ${HERO.hp}.`;
-  const kinds = (s.taken || []).map((t) => String(t.key).split(':')[0]).filter((k) => k !== 'keep'); const n = { dice: 0, power: 0, hero: 0 }; for (const k of kinds) if (DECK_OF[k]) n[DECK_OF[k]] += 1;
+  const kinds = (s.taken || []).map((t) => String(t.key).split(':')[0]).filter((k) => k !== 'keep'); const n = { dice: 0, power: 0, hero: 0 }; for (const t of s.taken || []) { const [k, at] = String(t.key).split(':'); const d = k === 'grow' && WHITES.includes(at) ? 'hero' : DECK_OF[k]; if (d) n[d] += 1; }
   if (kinds.length >= 5 && n.dice + n.power + n.hero === kinds.length) {
     if (n.dice === kinds.length) return 'Mix in Hero and Power cards. You took only Dice cards.';
     if (!n.hero) return 'Take some Hero cards. You had none.';

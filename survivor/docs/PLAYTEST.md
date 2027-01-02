@@ -816,3 +816,25 @@ With all of it, 530 to 690 runs each on two sets of seeds: good 46 and 47% (42 a
 Pierce being worth more, the Dagger went to 60% against 48 to 52% for the Sword, the Battle Axe and the Staff. Its icon pays 4 Pierce now, not 5: 55%. Find the Gap makes no difference (50% with it and without).
 
 Do they fall in one blow now? Of the 22 first blows real people threw at one with full health, 4 would have felled it under these numbers. The strongest practice player fells 68% of them in one turn (63% before), so the limit in `test/balance.test.mjs`, which plays only a few runs, is 0.9 and not 0.7.
+
+## Shuffled decks, the white dice among the Hero cards, and 30 Shields in act three
+
+From 46 real runs, 558 cards chosen.
+
+- **Luck had no memory.** In one long run the Hero deck was opened five times: Keen Edge came all five times and Lion Heart never. Of 28 runs that reached round 12, 7 never saw a Lion Heart.
+- **Bigger white dice were passed over.** They were offered 147 times and taken 15% of the time, and made up 4 of the 13 to 19 Dice cards.
+- **Taken most:** the Gold Die (76%), better metal on the right (66%), a stronger Power Strike (65%), Lion Heart (56%). **Hardly ever:** Rally Cry (1 of 30), the Guard Die (2 of 34), bigger feet (3 of 33), Counterstrike (3 of 32), the Tower Shield (2 of 20), Shield Up (3 of 29), Rest (5 of 50). Nearly all of those only defend.
+- **The Ironclad Warden and the Slag Colossus** have 30 Shields and 30 health now (Dave), and had 40 and 40. In 202 real act three turns the dice threw more than 40 Attack in 4% and more than 30 in 14%, so a great throw can pay. An average turn fells one in 5.2 turns (8.1 before).
+
+How long until a certain card comes, in deals of its deck (half the time, and at the very worst of 4,000 tries):
+
+| | before | now |
+| --- | --- | --- |
+| Lion Heart | 3, 24 | 4, 6 |
+| the Gold Die, while one talent place is empty | 7, over 40 | 2, 5 |
+
+Tried and left out: both hands on one card, and head and feet on another. The good player went to 65%.
+
+With all of it, about 500 runs each on two sets of seeds: good 44 and 46%, average 26 and 29% (live before: 42 and 42, 23 and 24).
+
+Is anything a must-have now? About 450 runs each: a good player with no plan 47 and 42%, always going for the Sword 47%, the Dagger 48%, never taking the Gold Die 47%. Lion Heart is the strongest Hero card: 52% when always taken, 35 and 38% when never. That is worth knowing, and not so much that a run without it is lost. It was luck before whether you saw it; now everybody does.

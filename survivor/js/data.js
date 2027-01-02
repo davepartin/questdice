@@ -114,7 +114,7 @@ export const BOONS = {
   quick: { name: 'Quick Hands', how: 'One more chance to fix a bad throw, up to three dice.', steps: [1], text: () => 'One more free reroll every turn', max: 1 },
 };
 
-export const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger die' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, and what you are made of' } };
+export const DECKS = { dice: { name: 'Dice', text: 'A weapon, a talent, or a bigger one' }, power: { name: 'Power', text: 'A new power, or a stronger one' }, hero: { name: 'Hero', text: 'Health, magic, or a bigger white die: head, hands, feet' } };
 export const STEP_NAME = ['1x', '2x', '3x']; // how many times the card is upgraded at once (Dave: plainer than Basic, Better and Best)
 export const PRICE = [0, 30, 90]; // 3x costs three times 2x (Dave): it skips a step, and saves you the turns it would have taken
 export const OFFER = 3; // cards dealt from the deck you choose
@@ -218,8 +218,8 @@ export const MONSTERS = Object.fromEntries([
 
   m('ogre', 'Hill Ogre', 3, 130, 10, 2, 18, { slam: 3 }),
   m('treant', 'The Wrath-Oak', 3, 112, 6, 0, 18, { regrow: 14 }),
-  m('ironwarden', 'Ironclad Warden', 3, 28, 8, 1, 18, { armour: 40 }),
-  m('slagcolossus', 'Slag Colossus', 3, 26, 8, 1, 18, { armour: 40, thorns: 4 }),
+  m('ironwarden', 'Ironclad Warden', 3, 30, 8, 1, 18, { armour: 30 }),
+  m('slagcolossus', 'Slag Colossus', 3, 30, 8, 1, 18, { armour: 30, thorns: 4 }),
   m('direbear', 'Gravelhide, the Dire Bear', 3, 122, 8, 0, 18, { rage: 3 }),
   m('yeti', 'Big Muriel', 3, 151, 8, 3, 18, { taunt: 1 }),
   m('bonewarden', 'Bone Warden', 3, 136, 8, 2, 20, { call: 1 }, 'skeleton'),
