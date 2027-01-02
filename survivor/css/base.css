@@ -25,3 +25,4 @@ button { font: inherit; color: inherit; }
 @keyframes fade { from { opacity: 0; } } @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-property: none !important; } }
 .boot { position: absolute; inset: 0; display: grid; place-items: center; font: 700 20px/1.2 var(--title); color: var(--gold-hi); animation: boot .4s .35s both; } @keyframes boot { from { opacity: 0; } } /* only seen if the dice take a moment */
+.m-1 { color: #c9d3ec; } .m0 { color: #e7a56c; } .m1 { color: #e9effa; } .m2 { color: #ffd25e; } /* the four metals, in words */

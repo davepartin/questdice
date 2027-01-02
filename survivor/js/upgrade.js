@@ -35,20 +35,25 @@ function diceOf(run, c, step, side) {
   const S = c.steps[step]; const now = c.slot ? run.dice[c.slot] : null;
   if (c.kind === 'grow') return { before: now, after: { ...now, size: S.size } };
   if (c.kind === 'metal') return { before: now, after: { ...now, metal: S.metal } };
-  if (c.needsSide) { const k = side || likely(run, c, step); return { before: run.dice[k], after: E.dieAfter(run, c, step, k), slot: k }; } // after is null when that side has no room for this size
+  if (c.needsSide) { const k = side || likely(run, c, step); return { before: run.dice[k], after: side ? E.dieAfter(run, c, step, k) : humble(run, c, step), slot: k }; } // after is null when that side has no room for this size
   return {};
 }
 // A new power when all three places are full: it comes in at the level of the one it takes the place of. Before he says which, the lowest it could be.
 const lvOf = (run, c, step, side) => { if (!c.swap) return c.steps[step].lv; const at = (side ? [side] : run.powers.map((p) => p.id)).map((k) => E.powerAfter(run, c, step, k)).filter(Boolean).map((p) => p.lv); return at.length ? Math.min(...at) : null; };
 const fits = (run, c, step, side) => !!(c.swap ? E.powerAfter(run, c, step, side) : E.dieAfter(run, c, step, side));
 // Before he says which side, show the humbler of the two he could end with: never promise too much.
+const humble = (run, c, step) => { const two = E.sidesFor(run, c).map((k) => E.dieAfter(run, c, step, k)).filter(Boolean); return two.length < 2 ? two[0] || null : { ...two[0], size: Math.min(...two.map((d) => d.size)), ...(c.kind === 'weapon' ? { metal: Math.min(...two.map((d) => d.metal)) } : {}) }; };
+// The metal belongs to the side, not to the weapon (Dave found out by surprise), so it is always said with the side it is on.
+const LR = (k) => (k.endsWith('W') ? 'left' : 'right'); const metalWord = (m) => h('b', { class: `m${m}` }, metalName(m));
+const metalsOf = (run, c) => (c.kind === 'weapon' ? SIDES.weapon.map((k) => [k, E.dieAfter(run, c, 0, k)?.metal]).filter(([, m]) => m != null) : []);
+const bySide = (run, c) => { const two = metalsOf(run, c); return two.length > 1 && two[0][1] !== two[1][1] ? h('p.up-sides', metalWord(two[0][1]), ' left, ', metalWord(two[1][1]), ' right') : null; };
 const likely = (run, c, step) => E.sidesFor(run, c).filter((k) => E.dieAfter(run, c, step, k)).sort((a, b) => E.dieAfter(run, c, step, a).size - E.dieAfter(run, c, step, b).size)[0];
 const emptySide = (run, c) => (c.swap ? null : E.sidesFor(run, c).find((k) => !run.dice[k]) || null);
 // The side a card starts on: an empty place, or the only one it could go to. With two full places he has to say.
 const firstSide = (run, c) => (c.needsSide || c.swap ? emptySide(run, c) || (E.sidesFor(run, c).length === 1 ? E.sidesFor(run, c)[0] : null) : null);
 // The sizes of a card that can really be had: a die that is already a d10 has only the free one.
 const stepsOf = (run, c, side) => c.steps.map((_, k) => k).filter((k) => !(c.needsSide || c.swap) || (side ? fits(run, c, k, side) : E.sidesFor(run, c).some((x) => fits(run, c, k, x))));
-const sizeOf = (d) => (d.metal >= 0 ? `${metalName(d.metal)} d${d.size}` : `d${d.size}`);
+const SHORT = { tower: 'Tower', axe: 'Axe' }; const sizeOf = (d) => (d.metal >= 0 ? `${metalName(d.metal)} d${d.size}` : `d${d.size}`);
 
 const keepWhat = (run) => (run.offer.deck === 'power' ? 'Keep my powers' : 'Keep my dice');
 // { art: [key, make], kick, name, lines, base }: the parts of a card at one size
@@ -67,14 +72,15 @@ function say(run, c, step, side) {
   }
   if (c.kind === 'metal') {
     const W = WEAPONS[c.id];
-    return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: 'Bonus icon', name: W.name,
-      lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), bonusLine(c.id, S.metal), bonusHow(c.id, S.metal)], base: strip() };
+    return { art: [`w${c.id}${S.metal}`, () => weaponPic(c.id, S.metal)], kick: SLOT_NAME[c.slot], name: W.name,
+      lines: [h('p.up-change', h('b', metalName(before.metal)), ' › ', h('b.new', metalName(S.metal))), bonusLine(c.id, S.metal), bonusHow(c.id, S.metal), h('p.up-how.up-stay', `Any weapon you put on the ${LR(c.slot)} is ${metalName(S.metal)} now.`)], base: strip() };
   }
   if (c.needsSide) { // a new weapon or talent, in an empty place or in place of another
     const same = before?.[c.kind] === c.id; const kick = same ? `Bigger ${WEAPONS[c.id].name}` : before ? `Trade your ${before.weapon ? WEAPONS[before.weapon].name : TALENTS[before.talent].name}` : c.kind === 'talent' ? 'New talent' : c.id === 'shield' || c.id === 'tower' ? 'New shield' : 'New weapon'; const grew = before ? h('p.up-change', h('b', `d${before.size}`), ' › ', h('b.new', `d${after.size}`)) : null;
     if (c.kind === 'talent') { const T = TALENTS[c.id]; return { art: [`t${c.id}${after.size}`, () => h('div.up-grow', dieEl(after, null, { px: 72, slot }))], kick, name: T.name, lines: [grew, h('p', 'Pays its number in ', h('span', { class: `up-word s-${T.sym}` }, SYMS[T.sym].name, icon(T.sym))), how(SYMS[T.sym].how)], base: strip() }; }
+    if (!side && bySide(run, c)) { const W = WEAPONS[c.id]; return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick: 'Choose a side', name: W.name, lines: [bySide(run, c), mixOf(after), after.metal >= 0 ? bonusLine(c.id, after.metal) : null], base: strip() }; }
     const W = WEAPONS[c.id]; const other = run.dice[SIDES.weapon.find((k) => k !== slot)]; const two = other && WEAPONS[other.weapon].job === W.job;
-    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: same ? dieName(before, slot) : other?.weapon === c.id ? `Second ${W.name}` : W.name,
+    return { art: [`w${c.id}${after.metal}`, () => weaponPic(c.id, after.metal)], kick, name: same ? dieName(before, slot) : side && after.metal >= 0 ? dieName(after, slot) : other?.weapon === c.id ? `Second ${W.name}` : W.name,
       lines: same ? [grew, mixOf(after)] : [grew, mixOf(after), after.metal >= 0 ? bonusLine(c.id, after.metal) : before ? null : how(W.job === 'atk' ? 'Roll red to hit.' : 'Roll blue to block.'), after.metal >= 0 && (!before || evenly(c.id, after.metal)) ? bonusHow(c.id, after.metal) : two ? h('p.up-how', 'A heart ', heartDie(W.job === 'atk' ? 6 : 5), ' can help both.') : null], base: strip() };
   }
   if (c.kind === 'learn' || c.kind === 'level') {
@@ -232,9 +238,9 @@ export function openUpgrade(root, run, { save } = {}) {
     // A power says which of your three it takes the place of.
     function hands(c) {
       const { step, side } = pick; if (c.swap) return h('div.up-hands.powers', run.powers.map((p) => h('button.up-hand', { class: side === p.id ? 'on' : '', 'aria-pressed': String(side === p.id), onclick: (e) => { e.stopPropagation(); hand(p.id); } }, h('i.up-pow', { style: { backgroundImage: `url(${powerArt(p.id)})` } }), h('span.up-goes', h('small', side === p.id ? 'Goes' : 'Trade'), h('b', { class: / /.test(POWERS[p.id].name) ? '' : 'long' }, powerName(p.id, p.lv).replace(/ (\S+) (\d)$/, ' $1\u00a0$2')))))); const then = (k) => E.dieAfter(run, c, step, k) || E.dieAfter(run, c, 0, k);
-      return h('div.up-hands', SIDES[c.kind].map((k) => { const d = run.dice[k]; const room = !!E.dieAfter(run, c, 0, k); const was = d && (d.weapon ? WEAPONS[d.weapon].name : TALENTS[d.talent].name.replace(' Die', ''));
-        return h('button.up-hand', { class: `${side === k ? 'on' : ''}${d && d[c.kind] !== c.id ? '' : ' free'}${room ? '' : ' full'}`, disabled: !room, 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', SLOTS.map((x) => h('i', { class: x === k ? 'here' : run.dice[x] ? 'on' : '' }))),
-          h('span.up-goes', h('b', k.endsWith('W') ? 'Left' : 'Right'), h('small', !room ? 'Biggest already' : d ? `${d[c.kind] === c.id ? 'Grow' : 'Trade'} ${was.replace(/(?<=\S) Shield$/, '')}` : 'Empty'), h('span', d ? [sizeOf(d), ' '] : null, room && h('b.new', `› ${d && d.metal === then(k).metal ? `d${then(k).size}` : sizeOf(then(k))}`)))); }));
+      return h('div.up-hands', { class: bySide(run, c) ? 'told' : '' }, bySide(run, c) ? h('p.up-rule', 'Metal stays on its side when you trade.') : null, SIDES[c.kind].map((k) => { const d = run.dice[k]; const room = !!E.dieAfter(run, c, 0, k); const was = d && (d.weapon ? WEAPONS[d.weapon].name : TALENTS[d.talent].name.replace(' Die', ''));
+        return h('button.up-hand', { class: `${side === k ? 'on' : ''}${d && d[c.kind] !== c.id ? '' : ' free'}${room ? '' : ' full'}`, disabled: !room, 'aria-pressed': String(side === k), onclick: (e) => { e.stopPropagation(); hand(k); } }, h('span.up-mini', SLOTS.map((x) => h('i', { class: x === k ? `here${c.kind === 'weapon' && room ? ` m${then(k).metal}` : ''}` : run.dice[x] ? 'on' : '' }))),
+          h('span.up-goes', h('b', k.endsWith('W') ? 'Left' : 'Right'), h('small', !room ? 'Biggest already' : d ? `${d[c.kind] === c.id ? 'Grow' : 'Trade'} ${was.replace(/(?<=\S) Shield$/, '')}` : 'Empty'), c.kind === 'weapon' && room ? h('span.up-gets', then(k).metal >= 0 ? [metalWord(then(k).metal), ' '] : null, `${SHORT[c.id] || WEAPONS[c.id].name} `, h('b.new', `d${then(k).size}`)) : h('span', d ? [sizeOf(d), ' '] : null, room && h('b.new', `› ${sizeOf(then(k))}`)))); }));
     }
 
     function drawFoot() {
@@ -271,6 +277,7 @@ export function openUpgrade(root, run, { save } = {}) {
       open('My dice', () => [
         h('div.up-board', SLOTS.map((k) => (run.dice[k] ? dieEl(run.dice[k], null, { px: 50, slot: k }) : h('span.up-empty', 'empty')))),
         ...on.filter((k) => !BODY_HOW[k] && k !== 'C').map((k) => row(dieName(run.dice[k], k), dieLine(run.dice[k]), strip(k))),
+        on.some((k) => run.dice[k].weapon && run.dice[k].metal >= 0) ? h('p.up-how.up-keeps', 'Metal stays on its side when you trade.') : '',
         row(SLOT_NAME.C, `+${H.white}, or +${H.colour} on a 5 or 6`, strip('C')),
         h('h3.up-sub', 'White dice'), h('p.up-how', 'The same die in all four places.'), ...['W', 'E', 'N', 'S'].map((k) => row(SLOT_NAME[k], job(k), strip(k))),
         ...(run.basics.length ? [h('h3.up-sub', 'Always yours')] : []), run.basics.includes('mend') ? h('div.up-power', h('b', BASICS.mend.name), h('span', amount('magic', BASICS.mend.cost)), h('span.up-now', amount('heal', `+${BASICS.mend.heal}`)), how(BASICS.mend.how)) : '', run.basics.includes('heart') ? h('div.up-power', h('b', BASICS.heart.name), h('span', amount('magic', BASICS.heart.cost)), h('span.up-now', '±1'), how('One up or one down, once a turn.')) : '',

@@ -1,6 +1,6 @@
 // Small shared pieces for every Survivor screen: making elements, icons, pictures, sheets and sounds. No rules in here.
 import { sfx, music, isMuted, setMuted } from '../../js/audio.js';
-import { SYMS, WEAPONS, TALENTS, POWERS, METALS, ROLE } from './data.js';
+import { SYMS, WEAPONS, TALENTS, POWERS, METALS, metalName, ROLE } from './data.js';
 
 // h('button.btn.main', { onclick, disabled }, 'Fight', icon('atk'))
 export function h(tag, props, ...kids) {
@@ -47,7 +47,7 @@ const art = (src) => h('img', { src, alt: '', draggable: 'false' }); const short
 export function matEl(slot, d) {
   const role = ROLE[slot]; const weapon = role === 'weapon' && (d?.weapon || (slot === 'NW' ? 'sword' : 'shield'));
   const [pic, word] = weapon ? [art(weapon === 'staff' ? STAFF : weaponArt(weapon, d?.metal ?? 0)), d ? short[weapon] || WEAPONS[weapon].name : 'Weapon'] : role === 'talent' ? [icon(d ? TALENTS[d.talent].sym : 'star'), d ? TALENTS[d.talent].name.replace(' Die', '') : 'Talent'] : role === 'heart' ? [icon('heart'), 'Heart'] : [art(`${A}dice/mat/${PART[slot][0]}.webp`), PART[slot][1]];
-  return h('span', { class: `mat ${role}${d ? '' : ' empty'}` }, pic, h('small', word), d && d.size > 4 && role !== 'heart' ? h('i.sz', `d${d.size}`) : null);
+  return h('span', { class: `mat ${role}${d ? '' : ' empty'}` }, pic, h('small', word), d && role !== 'heart' && (d.size > 4 || d.metal >= 0) ? h('i.sz', d.metal >= 0 ? [h('b', { class: `m${d.metal}` }, metalName(d.metal)), ' '] : null, `d${d.size}`) : null);
 }
 
 // sheet(root, content | (close) => content) -> close(). Slides up; tapping outside closes it.

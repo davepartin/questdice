@@ -2,7 +2,7 @@
 // The rules live in engine.js. This file only shows them, passes on taps, and plays back what lockIn() says happened.
 import { h, icon, amount, matEl, foeArt, heroArt, weaponArt, powerArt, bgArt, sheet, play, music, isMuted, setMuted, calm } from './ui.js';
 import * as E from './track.js';
-import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TALENTS, HEART, HEART_SYM, heartAdds, WHITE, whiteSym, strengthOf, evenly, TRIPLE, STRAIGHT, RUN, ROLLS } from './data.js';
+import { BASICS, SLOTS, SLOT_NAME, ROLE, LANES, SYMS, metalName, BODY_HOW, TRAITS, MONSTERS, POWERS, WEAPONS, TALENTS, HEART, HEART_SYM, heartAdds, WHITE, whiteSym, strengthOf, evenly, TRIPLE, STRAIGHT, RUN, ROLLS } from './data.js';
 import * as chime from './chime.js';
 import { dieEl, dieName, dieLabel, faceStrip, solidDice, specOf } from './dice.js';
 import { openUpgrade } from './upgrade.js';
@@ -184,7 +184,7 @@ export function mountBattle(root, ctx) {
       const key = tray ? dieKey(d) : `${dieKey(d)}|${px}`; if (c.key === key) continue; const grew = c.key && c.px === px; c.key = key; c.px = px; const v = V.board?.[k] ?? c.val ?? null; c.val = v;
       c.help = null; if (tray) { const spec = d ? specOf(d, k) : null; const show = d && v <= d.size ? v : null; tray.put(k, spec, show); c.die = d ? { setValue: (n) => n && tray.show(k, n) } : null; } else c.die = d ? dieEl(d, V.board?.[k] ?? null, { px, slot: k }) : null;
       c.el.replaceChildren(matEl(k, d), ...(d && !tray ? [c.die] : []));
-      c.el.classList.toggle('empty', !d); if (grew && d) { pop(c.el, 1.2); tray?.hop(k); }
+      c.el.classList.toggle('empty', !d); for (const m of [0, 1, 2]) c.el.classList.toggle(`metal${m}`, !!d?.weapon && d.metal === m); if (grew && d) { pop(c.el, 1.2); tray?.hop(k); }
     }
   }
   function layTray() { // tell the solid dice where the squares are
@@ -505,7 +505,7 @@ export function mountBattle(root, ctx) {
     const H = HEART[run.heart]; const L = LANES.find((x) => x.hand === k);
     if (d.weapon) { const W = WEAPONS[d.weapon]; text = evenly(d.weapon, d.metal) ? `Every side hits and blocks. The harder it hits, the less it blocks. The hand below adds to the hit.` : `${W.line} Roll red and it hits. Roll blue and it blocks. The hand below follows it.${d.metal >= 0 ? ` Its small icon pays ${W.per} ${SYMS[W.sym].name}.` : ''}`; } else if (d.talent) text = `Pays its number in ${SYMS[TALENTS[d.talent].sym].name}.`; else if (k === 'C') text = `The heart has no power of its own. It boosts your other dice. A 1, 2, 3 or 4 boosts every die showing that symbol: +${H.white} each. A 5 boosts every blue side you roll, and a 6 every red side: +${H.colour} each.`;
     else if (L) { const w = run.dice[L.weapon]; const v = run.phase === 'shape' && run.board?.[k]; const does = strengthOf(run.dice, L, v && run.board[L.weapon]) === 'atk' ? 'Attack' : 'Shields'; text = `${w ? `Adds its number to the weapon above it, your ${WEAPONS[w.weapon].name}. ${v ? `This ${v} is +${v} ${does}.` : 'Red adds Attack, blue adds Shields.'}` : `No weapon above it, so it punches. ${v ? `This ${v} is ${v} Attack.` : 'Its number is Attack.'}`} It pays its symbol too${v ? `: ${v} ${SYMS[whiteSym(v)].name}` : ''}. When the heart shows that symbol, it boosts this die by ${H.white}.`; } else text = `Pays its number in its symbol. When the heart shows the same symbol, it boosts this die by ${H.white}.`;
-    open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? (k === 'C' ? 'A' : 'A white') : `${SLOT_NAME[k]}, a`} d${d.size}.${ROLE[k] === 'body' || ROLE[k] === 'hand' ? ' The same die in all four places.' : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), h('button.btn', { type: 'button', onclick: close }, 'Back')]);
+    open((close) => [h('h2', dieName(d, k)), h('p.sum', `${dieName(d, k) === SLOT_NAME[k] ? (k === 'C' ? 'A' : 'A white') : `${SLOT_NAME[k]}, a`} d${d.size}.${ROLE[k] === 'body' || ROLE[k] === 'hand' ? ' The same die in all four places.' : ''}`), h('div.strip', faceStrip(d, { slot: k })), h('p', text), d.weapon && d.metal >= 0 ? h('p', `Any weapon you put on the ${k === 'NW' ? 'left' : 'right'} is ${metalName(d.metal)} too.`) : null, h('button.btn', { type: 'button', onclick: close }, 'Back')]);
   }
   function mendSheet() { const i = E.basicInfo(run, 'mend'); open((close) => [h('h2', i.name), h('p.does', h('span.word.s-magic', amount('magic', i.cost), 'Magic'), h('span.word.s-heal', amount('heal', `+${BASICS.mend.heal}`), 'health')), h('p', BASICS.mend.how), i.ok ? h('button.btn.main', { type: 'button', onclick: () => { close(); tapMend(powers.querySelector('.bt-base.mend'), true); } }, 'Heal') : h('p.warn', `${i.why}.`), h('button.btn', { type: 'button', onclick: close }, 'Back')]); }
   // Down on the left, up on the right, and under each what it would change

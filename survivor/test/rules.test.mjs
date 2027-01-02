@@ -450,3 +450,9 @@ test('when she falls everyone you met has a place at the table, and the story is
   for (const [id, m] of Object.entries(D.MONSTERS)) if (id !== D.RUN.boss && id !== 'goldbelly') assert.match(D.AT_THE_TABLE[id] || '', /^[a-z].{8,60}[.]$/, m.name);
   const s = queen(); E.bossOf(s).hp = 3; pass(s, { all: 50 }); assert.ok(s.won); const end = E.endOf(s); assert.ok(end.met.includes('wolf')); assert.ok(end.stats.last.n > 0); assert.equal(typeof end.stats.by, 'object');
 });
+
+test('the metal belongs to the side: a weapon put where a Gold one was is Gold, and on the other side it is not', () => {
+  const s = E.newRun({ seed: 5 }); s.dice.NW = { size: 6, weapon: 'sword', metal: 2 }; s.dice.NE = { size: 6, weapon: 'shield', metal: -1 }; const axe = { kind: 'weapon', id: 'axe', needsSide: true, steps: [{}, {}, {}] };
+  assert.deepEqual(E.dieAfter(s, axe, 0, 'NW'), { size: 8, weapon: 'axe', metal: 2 });
+  assert.deepEqual(E.dieAfter(s, axe, 0, 'NE'), { size: 8, weapon: 'axe', metal: 0 });
+});
